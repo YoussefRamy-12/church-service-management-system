@@ -920,6 +920,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                           ),
                         ),
 
+                        if (!ref.watch(offlineSyncEnabledProvider)) ...[
                         // ==========================================
                         // Section 2: العنوان
                         // ==========================================
@@ -1225,6 +1226,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                             ],
                           ),
                         ),
+                        ],
 
                         // ==========================================
                         // Section 4: بيانات الدراسة والخدمة
@@ -1391,6 +1393,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                           ),
                         ),
 
+                        if (!ref.watch(offlineSyncEnabledProvider)) ...[
                         // ==========================================
                         // Section 5: البيانات الصحية والحساسة
                         // ==========================================
@@ -1451,6 +1454,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                             ],
                           ),
                         ),
+                        ],
 
                         // ==========================================
                         // Section 6: ملاحظات

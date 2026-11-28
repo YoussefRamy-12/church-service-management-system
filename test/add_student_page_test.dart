@@ -364,6 +364,8 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('2. العنوان'), findsNothing);
+    expect(find.text('5. البيانات الصحية والحساسة'), findsNothing);
   });
 
   test('sensitive data saved for created_new, skipped for link_existing and queued_for_review', () async {
