@@ -208,8 +208,9 @@ SET search_path = ''
 AS $$
   SELECT EXISTS (
     SELECT 1
-    FROM public.super_admins AS sa
+    FROM public.system_administrators AS sa
     WHERE sa.auth_user_id = p_auth_user_id
+      AND sa.status = 'active'
   );
 $$;
 REVOKE ALL ON FUNCTION private.is_user_super_admin(uuid)
@@ -279,16 +280,10 @@ BEGIN
 
   IF TG_OP = 'INSERT' AND FOUND THEN
     -- Existing people keep their canonical fields when a service assignment is added.
-    UPDATE public.servant_profiles
-    SET name = v_person.full_name,
-        phone = COALESCE(v_person.phone, ''),
-        birth_date = COALESCE(v_person.birth_date, NEW.birth_date),
-        work_study = COALESCE(v_person.work_study, NEW.work_study)
-    WHERE id = NEW.id
-      AND (name, phone, birth_date, work_study) IS DISTINCT FROM
-          (v_person.full_name, COALESCE(v_person.phone, ''),
-           COALESCE(v_person.birth_date, NEW.birth_date),
-           COALESCE(v_person.work_study, NEW.work_study));
+    NEW.name := v_person.full_name;
+    NEW.phone := COALESCE(v_person.phone, '');
+    NEW.birth_date := COALESCE(v_person.birth_date, NEW.birth_date);
+    NEW.work_study := COALESCE(v_person.work_study, NEW.work_study);
   ELSIF TG_OP = 'INSERT' THEN
     INSERT INTO public.servant_persons (
       auth_user_id, full_name, phone, birth_date, work_study
@@ -362,10 +357,17 @@ $$;
 REVOKE ALL ON FUNCTION private.sync_servant_person_profile_fields()
   FROM PUBLIC, anon, authenticated, service_role;
 
+DROP TRIGGER IF EXISTS servant_profile_person_fields_insert
+  ON public.servant_profiles;
+CREATE TRIGGER servant_profile_person_fields_insert
+BEFORE INSERT
+ON public.servant_profiles
+FOR EACH ROW EXECUTE FUNCTION private.sync_servant_profile_person_fields();
+
 DROP TRIGGER IF EXISTS servant_profile_person_fields_sync
   ON public.servant_profiles;
 CREATE TRIGGER servant_profile_person_fields_sync
-AFTER INSERT OR UPDATE OF name, phone, birth_date, work_study
+AFTER UPDATE OF name, phone, birth_date, work_study
 ON public.servant_profiles
 FOR EACH ROW EXECUTE FUNCTION private.sync_servant_profile_person_fields();
 

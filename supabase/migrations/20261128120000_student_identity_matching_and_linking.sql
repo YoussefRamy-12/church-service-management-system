@@ -888,10 +888,11 @@ BEGIN
       AND e.action IN ('linked_existing', 'created_new')
     ORDER BY e.created_at DESC
     LIMIT 1;
-    IF FOUND AND v_existing_event.action =
+    IF FOUND AND v_existing_event.action = (
        CASE WHEN p_decision = 'link_existing' THEN 'linked_existing'
             WHEN p_decision = 'create_new' THEN 'created_new'
-            ELSE '' END THEN
+            ELSE '' END
+    ) THEN
       RETURN pg_catalog.jsonb_build_object(
         'decision', p_decision,
         'status', v_request.status,
