@@ -22,8 +22,6 @@ import '../../service/presentation/service_providers.dart';
 import '../data/online_student_repository.dart';
 import '../domain/entities/sensitive_student_data.dart';
 import '../domain/entities/student_candidate.dart';
-import 'student_details_page.dart';
-import 'student_providers.dart';
 
 typedef FindStudentCandidatesFn = Future<List<StudentCandidate>> Function({
   required String serviceId,

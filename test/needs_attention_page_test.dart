@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:church_service_management_system/core/database/app_database.dart';
+import 'package:church_service_management_system/core/database/connection/testing_database_connection.dart';
 import 'package:church_service_management_system/core/sync/needs_attention_page.dart';
 import 'package:church_service_management_system/core/sync/sync_engine_provider.dart';
 import 'package:church_service_management_system/core/sync/sync_operation.dart';
@@ -15,7 +15,7 @@ void main() {
   testWidgets('NeedsAttentionPage shows conflict and supports retry & discard', (
     tester,
   ) async {
-    final db = AppDatabase(NativeDatabase.memory());
+    final db = AppDatabase(openTestingDatabaseConnection());
     addTearDown(db.close);
     final queue = SyncQueueRepository(db);
 

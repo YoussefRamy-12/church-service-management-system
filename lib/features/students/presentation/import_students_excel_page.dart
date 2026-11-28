@@ -305,8 +305,8 @@ class _ImportStudentsExcelPageState
             school: row.school,
             grade: row.grade ?? selectedStage?.name,
             isDeacon: row.isDeacon,
-            notes: row.notes,
-            proposedClassId: row.resolvedClassId ?? _selectedClassId,
+            notes: null,
+            proposedClassId: _selectedClassId,
             decision: StudentRegistrationDecision.createNew,
             idempotencyKey: 'excel-${widget.serviceId}-${row.rowNumber}-${row.name}',
           );
