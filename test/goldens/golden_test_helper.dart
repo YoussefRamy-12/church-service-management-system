@@ -684,6 +684,21 @@ class GoldenFakeMeetingRepository implements MeetingRepository {
 
 class GoldenFakeServantRepository implements ServantRepository {
   @override
+  Future<List<ServantCandidate>> findServantCandidates(
+    String name,
+    String phone,
+  ) async => const [];
+
+  @override
+  Future<void> assignServantToService({
+    required String authUserId,
+    required String serviceId,
+    required String role,
+    String? stageId,
+    String? classId,
+  }) async {}
+
+  @override
   Stream<List<ServantProfile>> watchForService(String serviceId) =>
       Stream.value(goldenServantsList);
 
