@@ -428,7 +428,7 @@ BEGIN
   LEFT JOIN public.services AS s ON s.id = sp.service_id
   WHERE (
     COALESCE(pg_catalog.char_length(v_name), 0) >= 3
-    AND pg_catalog.position(v_name IN private.normalize_servant_name(p.full_name)) > 0
+    AND pg_catalog.strpos(private.normalize_servant_name(p.full_name), v_name) > 0
   ) OR (
     COALESCE(pg_catalog.char_length(v_phone), 0) >= 7
     AND private.normalize_servant_phone(p.phone) LIKE v_phone || '%'
