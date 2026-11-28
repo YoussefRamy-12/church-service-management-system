@@ -153,20 +153,40 @@ class NewServantDialogState extends State<NewServantDialog> {
               if (!searching && candidates.isEmpty && searchError == null)
                 const Padding(
                   padding: EdgeInsets.all(8),
-                  child: Text('استخدم البحث بالاسم أو الهاتف لعرض الخدام المطابقين.'),
+                  child: Text(
+                    'استخدم البحث بالاسم أو الهاتف لعرض الخدام المطابقين.',
+                  ),
                 ),
-              for (final candidate in candidates)
-                RadioListTile<String>(
-                  value: candidate.authUserId,
+              if (candidates.isNotEmpty)
+                RadioGroup<String>(
                   groupValue: selected?.authUserId,
-                  onChanged: (_) => setState(() => selected = candidate),
-                  title: Text(candidate.fullName),
-                  subtitle: Text([
-                    if (candidate.phoneSuffix != null)
-                      'ينتهي هاتفه بـ ' + candidate.phoneSuffix!,
-                    if (candidate.serviceNames.isNotEmpty)
-                      'خادم في: ' + candidate.serviceNames.join('، '),
-                  ].join(' • ')),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    final match = candidates
+                        .where((c) => c.authUserId == value)
+                        .firstOrNull;
+                    if (match != null) {
+                      setState(() => selected = match);
+                    }
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final candidate in candidates)
+                        RadioListTile<String>(
+                          value: candidate.authUserId,
+                          title: Text(candidate.fullName),
+                          subtitle: Text(
+                            [
+                              if (candidate.phoneSuffix != null)
+                                'ينتهي هاتفه بـ ${candidate.phoneSuffix!}',
+                              if (candidate.serviceNames.isNotEmpty)
+                                'خادم في: ${candidate.serviceNames.join('، ')}',
+                            ].join(' • '),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               if (selected != null) ...[
                 const Divider(height: 20),
@@ -174,11 +194,26 @@ class NewServantDialogState extends State<NewServantDialog> {
                   initialValue: role,
                   decoration: const InputDecoration(labelText: 'الدور'),
                   items: const [
-                    DropdownMenuItem(value: 'overall_leader', child: Text('أمين الخدمة')),
-                    DropdownMenuItem(value: 'overall_helper', child: Text('أمين مساعد')),
-                    DropdownMenuItem(value: 'stage_leader', child: Text('أمين المرحلة')),
-                    DropdownMenuItem(value: 'class_leader', child: Text('أمين الفصل')),
-                    DropdownMenuItem(value: 'class_servant', child: Text('خادم الفصل')),
+                    DropdownMenuItem(
+                      value: 'overall_leader',
+                      child: Text('أمين الخدمة'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'overall_helper',
+                      child: Text('أمين مساعد'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'stage_leader',
+                      child: Text('أمين المرحلة'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'class_leader',
+                      child: Text('أمين الفصل'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'class_servant',
+                      child: Text('خادم الفصل'),
+                    ),
                   ],
                   onChanged: (value) => setState(() {
                     role = value ?? role;
@@ -192,9 +227,14 @@ class NewServantDialogState extends State<NewServantDialog> {
                   DropdownButtonFormField<String>(
                     initialValue: stageId,
                     decoration: const InputDecoration(labelText: 'المرحلة'),
-                    items: widget.stages.map((item) => DropdownMenuItem(
-                      value: item.id, child: Text(item.name),
-                    )).toList(),
+                    items: widget.stages
+                        .map(
+                          (item) => DropdownMenuItem(
+                            value: item.id,
+                            child: Text(item.name),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (value) => setState(() {
                       stageId = value;
                       classId = null;
@@ -208,11 +248,15 @@ class NewServantDialogState extends State<NewServantDialog> {
                     ),
                     items: [
                       const DropdownMenuItem(
-                        value: null, child: Text('كل المراحل'),
+                        value: null,
+                        child: Text('كل المراحل'),
                       ),
-                      ...widget.stages.map((item) => DropdownMenuItem(
-                        value: item.id, child: Text(item.name),
-                      )),
+                      ...widget.stages.map(
+                        (item) => DropdownMenuItem(
+                          value: item.id,
+                          child: Text(item.name),
+                        ),
+                      ),
                     ],
                     onChanged: (value) => setState(() {
                       stageId = value;
@@ -224,9 +268,14 @@ class NewServantDialogState extends State<NewServantDialog> {
                         ? classId
                         : null,
                     decoration: const InputDecoration(labelText: 'الفصل'),
-                    items: classes.map((item) => DropdownMenuItem(
-                      value: item.id, child: Text(item.name),
-                    )).toList(),
+                    items: classes
+                        .map(
+                          (item) => DropdownMenuItem(
+                            value: item.id,
+                            child: Text(item.name),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (value) => setState(() => classId = value),
                   ),
                 ],
@@ -241,22 +290,26 @@ class NewServantDialogState extends State<NewServantDialog> {
           child: const Text('إلغاء'),
         ),
         FilledButton(
-          onPressed: selected == null ? null : () {
-            if (role == 'stage_leader' && stageId == null) return;
-            if ((role == 'class_leader' || role == 'class_servant') &&
-                classId == null) return;
-            Navigator.pop(
-              context,
-              NewServantValues(
-                authUserId: selected!.authUserId,
-                role: role,
-                stageId: role == 'stage_leader' ? stageId : null,
-                classId: role == 'class_leader' || role == 'class_servant'
-                    ? classId
-                    : null,
-              ),
-            );
-          },
+          onPressed: selected == null
+              ? null
+              : () {
+                  if (role == 'stage_leader' && stageId == null) return;
+                  if ((role == 'class_leader' || role == 'class_servant') &&
+                      classId == null) {
+                    return;
+                  }
+                  Navigator.pop(
+                    context,
+                    NewServantValues(
+                      authUserId: selected!.authUserId,
+                      role: role,
+                      stageId: role == 'stage_leader' ? stageId : null,
+                      classId: role == 'class_leader' || role == 'class_servant'
+                          ? classId
+                          : null,
+                    ),
+                  );
+                },
           child: const Text('إضافة'),
         ),
       ],
