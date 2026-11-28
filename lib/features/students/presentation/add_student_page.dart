@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,8 @@ import '../../../app/design/app_colors.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
+import '../../../core/sync/sync_operation.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../service/domain/entities/service_class.dart';
 import '../../service/domain/entities/stage.dart';
@@ -502,8 +505,6 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         'address_floor': _floor.text.trim(),
         'address_apartment': _apartment.text.trim(),
         'study_year': _selectedStudyYear,
-        'idempotency_key': _idempotencyKey,
-        if (isOfflineSync) 'decision': StudentRegistrationDecision.sendForReview.wireValue,
       };
 
       if (!isOfflineSync) {
@@ -541,26 +542,42 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         return;
       }
 
-      final created = await ref
-          .read(studentRegistrationProvider)
-          .registerPending(
-            serviceId: widget.serviceId,
-            proposedClassId: _selectedClassId!,
-            name: _name.text.trim(),
-            birthDate: _birthDate,
-            phone: _studentPhone.text.trim().isEmpty
-                ? null
-                : _studentPhone.text.trim(),
-            school: _school.text.trim().isEmpty ? null : _school.text.trim(),
-            grade: selectedClass.name,
-            isDeacon: _isDeacon,
-            notes: _generalNotes.text.trim().isEmpty
-                ? null
-                : _generalNotes.text.trim(),
-            sensitiveData: sensitiveData,
+      final v2Payload = <String, dynamic>{
+        'p_service_id': widget.serviceId,
+        'p_name': _name.text.trim(),
+        'p_birth_date': _birthDate?.toIso8601String().split('T').first,
+        'p_phone': _studentPhone.text.trim().isEmpty
+            ? null
+            : _studentPhone.text.trim(),
+        'p_photo_path': null,
+        'p_school': _school.text.trim().isEmpty ? null : _school.text.trim(),
+        'p_grade': selectedClass.name,
+        'p_is_deacon': _isDeacon,
+        'p_enrollment_date': null,
+        'p_notes': _generalNotes.text.trim().isEmpty
+            ? null
+            : _generalNotes.text.trim(),
+        'p_class_id': null,
+        'p_proposed_class_id': _selectedClassId!,
+        'p_status': 'pending',
+        'p_decision': StudentRegistrationDecision.sendForReview.wireValue,
+        'p_existing_student_id': null,
+        'p_idempotency_key': _idempotencyKey,
+      };
+
+      await ref.read(syncQueueRepositoryProvider).enqueue(
+            SyncOperation(
+              operationId: _idempotencyKey,
+              entityType: 'student',
+              operationType: 'register_service_student_v2',
+              entityId: _idempotencyKey,
+              payloadJson: jsonEncode(v2Payload),
+              createdAt: DateTime.now().toUtc(),
+            ),
           );
 
       if (!mounted) return;
+      _idempotencyKey = const Uuid().v4();
 
       final messenger = ScaffoldMessenger.of(context);
       messenger.showSnackBar(
@@ -572,9 +589,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         ),
       );
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => StudentDetailsPage(student: created)),
-      );
+      Navigator.of(context).pop();
     } catch (error) {
       debugPrint('Presentation operation failed: $error');
       if (mounted) {

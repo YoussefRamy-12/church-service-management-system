@@ -284,7 +284,7 @@ class OnlineStudentRepository implements StudentRepository {
         'p_is_deacon': isDeacon,
         'p_enrollment_date': enrollmentDate?.toIso8601String(),
         'p_notes': notes,
-        'p_current_class_id': currentClassId,
+        'p_class_id': currentClassId,
         'p_proposed_class_id': proposedClassId,
         'p_status': status,
         'p_decision': decision.wireValue,

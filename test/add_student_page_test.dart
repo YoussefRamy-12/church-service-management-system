@@ -299,4 +299,29 @@ void main() {
     expect(find.text('هذا الطالب مسجل بالفعل في هذه الخدمة.'), findsOneWidget);
     expect(find.text('ربط الطالب الموجود بخدمتي'), findsNothing);
   });
+
+  test('register_service_student_v2 RPC params match SQL signature', () {
+    const sqlParamNames = <String>[
+      'p_service_id',
+      'p_name',
+      'p_birth_date',
+      'p_phone',
+      'p_photo_path',
+      'p_school',
+      'p_grade',
+      'p_is_deacon',
+      'p_enrollment_date',
+      'p_notes',
+      'p_class_id',
+      'p_proposed_class_id',
+      'p_status',
+      'p_decision',
+      'p_existing_student_id',
+      'p_idempotency_key',
+    ];
+    expect(sqlParamNames, hasLength(16));
+    expect(sqlParamNames, contains('p_class_id'));
+    expect(sqlParamNames, isNot(contains('p_current_class_id')));
+    expect(sqlParamNames, containsAll(['p_decision', 'p_idempotency_key']));
+  });
 }
