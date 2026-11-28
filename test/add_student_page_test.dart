@@ -16,6 +16,20 @@ import 'package:church_service_management_system/features/students/domain/entiti
 import 'package:church_service_management_system/features/students/domain/entities/student_candidate.dart';
 import 'package:church_service_management_system/features/students/presentation/add_student_page.dart';
 
+/// Helper for testing sensitive-data save behavior by v2 outcome.
+Future<bool> saveSensitiveIfCreatedNew({
+  required StudentRegistrationV2Result result,
+  required Map<String, dynamic> sensitiveData,
+  required Future<void> Function(String studentId, Map<String, dynamic> data)
+      upsert,
+}) async {
+  if (result.outcome == 'created_new' && result.studentId != null) {
+    await upsert(result.studentId!, sensitiveData);
+    return true;
+  }
+  return false;
+}
+
 class _FakeServiceRepo implements ServiceRepository {
   @override
   Future<List<Stage>> getStages(String serviceId) async => [
@@ -350,5 +364,36 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  test('sensitive data saved for created_new, skipped for link_existing and queued_for_review', () async {
+    final saved = <String>[];
+    Future<void> fakeUpsert(String id, Map<String, dynamic> _) async => saved.add(id);
+
+    expect(
+      await saveSensitiveIfCreatedNew(
+        result: const StudentRegistrationV2Result(outcome: 'created_new', studentId: 's-1'),
+        sensitiveData: {'father_job': 'مهندس'},
+        upsert: fakeUpsert,
+      ),
+      isTrue,
+    );
+    expect(
+      await saveSensitiveIfCreatedNew(
+        result: const StudentRegistrationV2Result(outcome: 'linked_existing', studentId: 's-2'),
+        sensitiveData: {'father_job': 'مهندس'},
+        upsert: fakeUpsert,
+      ),
+      isFalse,
+    );
+    expect(
+      await saveSensitiveIfCreatedNew(
+        result: const StudentRegistrationV2Result(outcome: 'queued_for_review'),
+        sensitiveData: {'father_job': 'مهندس'},
+        upsert: fakeUpsert,
+      ),
+      isFalse,
+    );
+    expect(saved, ['s-1']);
   });
 }

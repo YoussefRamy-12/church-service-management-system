@@ -228,6 +228,13 @@ class OnlineStudentRepository implements StudentRepository {
     }
   }
 
+  /// Upserts sensitive student data for a newly created student.
+  Future<void> upsertSensitiveData(
+    String studentId,
+    Map<String, dynamic> data,
+  ) =>
+      _safeUpsertSensitiveData(_client, studentId, data);
+
   /// Calls `find_student_candidates` RPC to locate potential duplicate students.
   Future<List<StudentCandidate>> findStudentCandidates({
     required String serviceId,

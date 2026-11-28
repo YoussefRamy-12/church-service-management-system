@@ -45,6 +45,18 @@ typedef RegisterServiceStudentV2Fn = Future<StudentRegistrationV2Result> Functio
   required String idempotencyKey,
 });
 
+typedef UpsertStudentSensitiveDataFn = Future<void> Function(
+  String studentId,
+  Map<String, dynamic> data,
+);
+
+final upsertStudentSensitiveDataProvider =
+    Provider<UpsertStudentSensitiveDataFn>((ref) {
+  return (studentId, data) =>
+      OnlineStudentRepository(Supabase.instance.client)
+          .upsertSensitiveData(studentId, data);
+});
+
 final findStudentCandidatesProvider = Provider<FindStudentCandidatesFn>((ref) {
   return ({
     required String serviceId,
@@ -485,6 +497,23 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
 
     try {
       final isOfflineSync = ref.read(offlineSyncEnabledProvider);
+      final sensitiveData = <String, dynamic>{
+        'father_job': _fatherJob.text.trim(),
+        'father_phone': _fatherPhone.text.trim(),
+        'mother_name': _motherName.text.trim(),
+        'mother_job': _motherJob.text.trim(),
+        'mother_phone': _motherPhone.text.trim(),
+        'family_size': famSize,
+        'birth_order': bOrder,
+        'confessor': _confessor.text.trim(),
+        'medical_notes': _medicalNotes.text.trim(),
+        'financial_status': _financialStatus,
+        'address_building': _addressNumber.text.trim(),
+        'address_street': _street.text.trim(),
+        'address_floor': _floor.text.trim(),
+        'address_apartment': _apartment.text.trim(),
+        'study_year': _selectedStudyYear,
+      };
 
       if (!isOfflineSync) {
         final v2Result = await ref.read(registerServiceStudentV2Provider)(
@@ -505,15 +534,32 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
           existingStudentId: _existingStudentId,
           idempotencyKey: _idempotencyKey,
         );
+        if (v2Result.outcome == 'created_new' && v2Result.studentId != null) {
+          if (sensitiveData.values.any(
+            (v) => v != null && v.toString().trim().isNotEmpty,
+          )) {
+            await ref.read(upsertStudentSensitiveDataProvider)(
+              v2Result.studentId!,
+              sensitiveData,
+            );
+          }
+        }
         if (!mounted) return;
         _idempotencyKey = const Uuid().v4();
+        final String message;
+        if (v2Result.outcome == 'queued_for_review') {
+          message =
+              'تم إرسال الطلب للمراجعة. لم تُحفظ البيانات الحساسة ويمكن إضافتها لاحقًا من صفحة الطالب.';
+        } else if (v2Result.outcome == 'linked_existing' ||
+            _decision == StudentRegistrationDecision.linkExisting) {
+          message =
+              'تم ربط الطالب بخدمتك. لم تُحفظ البيانات الحساسة ويمكن إضافتها لاحقًا من صفحة الطالب.';
+        } else {
+          message = 'تم تسجيل التلميذ بنجاح وبانتظار الاعتماد.';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              v2Result.outcome == 'queued_for_review'
-                  ? 'تم إرسال الطلب للمراجعة.'
-                  : 'تم تسجيل التلميذ بنجاح وبانتظار الاعتماد.',
-            ),
+            content: Text(message),
             backgroundColor: AppColors.of(context).present.foreground,
           ),
         );
