@@ -325,4 +325,35 @@ void main() {
     expect(remote.attendanceWrites, isEmpty);
     sync.dispose();
   });
+
+  test('old-format student payload replays and v2 possible_duplicate becomes needs_attention',
+      () async {
+    await queue.enqueue(_operation('old-student-op', 'student', {
+      'id': 'shared-student',
+      'service_id': 'service-a',
+      'name': 'طالب قديم',
+    }));
+    await queue.enqueue(
+      SyncOperation(
+        operationId: 'v2-dup-op',
+        entityType: 'student',
+        operationType: 'register_service_student_v2',
+        entityId: 'v2-dup-op',
+        payloadJson: jsonEncode({
+          'p_service_id': 'service-a',
+          'p_name': 'طالب مكرر',
+          'p_decision': 'create_new',
+          'p_idempotency_key': 'idem-1',
+        }),
+        createdAt: DateTime(2026, 11, 28),
+      ),
+    );
+
+    final sync = engine();
+    await sync.syncNow();
+
+    expect(await queue.pending(), isEmpty);
+    expect(await queue.countByStatus('conflict'), 1);
+    sync.dispose();
+  });
 }
