@@ -1,7 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import '../domain/entities/sensitive_student_data.dart';
 import '../domain/entities/student.dart';
+import '../domain/entities/student_candidate.dart';
 import '../domain/repositories/student_repository.dart';
 
 /// Online-only repository for student data operations directly against Supabase.
@@ -224,5 +226,74 @@ class OnlineStudentRepository implements StudentRepository {
         rethrow;
       }
     }
+  }
+
+  /// Calls `find_student_candidates` RPC to locate potential duplicate students.
+  Future<List<StudentCandidate>> findStudentCandidates({
+    required String serviceId,
+    required String name,
+    DateTime? birthDate,
+    String? phone,
+  }) async {
+    final rows = await _client.rpc(
+      'find_student_candidates',
+      params: {
+        'p_service_id': serviceId,
+        'p_name': name,
+        'p_birth_date': birthDate?.toIso8601String().split('T').first,
+        'p_phone': phone,
+      },
+    );
+    if (rows is! List) return const [];
+    return rows
+        .map((row) => StudentCandidate.fromMap(Map<String, dynamic>.from(row as Map)))
+        .toList(growable: false);
+  }
+
+  /// Calls `register_service_student_v2` RPC with explicit identity decision
+  /// and a client-generated idempotency key.
+  Future<StudentRegistrationV2Result> registerServiceStudentV2({
+    required String serviceId,
+    required String name,
+    DateTime? birthDate,
+    String? phone,
+    String? photoPath,
+    String? school,
+    String? grade,
+    bool isDeacon = false,
+    DateTime? enrollmentDate,
+    String? notes,
+    String? currentClassId,
+    String? proposedClassId,
+    String status = 'pending',
+    required StudentRegistrationDecision decision,
+    String? existingStudentId,
+    String? idempotencyKey,
+  }) async {
+    final key = idempotencyKey ?? const Uuid().v4();
+    final response = await _client.rpc(
+      'register_service_student_v2',
+      params: {
+        'p_service_id': serviceId,
+        'p_name': name,
+        'p_birth_date': birthDate?.toIso8601String().split('T').first,
+        'p_phone': phone,
+        'p_photo_path': photoPath,
+        'p_school': school,
+        'p_grade': grade,
+        'p_is_deacon': isDeacon,
+        'p_enrollment_date': enrollmentDate?.toIso8601String(),
+        'p_notes': notes,
+        'p_current_class_id': currentClassId,
+        'p_proposed_class_id': proposedClassId,
+        'p_status': status,
+        'p_decision': decision.wireValue,
+        'p_existing_student_id': existingStudentId,
+        'p_idempotency_key': key,
+      },
+    );
+    return StudentRegistrationV2Result.fromMap(
+      Map<String, dynamic>.from(response as Map),
+    );
   }
 }

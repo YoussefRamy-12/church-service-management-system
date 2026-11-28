@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:church_service_management_system/core/config/config_provider.dart';
 import 'package:church_service_management_system/core/database/app_database.dart';
 import 'package:church_service_management_system/core/database/database_provider.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
@@ -12,6 +13,7 @@ import 'package:church_service_management_system/features/service/domain/entitie
 import 'package:church_service_management_system/features/service/domain/repositories/service_repository.dart';
 import 'package:church_service_management_system/features/service/presentation/service_providers.dart';
 import 'package:church_service_management_system/features/students/domain/entities/sensitive_student_data.dart';
+import 'package:church_service_management_system/features/students/domain/entities/student_candidate.dart';
 import 'package:church_service_management_system/features/students/presentation/add_student_page.dart';
 
 class _FakeServiceRepo implements ServiceRepository {
@@ -206,4 +208,95 @@ void main() {
       );
     },
   );
+
+  testWidgets('duplicate found -> link flow selects link_existing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          offlineSyncEnabledProvider.overrideWith((ref) => false),
+          serviceRepositoryProvider.overrideWithValue(_FakeServiceRepo()),
+          findStudentCandidatesProvider.overrideWithValue(({
+            required String serviceId,
+            required String name,
+            DateTime? birthDate,
+            String? phone,
+          }) async {
+            return const [
+              StudentCandidate(
+                studentId: 'cand-1',
+                displayName: 'أحمد إبراهيم',
+                age: 12,
+                serviceNames: ['خدمة أخرى'],
+                alreadyInService: false,
+                matchScore: 85,
+              ),
+            ];
+          }),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: AddStudentPage(serviceId: 'service-1'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).first, 'أحمد إبراهيم');
+    await tester.enterText(find.byType(TextFormField).at(1), '01012345678');
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(find.text('هل هذا هو نفس الطالب؟'), findsOneWidget);
+    expect(find.text('ربط الطالب الموجود بخدمتي'), findsOneWidget);
+    await tester.tap(find.text('ربط الطالب الموجود بخدمتي'));
+    await tester.pumpAndSettle();
+    expect(find.text('هل هذا هو نفس الطالب؟'), findsNothing);
+  });
+
+  testWidgets('already-in-service candidate blocks creation', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          offlineSyncEnabledProvider.overrideWith((ref) => false),
+          serviceRepositoryProvider.overrideWithValue(_FakeServiceRepo()),
+          findStudentCandidatesProvider.overrideWithValue(({
+            required String serviceId,
+            required String name,
+            DateTime? birthDate,
+            String? phone,
+          }) async {
+            return const [
+              StudentCandidate(
+                studentId: 'cand-2',
+                displayName: 'مارك سمير',
+                age: 11,
+                serviceNames: ['خدمة تجريبية'],
+                alreadyInService: true,
+                matchScore: 95,
+              ),
+            ];
+          }),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: AddStudentPage(serviceId: 'service-1'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).first, 'مارك سمير');
+    await tester.enterText(find.byType(TextFormField).at(1), '01099999999');
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(find.text('هذا الطالب مسجل بالفعل في هذه الخدمة.'), findsOneWidget);
+    expect(find.text('ربط الطالب الموجود بخدمتي'), findsNothing);
+  });
 }
