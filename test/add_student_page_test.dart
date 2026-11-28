@@ -324,4 +324,31 @@ void main() {
     expect(sqlParamNames, isNot(contains('p_current_class_id')));
     expect(sqlParamNames, containsAll(['p_decision', 'p_idempotency_key']));
   });
+
+  testWidgets('offline mode shows sensitive data warning banner', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          offlineSyncEnabledProvider.overrideWith((ref) => true),
+          serviceRepositoryProvider.overrideWithValue(_FakeServiceRepo()),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: AddStudentPage(serviceId: 'service-1'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'ملاحظة: يجب إدخال البيانات الحساسة بعد مراجعة التكرار عند المزامنة.',
+      ),
+      findsOneWidget,
+    );
+  });
 }

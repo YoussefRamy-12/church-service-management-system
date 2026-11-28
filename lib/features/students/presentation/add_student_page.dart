@@ -649,6 +649,22 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                         vertical: 24,
                       ),
                       children: [
+                        if (ref.watch(offlineSyncEnabledProvider))
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppDesignColors.lightWarning.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppDesignColors.lightWarning.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: const Text(
+                              'ملاحظة: يجب إدخال البيانات الحساسة بعد مراجعة التكرار عند المزامنة.',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ),
                         // Header Intro Card
                         AppSurface(
                           padding: const EdgeInsets.all(18),
