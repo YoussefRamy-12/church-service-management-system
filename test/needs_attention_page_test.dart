@@ -7,15 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:church_service_management_system/core/database/app_database.dart';
 import 'package:church_service_management_system/core/sync/needs_attention_page.dart';
+import 'package:church_service_management_system/core/sync/sync_engine_provider.dart';
 import 'package:church_service_management_system/core/sync/sync_operation.dart';
-import 'package:church_service_management_system/core/sync/sync_providers.dart';
 import 'package:church_service_management_system/core/sync/sync_queue_repository.dart';
 
 void main() {
   testWidgets('NeedsAttentionPage shows conflict and supports retry & discard', (
     tester,
   ) async {
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final queue = SyncQueueRepository(db);
 
@@ -24,12 +24,10 @@ void main() {
         operationId: 'op-dup-1',
         entityType: 'student',
         operationType: 'register_service_student_v2',
-        entityId: 'op-dup-1',
         payloadJson: jsonEncode({'p_name': 'أحمد إبراهيم'}),
-        createdAt: DateTime(2026, 11, 28),
       ),
     );
-    await queue.markRetry('op-dup-1', error: 'possible_duplicate');
+    await queue.markRetry('op-dup-1');
     await queue.markConflict('op-dup-1');
 
     await tester.pumpWidget(
@@ -43,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('أحمد إبراهيم'), findsOneWidget);
-    expect(find.text('possible_duplicate'), findsOneWidget);
+    expect(find.textContaining('register_service_student_v2'), findsOneWidget);
     expect(find.text('إعادة المحاولة'), findsOneWidget);
     expect(find.text('تجاهل'), findsOneWidget);
 

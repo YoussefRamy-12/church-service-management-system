@@ -275,16 +275,6 @@ class _ImportStudentsExcelPageState
       final selectedStage = _stages
           .where((s) => s.id == _selectedStageId)
           .firstOrNull;
-      final inputs = rowsToImport
-          .map(
-            (r) => r.toRegistrationInput(
-              fallbackClassId: _selectedClassId,
-              fallbackGrade: selectedStage?.name,
-              forceClassId: _selectedClassId,
-            ),
-          )
-          .toList();
-      final registration = ref.read(studentRegistrationProvider);
 
       final studentRepository = ref.read(studentRepositoryProvider);
       if (_replaceClassStudents) {
@@ -296,7 +286,8 @@ class _ImportStudentsExcelPageState
         }
       }
 
-      final classification = await _importService.classifyCandidateMatches(
+      final classification =
+          await const ExcelStudentImportService().classifyCandidateMatches(
         validRows: rowsToImport,
         serviceId: widget.serviceId,
         findCandidates: ref.read(findStudentCandidatesProvider),
@@ -856,9 +847,8 @@ class _ImportStudentsExcelPageState
                               school: item.row.school,
                               grade: item.row.grade,
                               isDeacon: item.row.isDeacon,
-                              notes: item.row.notes,
-                              proposedClassId:
-                                  item.row.resolvedClassId ?? _selectedClassId,
+                              notes: null,
+                              proposedClassId: _selectedClassId,
                               decision: StudentRegistrationDecision.sendForReview,
                               idempotencyKey:
                                   'excel-review-${widget.serviceId}-${item.row.rowNumber}-${item.row.name}',

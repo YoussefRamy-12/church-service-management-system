@@ -338,14 +338,12 @@ void main() {
         operationId: 'v2-dup-op',
         entityType: 'student',
         operationType: 'register_service_student_v2',
-        entityId: 'v2-dup-op',
         payloadJson: jsonEncode({
           'p_service_id': 'service-a',
           'p_name': 'طالب مكرر',
           'p_decision': 'create_new',
           'p_idempotency_key': 'idem-1',
         }),
-        createdAt: DateTime(2026, 11, 28),
       ),
     );
 

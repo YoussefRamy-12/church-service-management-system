@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'sync_providers.dart';
+import 'sync_engine_provider.dart';
 import 'sync_queue_repository.dart';
 
 /// Displays queued sync operations marked as `conflict` (needs attention),
@@ -75,13 +75,11 @@ class NeedsAttentionPage extends ConsumerWidget {
             return ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final item = items[index];
-                final studentName = _extractStudentName(item.operation.payloadJson);
-                final reason = item.lastError?.trim().isNotEmpty == true
-                    ? item.lastError!
-                    : 'تعارض أثناء المزامنة';
+                final studentName = _extractStudentName(item.payloadJson);
+                final reason = 'تعارض أثناء المزامنة (${item.operationType})';
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
@@ -102,7 +100,7 @@ class NeedsAttentionPage extends ConsumerWidget {
                           children: [
                             OutlinedButton(
                               onPressed: () =>
-                                  queue.retryConflict(item.operation.operationId),
+                                  queue.retryConflict(item.operationId),
                               child: const Text('إعادة المحاولة'),
                             ),
                             const SizedBox(width: 8),
@@ -110,7 +108,7 @@ class NeedsAttentionPage extends ConsumerWidget {
                               onPressed: () => _confirmDiscard(
                                 context,
                                 queue,
-                                item.operation.operationId,
+                                item.operationId,
                               ),
                               child: const Text('تجاهل'),
                             ),

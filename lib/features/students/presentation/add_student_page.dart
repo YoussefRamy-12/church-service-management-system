@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,8 +12,8 @@ import '../../../app/design/app_colors.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
+import '../../../core/sync/sync_engine_provider.dart';
 import '../../../core/sync/sync_operation.dart';
-import '../../../core/sync/sync_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../service/domain/entities/service_class.dart';
 import '../../service/domain/entities/stage.dart';
@@ -160,7 +160,6 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
 
   bool _saving = false;
   Timer? _candidateDebounce;
-  List<StudentCandidate> _candidates = const [];
   StudentRegistrationDecision _decision = StudentRegistrationDecision.createNew;
   String? _existingStudentId;
   String _idempotencyKey = const Uuid().v4();
@@ -302,7 +301,6 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
       if (!mounted) return;
       final alreadyInService = results.any((c) => c.alreadyInService);
       setState(() {
-        _candidates = results;
         _blockedByExistingService = alreadyInService;
       });
       if (showSheetIfFound && results.isNotEmpty) {
@@ -489,23 +487,6 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
 
     try {
       final isOfflineSync = ref.read(offlineSyncEnabledProvider);
-      final sensitiveData = <String, dynamic>{
-        'father_job': _fatherJob.text.trim(),
-        'father_phone': _fatherPhone.text.trim(),
-        'mother_name': _motherName.text.trim(),
-        'mother_job': _motherJob.text.trim(),
-        'mother_phone': _motherPhone.text.trim(),
-        'family_size': famSize,
-        'birth_order': bOrder,
-        'confessor': _confessor.text.trim(),
-        'medical_notes': _medicalNotes.text.trim(),
-        'financial_status': _financialStatus,
-        'address_building': _addressNumber.text.trim(),
-        'address_street': _street.text.trim(),
-        'address_floor': _floor.text.trim(),
-        'address_apartment': _apartment.text.trim(),
-        'study_year': _selectedStudyYear,
-      };
 
       if (!isOfflineSync) {
         final v2Result = await ref.read(registerServiceStudentV2Provider)(
@@ -570,9 +551,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
               operationId: _idempotencyKey,
               entityType: 'student',
               operationType: 'register_service_student_v2',
-              entityId: _idempotencyKey,
               payloadJson: jsonEncode(v2Payload),
-              createdAt: DateTime.now().toUtc(),
             ),
           );
 
@@ -654,10 +633,10 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                             margin: const EdgeInsets.only(bottom: 16),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppDesignColors.lightWarning.withValues(alpha: 0.12),
+                              color: Colors.amber.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: AppDesignColors.lightWarning.withValues(alpha: 0.4),
+                                color: Colors.amber.withValues(alpha: 0.4),
                               ),
                             ),
                             child: const Text(
