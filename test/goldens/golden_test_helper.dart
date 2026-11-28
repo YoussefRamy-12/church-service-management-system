@@ -23,6 +23,7 @@ import 'package:church_service_management_system/features/reports/domain/analyti
 import 'package:church_service_management_system/features/reports/domain/report_filter.dart';
 import 'package:church_service_management_system/features/reports/domain/service_report.dart';
 import 'package:church_service_management_system/features/reports/presentation/report_providers.dart';
+import 'package:church_service_management_system/features/servants/data/servant_candidate.dart';
 import 'package:church_service_management_system/features/servants/domain/repositories/servant_repository.dart';
 import 'package:church_service_management_system/features/service/domain/entities/service.dart';
 import 'package:church_service_management_system/features/service/domain/entities/service_class.dart';
