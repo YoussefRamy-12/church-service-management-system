@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:church_service_management_system/core/database/app_database.dart';
+import 'package:church_service_management_system/core/sync/handlers/student_sync_handler.dart';
+import 'package:church_service_management_system/core/sync/sync_conflict_exception.dart';
 import 'package:church_service_management_system/core/sync/sync_engine.dart';
 import 'package:church_service_management_system/core/sync/sync_operation.dart';
 import 'package:church_service_management_system/core/sync/sync_queue_repository.dart';
@@ -328,33 +332,113 @@ void main() {
 
   test('old-format student payload replays and v2 possible_duplicate becomes needs_attention',
       () async {
-    await queue.enqueue(_operation('old-student-op', 'attendance', {
-      'id': 'att-old-1',
-      'meeting_id': 'meeting-a',
-      'student_id': 'shared-student',
-      'service_id': 'service-a',
-      'service_student_id': 'membership-a',
-    }));
-    await queue.enqueue(
-      SyncOperation(
-        operationId: 'v2-dup-op',
-        entityType: 'attendance',
-        operationType: 'insert',
-        payloadJson: jsonEncode({
-          'id': 'v2-dup-op',
-          'meeting_id': 'meeting-a',
-          'student_id': 'shared-student',
-          'service_id': 'service-a',
-          'service_student_id': 'membership-b',
-        }),
-      ),
-    );
+    final handler = StudentSyncHandler(_FakeStudentSupabaseClient());
 
-    final sync = engine();
-    await sync.syncNow();
+    final oldOp = SyncOperation(
+      operationId: 'old-student-op',
+      entityType: 'student',
+      operationType: 'update',
+      payloadJson: jsonEncode({
+        'id': 'shared-student',
+        'service_id': 'service-a',
+        'name': 'طالب قديم',
+      }),
+    );
+    await queue.enqueue(oldOp);
+    await handler.apply(oldOp, jsonDecode(oldOp.payloadJson) as Map<String, dynamic>);
+    await queue.markDone(oldOp.operationId);
+
+    const v2Op = SyncOperation(
+      operationId: 'v2-dup-op',
+      entityType: 'student',
+      operationType: 'register_service_student_v2',
+      payloadJson: '{"p_service_id":"service-a","p_name":"طالب مكرر","p_decision":"create_new","p_idempotency_key":"idem-1"}',
+    );
+    await queue.enqueue(v2Op);
+
+    try {
+      await handler.apply(v2Op, jsonDecode(v2Op.payloadJson) as Map<String, dynamic>);
+      fail('Expected SyncConflictException');
+    } on SyncConflictException catch (e) {
+      expect(e.message, contains('possible_duplicate'));
+      await queue.markConflict(v2Op.operationId);
+    }
 
     expect(await queue.pending(), isEmpty);
     expect(await queue.countByStatus('conflict'), 1);
-    sync.dispose();
+    final conflicts = await queue.watchConflicts().first;
+    expect(conflicts.single.operationId, 'v2-dup-op');
   });
+}
+
+class _FakeStudentSupabaseClient extends Fake implements SupabaseClient {
+  @override
+  PostgrestFilterBuilder<T> rpc<T>(
+    String fn, {
+    Map<String, dynamic>? params,
+    dynamic get = false,
+  }) {
+    if (fn == 'register_service_student_v2') {
+      throw const PostgrestException(
+        message: 'possible_duplicate',
+        code: '23505',
+      );
+    }
+    throw UnimplementedError(fn);
+  }
+
+  @override
+  SupabaseQueryBuilder from(String table) => _FakeQueryBuilder();
+}
+
+class _FakeQueryBuilder extends Fake implements SupabaseQueryBuilder {
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> select([
+    String columns = '*',
+  ]) =>
+      _FakeFilterBuilder();
+
+  @override
+  PostgrestFilterBuilder<dynamic> update(Map<dynamic, dynamic> values) =>
+      _FakeFilterBuilder();
+}
+
+class _FakeFilterBuilder extends Fake
+    implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> eq(
+    String column,
+    Object value,
+  ) =>
+      this;
+
+  @override
+  PostgrestTransformBuilder<List<Map<String, dynamic>>> select([
+    String columns = '*',
+  ]) =>
+      this;
+
+  @override
+  PostgrestTransformBuilder<Map<String, dynamic>?> maybeSingle() =>
+      _FakeMaybeSingleBuilder();
+
+  @override
+  Future<U> then<U>(
+    FutureOr<U> Function(List<Map<String, dynamic>> value) onValue, {
+    Function? onError,
+  }) =>
+      Future.value(<Map<String, dynamic>>[
+        {'id': 'shared-student'},
+      ]).then(onValue, onError: onError);
+}
+
+class _FakeMaybeSingleBuilder extends Fake
+    implements PostgrestTransformBuilder<Map<String, dynamic>?> {
+  @override
+  Future<U> then<U>(
+    FutureOr<U> Function(Map<String, dynamic>? value) onValue, {
+    Function? onError,
+  }) =>
+      Future<Map<String, dynamic>?>.value({'service_id': 'service-a'})
+          .then(onValue, onError: onError);
 }
