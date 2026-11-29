@@ -59,8 +59,20 @@ class StudentRegistrationV2Result {
   final String? reviewRequestId;
 
   factory StudentRegistrationV2Result.fromMap(Map<String, dynamic> map) {
+    final decision = (map['decision'] ?? '').toString();
+    final String outcome;
+    if (decision == 'create_new' || decision == 'created_new') {
+      outcome = 'created_new';
+    } else if (decision == 'link_existing' || decision == 'linked_existing') {
+      outcome = 'linked_existing';
+    } else if (decision == 'send_for_review' ||
+        decision == 'sent_for_review') {
+      outcome = 'queued_for_review';
+    } else {
+      outcome = 'unknown';
+    }
     return StudentRegistrationV2Result(
-      outcome: (map['outcome'] ?? '').toString(),
+      outcome: outcome,
       studentId: map['student_id']?.toString(),
       membershipId: map['membership_id']?.toString(),
       reviewRequestId: map['review_request_id']?.toString(),

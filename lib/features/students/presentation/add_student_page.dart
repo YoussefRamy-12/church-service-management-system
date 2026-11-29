@@ -538,30 +538,48 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
           if (sensitiveData.values.any(
             (v) => v != null && v.toString().trim().isNotEmpty,
           )) {
-            await ref.read(upsertStudentSensitiveDataProvider)(
-              v2Result.studentId!,
-              sensitiveData,
-            );
+            try {
+              await ref.read(upsertStudentSensitiveDataProvider)(
+                v2Result.studentId!,
+                sensitiveData,
+              );
+            } catch (_) {
+              if (!mounted) return;
+              // Keep _idempotencyKey so a retry replays and saves sensitive data.
+              setState(() => _saving = false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'تم إنشاء الطالب ولكن تعذر حفظ البيانات الحساسة. يمكنك إعادة المحاولة.',
+                  ),
+                  backgroundColor: AppDesignColors.lightError,
+                ),
+              );
+              return;
+            }
           }
         }
         if (!mounted) return;
         _idempotencyKey = const Uuid().v4();
         final String message;
+        final Color bgColor;
         if (v2Result.outcome == 'queued_for_review') {
           message =
               'تم إرسال الطلب للمراجعة. لم تُحفظ البيانات الحساسة ويمكن إضافتها لاحقًا من صفحة الطالب.';
-        } else if (v2Result.outcome == 'linked_existing' ||
-            _decision == StudentRegistrationDecision.linkExisting) {
+          bgColor = AppColors.of(context).present.foreground;
+        } else if (v2Result.outcome == 'linked_existing') {
           message =
               'تم ربط الطالب بخدمتك. لم تُحفظ البيانات الحساسة ويمكن إضافتها لاحقًا من صفحة الطالب.';
-        } else {
+          bgColor = AppColors.of(context).present.foreground;
+        } else if (v2Result.outcome == 'created_new') {
           message = 'تم تسجيل التلميذ بنجاح وبانتظار الاعتماد.';
+          bgColor = AppColors.of(context).present.foreground;
+        } else {
+          message = 'تعذر تحديد نتيجة تسجيل الطالب. يرجى التحقق من القائمة.';
+          bgColor = AppDesignColors.lightError;
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: AppColors.of(context).present.foreground,
-          ),
+          SnackBar(content: Text(message), backgroundColor: bgColor),
         );
         Navigator.of(context).pop();
         return;

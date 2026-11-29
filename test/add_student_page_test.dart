@@ -368,34 +368,57 @@ void main() {
     expect(find.text('5. البيانات الصحية والحساسة'), findsNothing);
   });
 
-  test('sensitive data saved for created_new, skipped for link_existing and queued_for_review', () async {
+  test('StudentRegistrationV2Result.fromMap maps real RPC JSON shapes and sensitive-data guard', () async {
+    final normalCreate = StudentRegistrationV2Result.fromMap({
+      'decision': 'create_new',
+      'status': 'pending',
+      'student_id': 's-1',
+      'membership_id': 'm-1',
+      'review_request_id': null,
+    });
+    final normalLink = StudentRegistrationV2Result.fromMap({
+      'decision': 'link_existing',
+      'status': 'pending',
+      'student_id': 's-2',
+      'membership_id': 'm-2',
+      'review_request_id': null,
+    });
+    final sendForReview = StudentRegistrationV2Result.fromMap({
+      'decision': 'send_for_review',
+      'status': 'pending',
+      'student_id': null,
+      'membership_id': null,
+      'review_request_id': 'r-1',
+    });
+    final replayCreate = StudentRegistrationV2Result.fromMap({
+      'decision': 'created_new',
+      'status': 'complete',
+      'student_id': 's-3',
+      'membership_id': 'm-3',
+      'review_request_id': null,
+    });
+    final replayLink = StudentRegistrationV2Result.fromMap({
+      'decision': 'linked_existing',
+      'status': 'complete',
+      'student_id': 's-4',
+      'membership_id': 'm-4',
+      'review_request_id': null,
+    });
+
+    expect(normalCreate.outcome, 'created_new');
+    expect(normalLink.outcome, 'linked_existing');
+    expect(sendForReview.outcome, 'queued_for_review');
+    expect(replayCreate.outcome, 'created_new');
+    expect(replayLink.outcome, 'linked_existing');
+
     final saved = <String>[];
     Future<void> fakeUpsert(String id, Map<String, dynamic> _) async => saved.add(id);
 
-    expect(
-      await saveSensitiveIfCreatedNew(
-        result: const StudentRegistrationV2Result(outcome: 'created_new', studentId: 's-1'),
-        sensitiveData: {'father_job': 'مهندس'},
-        upsert: fakeUpsert,
-      ),
-      isTrue,
-    );
-    expect(
-      await saveSensitiveIfCreatedNew(
-        result: const StudentRegistrationV2Result(outcome: 'linked_existing', studentId: 's-2'),
-        sensitiveData: {'father_job': 'مهندس'},
-        upsert: fakeUpsert,
-      ),
-      isFalse,
-    );
-    expect(
-      await saveSensitiveIfCreatedNew(
-        result: const StudentRegistrationV2Result(outcome: 'queued_for_review'),
-        sensitiveData: {'father_job': 'مهندس'},
-        upsert: fakeUpsert,
-      ),
-      isFalse,
-    );
-    expect(saved, ['s-1']);
+    expect(await saveSensitiveIfCreatedNew(result: normalCreate, sensitiveData: {'father_job': 'مهندس'}, upsert: fakeUpsert), isTrue);
+    expect(await saveSensitiveIfCreatedNew(result: normalLink, sensitiveData: {'father_job': 'مهندس'}, upsert: fakeUpsert), isFalse);
+    expect(await saveSensitiveIfCreatedNew(result: sendForReview, sensitiveData: {'father_job': 'مهندس'}, upsert: fakeUpsert), isFalse);
+    expect(await saveSensitiveIfCreatedNew(result: replayCreate, sensitiveData: {'father_job': 'مهندس'}, upsert: fakeUpsert), isTrue);
+    expect(await saveSensitiveIfCreatedNew(result: replayLink, sensitiveData: {'father_job': 'مهندس'}, upsert: fakeUpsert), isFalse);
+    expect(saved, ['s-1', 's-3']);
   });
 }
