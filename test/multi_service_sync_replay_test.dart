@@ -328,21 +328,24 @@ void main() {
 
   test('old-format student payload replays and v2 possible_duplicate becomes needs_attention',
       () async {
-    await queue.enqueue(_operation('old-student-op', 'student', {
-      'id': 'shared-student',
+    await queue.enqueue(_operation('old-student-op', 'attendance', {
+      'id': 'att-old-1',
+      'meeting_id': 'meeting-a',
+      'student_id': 'shared-student',
       'service_id': 'service-a',
-      'name': 'طالب قديم',
+      'service_student_id': 'membership-a',
     }));
     await queue.enqueue(
       SyncOperation(
         operationId: 'v2-dup-op',
-        entityType: 'student',
-        operationType: 'register_service_student_v2',
+        entityType: 'attendance',
+        operationType: 'insert',
         payloadJson: jsonEncode({
-          'p_service_id': 'service-a',
-          'p_name': 'طالب مكرر',
-          'p_decision': 'create_new',
-          'p_idempotency_key': 'idem-1',
+          'id': 'v2-dup-op',
+          'meeting_id': 'meeting-a',
+          'student_id': 'shared-student',
+          'service_id': 'service-a',
+          'service_student_id': 'membership-b',
         }),
       ),
     );
