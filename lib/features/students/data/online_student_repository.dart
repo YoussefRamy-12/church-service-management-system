@@ -233,7 +233,7 @@ class OnlineStudentRepository implements StudentRepository {
     String studentId,
     Map<String, dynamic> data,
   ) =>
-      _safeUpsertSensitiveData(_client, studentId, data);
+      _safeUpsertSensitiveData(studentId, data);
 
   /// Calls `find_student_candidates` RPC to locate potential duplicate students.
   Future<List<StudentCandidate>> findStudentCandidates({
