@@ -231,6 +231,7 @@ void main() {
         overrides: [
           offlineSyncEnabledProvider.overrideWith((ref) => false),
           serviceRepositoryProvider.overrideWithValue(_FakeServiceRepo()),
+          currentServantProfileProvider.overrideWith((ref) async => null),
           findStudentCandidatesProvider.overrideWithValue(({
             required String serviceId,
             required String name,
@@ -277,6 +278,7 @@ void main() {
         overrides: [
           offlineSyncEnabledProvider.overrideWith((ref) => false),
           serviceRepositoryProvider.overrideWithValue(_FakeServiceRepo()),
+          currentServantProfileProvider.overrideWith((ref) async => null),
           findStudentCandidatesProvider.overrideWithValue(({
             required String serviceId,
             required String name,
@@ -347,6 +349,7 @@ void main() {
         overrides: [
           offlineSyncEnabledProvider.overrideWith((ref) => true),
           serviceRepositoryProvider.overrideWithValue(_FakeServiceRepo()),
+          currentServantProfileProvider.overrideWith((ref) async => null),
         ],
         child: const MaterialApp(
           home: Directionality(
