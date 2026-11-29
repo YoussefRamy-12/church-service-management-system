@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../config/config_provider.dart';
 import '../network/connectivity_provider.dart';
 import '../../app/theme.dart';
-import 'needs_attention_page.dart';
 import 'sync_engine_provider.dart';
 import 'sync_status.dart';
 
@@ -109,17 +108,8 @@ class SyncStatusWidget extends ConsumerWidget {
                 : Icons.cloud_done_rounded;
 
             return ActionChip(
-              onPressed: () {
-                if (conflicts > 0) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const NeedsAttentionPage(),
-                    ),
-                  );
-                } else {
-                  context.push('/sync');
-                }
-              },
+              onPressed: () =>
+                  context.push(conflicts > 0 ? '/sync/conflicts' : '/sync'),
               backgroundColor: statusColor.withValues(alpha: 0.10),
               side: BorderSide(
                 color: statusColor.withValues(alpha: 0.28),
