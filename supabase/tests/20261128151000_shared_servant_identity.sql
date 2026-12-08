@@ -270,9 +270,9 @@ $single_person_two_services$;
 -- Overall admin of service B cannot assign into service A,
 -- and cannot reactivate a suspended servant in service B.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', current_setting('app.phase2_admin_b'), true);
+SELECT set_config('request.jwt.claim.sub', current_setting('app.phase2_actor_b'), true);
 SELECT set_config('request.jwt.claims',
-  jsonb_build_object('sub', current_setting('app.phase2_admin_b'),
+  jsonb_build_object('sub', current_setting('app.phase2_actor_b'),
                      'role', 'authenticated')::text, true);
 
 DO $cross_service_assign_blocked$
@@ -303,9 +303,9 @@ WHERE auth_user_id = current_setting('app.phase2_servant')::uuid
   AND service_id = current_setting('app.phase2_service_b')::uuid;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', current_setting('app.phase2_admin_b'), true);
+SELECT set_config('request.jwt.claim.sub', current_setting('app.phase2_actor_b'), true);
 SELECT set_config('request.jwt.claims',
-  jsonb_build_object('sub', current_setting('app.phase2_admin_b'),
+  jsonb_build_object('sub', current_setting('app.phase2_actor_b'),
                      'role', 'authenticated')::text, true);
 
 DO $suspended_reactivation_blocked$
