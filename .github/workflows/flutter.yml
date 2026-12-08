@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, refactor/modular-monolith]
   pull_request:
 
 permissions:
@@ -23,6 +23,9 @@ jobs:
           flutter-version: 3.44.4
           cache: true
       - run: flutter pub get
+      - name: Architecture audit (report only)
+        continue-on-error: true
+        run: dart run tool/arch_audit.dart
       - name: Count remaining hardcoded color literals
         run: |
           color_count=$(grep -rn "Color(0x" lib --include="*.dart" | grep -v "\\.g\\.dart" | wc -l)
