@@ -36,3 +36,4 @@
 - `20261122140938_students_membership_workflows.sql`: `register_service_student` (L4), `update_service_student` (L86)
 - `20261122141313_students_update_nullable_date_guard.sql`: `update_service_student` (L2)
 - `20261128120000_student_identity_matching_and_linking.sql`: `update_service_student` (L309), `register_service_student_v2` (L404)
+
