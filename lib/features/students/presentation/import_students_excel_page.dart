@@ -2,6 +2,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../app/theme.dart';
 import '../../../app/ui/app_ui.dart';
@@ -294,10 +295,12 @@ class _ImportStudentsExcelPageState
       );
 
       final registerV2 = ref.read(registerServiceStudentV2Provider);
+      final upsertSensitiveData = ref.read(upsertStudentSensitiveDataProvider);
+      const uuid = Uuid();
       var successCount = 0;
       for (final row in classification.cleanRows) {
         try {
-          await registerV2(
+          final v2Result = await registerV2(
             serviceId: widget.serviceId,
             name: row.name,
             birthDate: row.birthDate,
@@ -308,8 +311,15 @@ class _ImportStudentsExcelPageState
             notes: null,
             proposedClassId: _selectedClassId,
             decision: StudentRegistrationDecision.createNew,
-            idempotencyKey: 'excel-${widget.serviceId}-${row.rowNumber}-${row.name}',
+            idempotencyKey: uuid.v4(),
           );
+          if (v2Result.outcome == 'created_new' &&
+              v2Result.studentId != null &&
+              row.sensitiveData.values.any(
+                (v) => v != null && v.toString().trim().isNotEmpty,
+              )) {
+            await upsertSensitiveData(v2Result.studentId!, row.sensitiveData);
+          }
           successCount++;
         } catch (error) {
           debugPrint('Presentation operation failed: $error');
@@ -850,8 +860,7 @@ class _ImportStudentsExcelPageState
                               notes: null,
                               proposedClassId: _selectedClassId,
                               decision: StudentRegistrationDecision.sendForReview,
-                              idempotencyKey:
-                                  'excel-review-${widget.serviceId}-${item.row.rowNumber}-${item.row.name}',
+                              idempotencyKey: const Uuid().v4(),
                             );
                             if (mounted) {
                               setState(() => _needsReviewRows.remove(item));
