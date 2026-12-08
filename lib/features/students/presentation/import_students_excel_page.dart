@@ -12,7 +12,9 @@ import '../../service/domain/entities/service_class.dart';
 import '../../service/domain/entities/stage.dart';
 import '../../service/presentation/service_providers.dart';
 import '../domain/entities/student.dart';
+import '../domain/entities/student_candidate.dart';
 import '../services/excel_student_import_service.dart';
+import 'add_student_page.dart';
 import 'student_providers.dart';
 
 class ImportStudentsExcelPage extends ConsumerStatefulWidget {
@@ -54,6 +56,7 @@ class _ImportStudentsExcelPageState
   ExcelParseResult? _parseResult;
   // Import Execution State
   bool _importing = false;
+  List<ExcelNeedsReviewRow> _needsReviewRows = [];
   int? _successCount;
   int? _failedCount;
 
@@ -272,16 +275,6 @@ class _ImportStudentsExcelPageState
       final selectedStage = _stages
           .where((s) => s.id == _selectedStageId)
           .firstOrNull;
-      final inputs = rowsToImport
-          .map(
-            (r) => r.toRegistrationInput(
-              fallbackClassId: _selectedClassId,
-              fallbackGrade: selectedStage?.name,
-              forceClassId: _selectedClassId,
-            ),
-          )
-          .toList();
-      final registration = ref.read(studentRegistrationProvider);
 
       final studentRepository = ref.read(studentRepositoryProvider);
       if (_replaceClassStudents) {
@@ -293,18 +286,30 @@ class _ImportStudentsExcelPageState
         }
       }
 
+      final classification =
+          await const ExcelStudentImportService().classifyCandidateMatches(
+        validRows: rowsToImport,
+        serviceId: widget.serviceId,
+        findCandidates: ref.read(findStudentCandidatesProvider),
+      );
+
+      final registerV2 = ref.read(registerServiceStudentV2Provider);
       var successCount = 0;
-      for (var index = 0; index < inputs.length; index++) {
-        final row = rowsToImport[index];
+      for (final row in classification.cleanRows) {
         try {
-          final created = await registration.registerBatch(
+          await registerV2(
             serviceId: widget.serviceId,
-            currentClassId: _selectedClassId,
-            inputs: [inputs[index]],
+            name: row.name,
+            birthDate: row.birthDate,
+            phone: row.phone,
+            school: row.school,
+            grade: row.grade ?? selectedStage?.name,
+            isDeacon: row.isDeacon,
+            notes: null,
+            proposedClassId: _selectedClassId,
+            decision: StudentRegistrationDecision.createNew,
+            idempotencyKey: 'excel-${widget.serviceId}-${row.rowNumber}-${row.name}',
           );
-          if (created.isEmpty) {
-            throw StateError('لم تُرجع عملية الحفظ سجلًا.');
-          }
           successCount++;
         } catch (error) {
           debugPrint('Presentation operation failed: $error');
@@ -315,6 +320,7 @@ class _ImportStudentsExcelPageState
       if (mounted) {
         setState(() {
           _importing = false;
+          _needsReviewRows = classification.needsReviewRows;
           _successCount = successCount;
           _failedCount = _parseResult!.totalRows - successCount;
         });
@@ -774,35 +780,101 @@ class _ImportStudentsExcelPageState
   }
 
   Widget _buildImportButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton.icon(
-        key: const Key('confirm_import_excel_button'),
-        onPressed: _importing || _parseResult!.validRows.isEmpty
-            ? null
-            : _executeImport,
-        icon: _importing
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const Key('confirm_import_excel_button'),
+            onPressed: _importing || _parseResult!.validRows.isEmpty
+                ? null
+                : _executeImport,
+            icon: _importing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.check_circle_outline_rounded, size: 20),
+            label: Text(
+              _importing
+                  ? 'جاري الاستيراد...'
+                  : 'تأكيد استيراد ${_parseResult!.validRows.length} طالب',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              minimumSize: const Size.fromHeight(52),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            ),
+          ),
+        ),
+        if (_needsReviewRows.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const Text(
+            'صفوف تحتاج مراجعة (تشابه محتمل)',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          ..._needsReviewRows.map((item) {
+            final candidateNames =
+                item.candidates.map((c) => c.displayName).join('، ');
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.row.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text('مرشحون محتملون: $candidateNames'),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        OutlinedButton(
+                          onPressed: () async {
+                            await ref.read(registerServiceStudentV2Provider)(
+                              serviceId: widget.serviceId,
+                              name: item.row.name,
+                              birthDate: item.row.birthDate,
+                              phone: item.row.phone,
+                              school: item.row.school,
+                              grade: item.row.grade,
+                              isDeacon: item.row.isDeacon,
+                              notes: null,
+                              proposedClassId: _selectedClassId,
+                              decision: StudentRegistrationDecision.sendForReview,
+                              idempotencyKey:
+                                  'excel-review-${widget.serviceId}-${item.row.rowNumber}-${item.row.name}',
+                            );
+                            if (mounted) {
+                              setState(() => _needsReviewRows.remove(item));
+                            }
+                          },
+                          child: const Text('إرسال للمراجعة'),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () {
+                            setState(() => _needsReviewRows.remove(item));
+                          },
+                          child: const Text('تجاهل'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              )
-            : const Icon(Icons.check_circle_outline_rounded, size: 20),
-        label: Text(
-          _importing
-              ? 'جاري الاستيراد...'
-              : 'تأكيد استيراد ${_parseResult!.validRows.length} طالب',
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          minimumSize: const Size.fromHeight(52),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        ),
-      ),
+              ),
+            );
+          }),
+        ],
+      ],
     );
   }
 

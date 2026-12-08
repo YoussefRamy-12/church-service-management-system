@@ -1,19 +1,109 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
+import '../../../core/sync/sync_engine_provider.dart';
+import '../../../core/sync/sync_operation.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../service/domain/entities/service_class.dart';
 import '../../service/domain/entities/stage.dart';
 import '../../service/domain/entities/service.dart';
 import '../../service/presentation/service_providers.dart';
+import '../data/online_student_repository.dart';
 import '../domain/entities/sensitive_student_data.dart';
-import 'student_details_page.dart';
-import 'student_providers.dart';
+import '../domain/entities/student_candidate.dart';
+
+typedef FindStudentCandidatesFn = Future<List<StudentCandidate>> Function({
+  required String serviceId,
+  required String name,
+  DateTime? birthDate,
+  String? phone,
+});
+
+typedef RegisterServiceStudentV2Fn = Future<StudentRegistrationV2Result> Function({
+  required String serviceId,
+  required String name,
+  DateTime? birthDate,
+  String? phone,
+  String? school,
+  String? grade,
+  bool isDeacon,
+  String? notes,
+  String? proposedClassId,
+  required StudentRegistrationDecision decision,
+  String? existingStudentId,
+  required String idempotencyKey,
+});
+
+typedef UpsertStudentSensitiveDataFn = Future<void> Function(
+  String studentId,
+  Map<String, dynamic> data,
+);
+
+final upsertStudentSensitiveDataProvider =
+    Provider<UpsertStudentSensitiveDataFn>((ref) {
+  return (studentId, data) =>
+      OnlineStudentRepository(Supabase.instance.client)
+          .upsertSensitiveData(studentId, data);
+});
+
+final findStudentCandidatesProvider = Provider<FindStudentCandidatesFn>((ref) {
+  return ({
+    required String serviceId,
+    required String name,
+    DateTime? birthDate,
+    String? phone,
+  }) =>
+      OnlineStudentRepository(Supabase.instance.client).findStudentCandidates(
+        serviceId: serviceId,
+        name: name,
+        birthDate: birthDate,
+        phone: phone,
+      );
+});
+
+final registerServiceStudentV2Provider =
+    Provider<RegisterServiceStudentV2Fn>((ref) {
+  return ({
+    required String serviceId,
+    required String name,
+    DateTime? birthDate,
+    String? phone,
+    String? school,
+    String? grade,
+    bool isDeacon = false,
+    String? notes,
+    String? proposedClassId,
+    required StudentRegistrationDecision decision,
+    String? existingStudentId,
+    required String idempotencyKey,
+  }) =>
+      OnlineStudentRepository(Supabase.instance.client)
+          .registerServiceStudentV2(
+        serviceId: serviceId,
+        name: name,
+        birthDate: birthDate,
+        phone: phone,
+        school: school,
+        grade: grade,
+        isDeacon: isDeacon,
+        notes: notes,
+        proposedClassId: proposedClassId,
+        decision: decision,
+        existingStudentId: existingStudentId,
+        idempotencyKey: idempotencyKey,
+      );
+});
 
 class AddStudentPage extends ConsumerStatefulWidget {
   const AddStudentPage({
@@ -79,15 +169,25 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
   final _generalNotes = TextEditingController(); // ملاحظات عامة
 
   bool _saving = false;
+  Timer? _candidateDebounce;
+  StudentRegistrationDecision _decision = StudentRegistrationDecision.createNew;
+  String? _existingStudentId;
+  String _idempotencyKey = const Uuid().v4();
+  bool _blockedByExistingService = false;
 
   @override
   void initState() {
     super.initState();
+    _name.addListener(_scheduleCandidateCheck);
+    _studentPhone.addListener(_scheduleCandidateCheck);
     _loadStructure();
   }
 
   @override
   void dispose() {
+    _candidateDebounce?.cancel();
+    _name.removeListener(_scheduleCandidateCheck);
+    _studentPhone.removeListener(_scheduleCandidateCheck);
     _name.dispose();
     _studentPhone.dispose();
     _school.dispose();
@@ -183,6 +283,148 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
     }
   }
 
+  void _scheduleCandidateCheck() {
+    _candidateDebounce?.cancel();
+    final isOffline = ref.read(offlineSyncEnabledProvider);
+    if (isOffline) return;
+    final name = _name.text.trim();
+    final phone = _studentPhone.text.trim();
+    if (name.isEmpty || (_birthDate == null && phone.isEmpty)) {
+      return;
+    }
+    _candidateDebounce = Timer(const Duration(milliseconds: 600), () {
+      _checkCandidates(showSheetIfFound: true);
+    });
+  }
+
+  Future<void> _checkCandidates({required bool showSheetIfFound}) async {
+    final name = _name.text.trim();
+    final phone = _studentPhone.text.trim();
+    if (name.isEmpty) return;
+    try {
+      final results = await ref.read(findStudentCandidatesProvider)(
+        serviceId: widget.serviceId,
+        name: name,
+        birthDate: _birthDate,
+        phone: phone.isEmpty ? null : phone,
+      );
+      if (!mounted) return;
+      final alreadyInService = results.any((c) => c.alreadyInService);
+      setState(() {
+        _blockedByExistingService = alreadyInService;
+      });
+      if (showSheetIfFound && results.isNotEmpty) {
+        await _showCandidateSheet(results);
+      }
+    } catch (_) {
+      // Best-effort pre-check; server enforces on submit.
+    }
+  }
+
+  Future<void> _showCandidateSheet(List<StudentCandidate> candidates) async {
+    final content = Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'هل هذا هو نفس الطالب؟',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            ...candidates.map((c) {
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.displayName,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      if (c.age != null || c.serviceNames.isNotEmpty)
+                        Text(
+                          [
+                            if (c.age != null) 'العمر: ${c.age}',
+                            if (c.serviceNames.isNotEmpty)
+                              'الخدمات: ${c.serviceNames.join('، ')}',
+                          ].join(' • '),
+                        ),
+                      const SizedBox(height: 8),
+                      if (c.alreadyInService)
+                        const Text(
+                          'هذا الطالب مسجل بالفعل في هذه الخدمة.',
+                          style: TextStyle(color: AppDesignColors.lightError),
+                        )
+                      else
+                        ElevatedButton(
+                          onPressed: () {
+                            setState(() {
+                              _decision = StudentRegistrationDecision.linkExisting;
+                              _existingStudentId = c.studentId;
+                            });
+                            Navigator.of(context).pop();
+                          },
+                          child: const Text('ربط الطالب الموجود بخدمتي'),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      setState(() {
+                        _decision = StudentRegistrationDecision.createNew;
+                        _existingStudentId = null;
+                      });
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('هذا طالب مختلف'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      setState(() {
+                        _decision = StudentRegistrationDecision.sendForReview;
+                        _existingStudentId = null;
+                      });
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('إرسال للمراجعة'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (kIsWeb) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(child: SingleChildScrollView(child: content)),
+      );
+    } else {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => SingleChildScrollView(child: content),
+      );
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -241,9 +483,20 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
     }
     final selectedClass = matchingClasses.first;
 
+    if (_blockedByExistingService) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('هذا الطالب مسجل بالفعل في هذه الخدمة.'),
+          backgroundColor: AppDesignColors.lightError,
+        ),
+      );
+      return;
+    }
+
     setState(() => _saving = true);
 
     try {
+      final isOfflineSync = ref.read(offlineSyncEnabledProvider);
       final sensitiveData = <String, dynamic>{
         'father_job': _fatherJob.text.trim(),
         'father_phone': _fatherPhone.text.trim(),
@@ -262,47 +515,142 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         'study_year': _selectedStudyYear,
       };
 
-      final created = await ref
-          .read(studentRegistrationProvider)
-          .registerPending(
-            serviceId: widget.serviceId,
-            proposedClassId: _selectedClassId!,
-            name: _name.text.trim(),
-            birthDate: _birthDate,
-            phone: _studentPhone.text.trim().isEmpty
-                ? null
-                : _studentPhone.text.trim(),
-            school: _school.text.trim().isEmpty ? null : _school.text.trim(),
-            grade: selectedClass.name,
-            isDeacon: _isDeacon,
-            notes: _generalNotes.text.trim().isEmpty
-                ? null
-                : _generalNotes.text.trim(),
-            sensitiveData: sensitiveData,
+      if (!isOfflineSync) {
+        final v2Result = await ref.read(registerServiceStudentV2Provider)(
+          serviceId: widget.serviceId,
+          name: _name.text.trim(),
+          birthDate: _birthDate,
+          phone: _studentPhone.text.trim().isEmpty
+              ? null
+              : _studentPhone.text.trim(),
+          school: _school.text.trim().isEmpty ? null : _school.text.trim(),
+          grade: selectedClass.name,
+          isDeacon: _isDeacon,
+          notes: _generalNotes.text.trim().isEmpty
+              ? null
+              : _generalNotes.text.trim(),
+          proposedClassId: _selectedClassId!,
+          decision: _decision,
+          existingStudentId: _existingStudentId,
+          idempotencyKey: _idempotencyKey,
+        );
+        if (v2Result.outcome == 'created_new' && v2Result.studentId != null) {
+          if (sensitiveData.values.any(
+            (v) => v != null && v.toString().trim().isNotEmpty,
+          )) {
+            try {
+              await ref.read(upsertStudentSensitiveDataProvider)(
+                v2Result.studentId!,
+                sensitiveData,
+              );
+            } catch (_) {
+              if (!mounted) return;
+              // Keep _idempotencyKey so a retry replays and saves sensitive data.
+              setState(() => _saving = false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'تم إنشاء الطالب ولكن تعذر حفظ البيانات الحساسة. يمكنك إعادة المحاولة.',
+                  ),
+                  backgroundColor: AppDesignColors.lightError,
+                ),
+              );
+              return;
+            }
+          }
+        }
+        if (!mounted) return;
+        _idempotencyKey = const Uuid().v4();
+        final String message;
+        final Color bgColor;
+        if (v2Result.outcome == 'queued_for_review') {
+          message =
+              'تم إرسال الطلب للمراجعة. لم تُحفظ البيانات الحساسة ويمكن إضافتها لاحقًا من صفحة الطالب.';
+          bgColor = AppColors.of(context).present.foreground;
+        } else if (v2Result.outcome == 'linked_existing') {
+          message =
+              'تم ربط الطالب بخدمتك. لم تُحفظ البيانات الحساسة ويمكن إضافتها لاحقًا من صفحة الطالب.';
+          bgColor = AppColors.of(context).present.foreground;
+        } else if (v2Result.outcome == 'created_new') {
+          message = 'تم تسجيل التلميذ بنجاح وبانتظار الاعتماد.';
+          bgColor = AppColors.of(context).present.foreground;
+        } else {
+          message = 'تعذر تحديد نتيجة تسجيل الطالب. يرجى التحقق من القائمة.';
+          bgColor = AppDesignColors.lightError;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: bgColor),
+        );
+        Navigator.of(context).pop();
+        return;
+      }
+
+      final v2Payload = <String, dynamic>{
+        'p_service_id': widget.serviceId,
+        'p_name': _name.text.trim(),
+        'p_birth_date': _birthDate?.toIso8601String().split('T').first,
+        'p_phone': _studentPhone.text.trim().isEmpty
+            ? null
+            : _studentPhone.text.trim(),
+        'p_photo_path': null,
+        'p_school': _school.text.trim().isEmpty ? null : _school.text.trim(),
+        'p_grade': selectedClass.name,
+        'p_is_deacon': _isDeacon,
+        'p_enrollment_date': null,
+        'p_notes': _generalNotes.text.trim().isEmpty
+            ? null
+            : _generalNotes.text.trim(),
+        'p_class_id': null,
+        'p_proposed_class_id': _selectedClassId!,
+        'p_status': 'pending',
+        'p_decision': StudentRegistrationDecision.sendForReview.wireValue,
+        'p_existing_student_id': null,
+        'p_idempotency_key': _idempotencyKey,
+      };
+
+      await ref.read(syncQueueRepositoryProvider).enqueue(
+            SyncOperation(
+              operationId: _idempotencyKey,
+              entityType: 'student',
+              operationType: 'register_service_student_v2',
+              payloadJson: jsonEncode(v2Payload),
+            ),
           );
 
       if (!mounted) return;
+      _idempotencyKey = const Uuid().v4();
 
-      final isOfflineSync = ref.read(offlineSyncEnabledProvider);
       final messenger = ScaffoldMessenger.of(context);
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            isOfflineSync
-                ? 'تم تسجيل التلميذ بنجاح وحفظه محليًا للمزامنة والاعتماد.'
-                : 'تم تسجيل التلميذ بنجاح وبانتظار الاعتماد.',
+          content: const Text(
+            'تم حفظ الطلب محليًا للمراجعة؛ سيتم فحص التكرار تلقائيًا عند المزامنة.',
           ),
           backgroundColor: AppColors.of(context).present.foreground,
         ),
       );
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => StudentDetailsPage(student: created)),
-      );
+      Navigator.of(context).pop();
     } catch (error) {
       debugPrint('Presentation operation failed: $error');
       if (mounted) {
         setState(() => _saving = false);
+        final raw = error.toString();
+        if (raw.contains('possible_duplicate')) {
+          await _checkCandidates(showSheetIfFound: true);
+          return;
+        }
+        if (raw.contains('candidate_no_longer_matches')) {
+          await _checkCandidates(showSheetIfFound: false);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('تغيرت بيانات المرشح، تم تحديث قائمة المرشحين.'),
+              backgroundColor: AppDesignColors.lightError,
+            ),
+          );
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('تعذر تسجيل التلميذ: ${NetworkErrorFormatter.format(error)}'),
@@ -342,6 +690,22 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                         vertical: 24,
                       ),
                       children: [
+                        if (ref.watch(offlineSyncEnabledProvider))
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.amber.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: const Text(
+                              'ملاحظة: يجب إدخال البيانات الحساسة بعد مراجعة التكرار عند المزامنة.',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ),
                         // Header Intro Card
                         AppSurface(
                           padding: const EdgeInsets.all(18),
@@ -586,6 +950,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                           ),
                         ),
 
+                        if (!ref.watch(offlineSyncEnabledProvider)) ...[
                         // ==========================================
                         // Section 2: العنوان
                         // ==========================================
@@ -891,6 +1256,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                             ],
                           ),
                         ),
+                        ],
 
                         // ==========================================
                         // Section 4: بيانات الدراسة والخدمة
@@ -1057,6 +1423,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                           ),
                         ),
 
+                        if (!ref.watch(offlineSyncEnabledProvider)) ...[
                         // ==========================================
                         // Section 5: البيانات الصحية والحساسة
                         // ==========================================
@@ -1117,6 +1484,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                             ],
                           ),
                         ),
+                        ],
 
                         // ==========================================
                         // Section 6: ملاحظات

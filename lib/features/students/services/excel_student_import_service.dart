@@ -8,6 +8,7 @@ import '../../service/domain/entities/stage.dart';
 import '../data/offline_first_student_registration.dart';
 import '../domain/entities/sensitive_student_data.dart';
 import '../domain/entities/student.dart';
+import '../domain/entities/student_candidate.dart';
 
 class ParsedStudentRow {
   ParsedStudentRow({
@@ -862,5 +863,78 @@ class ExcelStudentImportService {
     }
 
     return null;
+  }
+}
+
+class ExcelNeedsReviewRow {
+  const ExcelNeedsReviewRow({
+    required this.row,
+    required this.candidates,
+  });
+
+  final ParsedStudentRow row;
+  final List<StudentCandidate> candidates;
+}
+
+class ExcelCandidateClassification {
+  const ExcelCandidateClassification({
+    required this.cleanRows,
+    required this.needsReviewRows,
+  });
+
+  final List<ParsedStudentRow> cleanRows;
+  final List<ExcelNeedsReviewRow> needsReviewRows;
+}
+
+extension ExcelStudentCandidateMatching on ExcelStudentImportService {
+  /// Checks each valid row against `findCandidates` in batches of at most 5
+  /// concurrent requests. Rows with any candidate are separated into
+  /// [ExcelCandidateClassification.needsReviewRows] and never auto-linked.
+  Future<ExcelCandidateClassification> classifyCandidateMatches({
+    required List<ParsedStudentRow> validRows,
+    required String serviceId,
+    required Future<List<StudentCandidate>> Function({
+      required String serviceId,
+      required String name,
+      DateTime? birthDate,
+      String? phone,
+    })
+    findCandidates,
+    int maxConcurrent = 5,
+  }) async {
+    final cleanRows = <ParsedStudentRow>[];
+    final needsReviewRows = <ExcelNeedsReviewRow>[];
+
+    for (var i = 0; i < validRows.length; i += maxConcurrent) {
+      final batch = validRows.sublist(
+        i,
+        i + maxConcurrent > validRows.length ? validRows.length : i + maxConcurrent,
+      );
+      final batchResults = await Future.wait(
+        batch.map((row) async {
+          final candidates = await findCandidates(
+            serviceId: serviceId,
+            name: row.name,
+            birthDate: row.birthDate,
+            phone: row.phone,
+          );
+          return (row: row, candidates: candidates);
+        }),
+      );
+      for (final item in batchResults) {
+        if (item.candidates.isEmpty) {
+          cleanRows.add(item.row);
+        } else {
+          needsReviewRows.add(
+            ExcelNeedsReviewRow(row: item.row, candidates: item.candidates),
+          );
+        }
+      }
+    }
+
+    return ExcelCandidateClassification(
+      cleanRows: cleanRows,
+      needsReviewRows: needsReviewRows,
+    );
   }
 }

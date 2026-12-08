@@ -9,6 +9,7 @@ import 'package:church_service_management_system/features/service/domain/entitie
 import 'package:church_service_management_system/features/students/data/local_student_repository.dart';
 import 'package:church_service_management_system/features/students/data/offline_first_student_registration.dart';
 import 'package:church_service_management_system/features/students/domain/entities/sensitive_student_data.dart';
+import 'package:church_service_management_system/features/students/domain/entities/student_candidate.dart';
 import 'package:church_service_management_system/features/students/services/excel_student_import_service.dart';
 
 void main() {
@@ -527,5 +528,43 @@ void main() {
         await db.close();
       }
     });
+
+    test(
+      'classifyCandidateMatches routes row with strong match to needsReviewRows',
+      () async {
+        final rowMatch = ParsedStudentRow(rowNumber: 2, name: 'أحمد إبراهيم');
+        final rowClean = ParsedStudentRow(rowNumber: 3, name: 'يوسف رامي');
+
+        final result = await service.classifyCandidateMatches(
+          validRows: [rowMatch, rowClean],
+          serviceId: 'service-100',
+          findCandidates: ({
+            required String serviceId,
+            required String name,
+            DateTime? birthDate,
+            String? phone,
+          }) async {
+            if (name == 'أحمد إبراهيم') {
+              return const [
+                StudentCandidate(
+                  studentId: 'cand-1',
+                  displayName: 'أحمد إبراهيم',
+                  matchScore: 92,
+                ),
+              ];
+            }
+            return const [];
+          },
+        );
+
+        expect(result.cleanRows.map((r) => r.name), ['يوسف رامي']);
+        expect(result.needsReviewRows.length, 1);
+        expect(result.needsReviewRows.first.row.name, 'أحمد إبراهيم');
+        expect(
+          result.needsReviewRows.first.candidates.first.displayName,
+          'أحمد إبراهيم',
+        );
+      },
+    );
   });
 }

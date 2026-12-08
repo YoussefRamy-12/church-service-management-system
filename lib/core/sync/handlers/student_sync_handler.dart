@@ -18,6 +18,19 @@ class StudentSyncHandler implements EntitySyncHandler {
     SyncOperation operation,
     Map<String, dynamic> payload,
   ) async {
+    if (operation.operationType == 'register_service_student_v2') {
+      try {
+        await client.rpc('register_service_student_v2', params: payload);
+      } on PostgrestException catch (e) {
+        if (e.message.contains('possible_duplicate') ||
+            e.message.contains('candidate_no_longer_matches')) {
+          throw SyncConflictException('needs_attention: ${e.message}');
+        }
+        rethrow;
+      }
+      return;
+    }
+
     if (operation.operationType == 'delete') {
       // Older app versions queued physical identity deletion. Never replay
       // that destructive operation after the membership migration: it could

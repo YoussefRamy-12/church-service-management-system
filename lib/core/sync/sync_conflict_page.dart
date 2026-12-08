@@ -65,22 +65,36 @@ class SyncConflictPage extends ConsumerWidget {
               return Card(
                 child: ListTile(
                   leading: const Icon(Icons.warning_amber),
-                  title: Text(_entityLabel(item.entityType)),
+                  title: Text(_itemTitle(item)),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${item.operationType} • ${item.createdAt.toIso8601String().split('T').first}'),
+                      Text(_itemSubtitle(item)),
                       const SizedBox(height: 6),
                       const StatusChip(status: AppStatus.conflict),
                     ],
                   ),
-                  trailing: IconButton(
-                    tooltip: 'إعادة المحاولة',
-                    icon: const Icon(Icons.refresh),
-                    onPressed: () async {
-                      await queue.retryConflict(item.operationId);
-                      await ref.read(syncEngineProvider).syncNow();
-                    },
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'إعادة المحاولة',
+                        icon: const Icon(Icons.refresh),
+                        onPressed: () async {
+                          await queue.retryConflict(item.operationId);
+                          await ref.read(syncEngineProvider).syncNow();
+                        },
+                      ),
+                      IconButton(
+                        tooltip: 'تجاهل',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _confirmDiscard(
+                          context,
+                          queue,
+                          item.operationId,
+                        ),
+                      ),
+                    ],
                   ),
                   onTap: () => showDialog<void>(
                     context: context,
@@ -130,5 +144,58 @@ class SyncConflictPage extends ConsumerWidget {
       }.contains(key),
     );
     return keys.map((key) => '$key: ${payload[key]}').join('\n');
+  }
+
+  String _itemTitle(SyncConflictItem item) {
+    if (item.operationType == 'register_service_student_v2') {
+      try {
+        final decoded = jsonDecode(item.payloadJson);
+        if (decoded is Map<String, dynamic>) {
+          final name = decoded['p_name']?.toString().trim();
+          if (name != null && name.isNotEmpty) return name;
+        }
+      } catch (_) {}
+    }
+    return _entityLabel(item.entityType);
+  }
+
+  String _itemSubtitle(SyncConflictItem item) {
+    final date = item.createdAt.toIso8601String().split('T').first;
+    if (item.operationType == 'register_service_student_v2') {
+      return 'تحتاج مراجعة (تشابه محتمل أو تغير بيانات المرشح) • $date';
+    }
+    return '${item.operationType} • $date';
+  }
+
+  Future<void> _confirmDiscard(
+    BuildContext context,
+    SyncQueueRepository queue,
+    String operationId,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تأكيد التجاهل'),
+          content: const Text(
+            'هل أنت متأكد من تجاهل هذه العملية؟ لن يتم إرسالها عند المزامنة.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('تجاهل'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
+      await queue.markDone(operationId);
+    }
   }
 }

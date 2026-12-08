@@ -95,7 +95,6 @@ void main() {
     await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('تعارضات تحتاج مراجعة (1)'), findsOneWidget);
     expect(find.text('مراجعة التعارضات (1)'), findsOneWidget);
   });
 }
