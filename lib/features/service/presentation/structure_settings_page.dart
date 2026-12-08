@@ -63,6 +63,7 @@ class _StructureSettingsPageState extends ConsumerState<StructureSettingsPage> {
     try {
       await ref.read(supabaseClientProvider).from('classes').insert({
         'id': const Uuid().v4(),
+        'service_id': widget.serviceId,
         'stage_id': stageId,
         'name': name,
       });
