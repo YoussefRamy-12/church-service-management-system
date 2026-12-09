@@ -37,7 +37,7 @@ class ServiceThemeScope extends ConsumerWidget {
     );
   }
 
-  ThemeData _themeFor(Service? service, Brightness brightness) {
+  ThemeData _themeFor(ServiceThemeBranding? service, Brightness brightness) {
     final base = brightness == Brightness.dark ? AppTheme.dark : AppTheme.light;
     if (service == null ||
         (service.primaryColor == null &&
