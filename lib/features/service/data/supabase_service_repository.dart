@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/entities/service.dart';
@@ -94,9 +93,12 @@ class SupabaseServiceRepository {
       );
     }
 
-    final normalizedPrimary = HexColorValidator.normalizeOptional(primaryColor);
-    final normalizedSecondary = HexColorValidator.normalizeOptional(secondaryColor);
-    final normalizedAccent = HexColorValidator.normalizeOptional(accentColor);
+    final normalizedPrimary =
+        HexColorValidator.normalizeOptional(primaryColor);
+    final normalizedSecondary =
+        HexColorValidator.normalizeOptional(secondaryColor);
+    final normalizedAccent =
+        HexColorValidator.normalizeOptional(accentColor);
 
     final rows = await _client
         .from('services')
@@ -145,8 +147,8 @@ class SupabaseServiceRepository {
           'logo_path': path,
           'logo_version': DateTime.now().microsecondsSinceEpoch,
         })
-          .eq('id', serviceId)
-          .select('id');
+        .eq('id', serviceId)
+        .select('id');
       if (rows.isEmpty) {
         throw StateError('Service logo update was rejected or not found.');
       }
@@ -155,7 +157,9 @@ class SupabaseServiceRepository {
         try {
           await _client.storage.from(_logoBucket).remove([path]);
         } catch (cleanupError) {
-          debugPrint('Non-fatal: failed to clean up uploaded service logo: $cleanupError');
+          debugPrint(
+            'Non-fatal: failed to clean up uploaded service logo: $cleanupError',
+          );
         }
       }
       rethrow;
@@ -165,7 +169,9 @@ class SupabaseServiceRepository {
       try {
         await _client.storage.from(_logoBucket).remove([current.logoPath!]);
       } catch (deleteError) {
-        debugPrint('Warning: new service logo saved, but previous logo could not be deleted: $deleteError');
+        debugPrint(
+          'Warning: new service logo saved, but previous logo could not be deleted: $deleteError',
+        );
       }
     }
     return path;
@@ -192,7 +198,9 @@ class SupabaseServiceRepository {
       try {
         await _client.storage.from(_logoBucket).remove([current.logoPath!]);
       } catch (deleteError) {
-        debugPrint('Warning: service logo metadata cleared, but object deletion failed: $deleteError');
+        debugPrint(
+          'Warning: service logo metadata cleared, but object deletion failed: $deleteError',
+        );
       }
     }
   }
