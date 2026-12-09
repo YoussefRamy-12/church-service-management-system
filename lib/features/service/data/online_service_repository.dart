@@ -1,10 +1,15 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/network/connectivity_service.dart';
+import '../../../core/network/connectivity_service_impl.dart';
 import '../domain/entities/service.dart';
 import '../domain/entities/service_class.dart';
 import '../domain/entities/stage.dart';
+import '../domain/exceptions/service_branding_exception.dart';
 import '../domain/repositories/service_repository.dart';
 import 'supabase_service_repository.dart';
 
@@ -12,14 +17,23 @@ import 'supabase_service_repository.dart';
 ///
 /// Dispatches directly to Supabase without local Drift caching or sync queues.
 class OnlineServiceRepository implements ServiceRepository {
-  const OnlineServiceRepository({
+  OnlineServiceRepository({
     required SupabaseServiceRepository remote,
     required SupabaseClient client,
+    ConnectivityService? connectivity,
   }) : _remote = remote,
-       _client = client;
+       _client = client,
+       _connectivity = connectivity ?? ConnectivityServiceImpl();
 
   final SupabaseServiceRepository _remote;
   final SupabaseClient _client;
+  final ConnectivityService _connectivity;
+
+  Future<void> _requireOnline() async {
+    if (!await _connectivity.isOnline) {
+      throw const ServiceBrandingOfflineException();
+    }
+  }
 
   @override
   Future<Service?> getService(String serviceId) => _remote.getService(serviceId);
@@ -81,6 +95,50 @@ class OnlineServiceRepository implements ServiceRepository {
     meetingMonthDay: meetingMonthDay,
     earlyAttendanceMinutes: earlyAttendanceMinutes,
   );
+
+  @override
+  Future<void> updateBranding({
+    required String serviceId,
+    required String? nameEn,
+    required String? description,
+    required String? primaryColor,
+    required String? secondaryColor,
+    required String? accentColor,
+    required PaletteSource paletteSource,
+  }) async {
+    await _requireOnline();
+    await _remote.updateBranding(
+      serviceId: serviceId,
+      nameEn: nameEn,
+      description: description,
+      primaryColor: primaryColor,
+      secondaryColor: secondaryColor,
+      accentColor: accentColor,
+      paletteSource: paletteSource,
+    );
+  }
+
+  @override
+  Future<String> uploadLogo(
+    String serviceId,
+    Uint8List bytes,
+    String mimeType,
+  ) async {
+    await _requireOnline();
+    return _remote.uploadLogo(serviceId, bytes, mimeType);
+  }
+
+  @override
+  Future<Uint8List> downloadLogoBytes(String logoPath) async {
+    await _requireOnline();
+    return _remote.downloadLogoBytes(logoPath);
+  }
+
+  @override
+  Future<void> removeLogo(String serviceId) async {
+    await _requireOnline();
+    await _remote.removeLogo(serviceId);
+  }
 
   @override
   Future<void> refreshStages(String serviceId) =>
