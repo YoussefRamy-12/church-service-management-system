@@ -27,7 +27,7 @@ class _SlowRemoteRepository extends SupabaseServiceRepository {
   _SlowRemoteRepository()
       : super(SupabaseClient('https://example.supabase.co', 'test-key'));
 
-  final Completer<Service?> response = Completer<ServiceThemeBranding?>();
+  final Completer<Service?> response = Completer<Service?>();
 
   @override
   Future<Service?> getService(String serviceId) => response.future;
@@ -57,8 +57,8 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    final cachedValue = Completer<Service?>();
-    final refreshedValue = Completer<Service?>();
+    final cachedValue = Completer<ServiceThemeBranding?>();
+    final refreshedValue = Completer<ServiceThemeBranding?>();
     final subscription = container.listen(
       serviceThemeBrandingProvider('cached-service'),
       (previous, next) {
