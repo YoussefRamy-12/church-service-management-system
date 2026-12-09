@@ -520,7 +520,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 const Expanded(child: Text('التباين أقل من 4.5:1')),
                 TextButton(
                   key: Key('branding_palette_fix_$key'),
-                  onPressed: () => _autoFix(key),
+                  onPressed: widget.enabled ? () => _autoFix(key) : null,
                   child: const Text('إصلاح تلقائي'),
                 ),
               ],
@@ -543,7 +543,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       Row(
         children: [
           SizedBox(width: 68, child: Text(label, style: Theme.of(context).textTheme.labelSmall)),
-          Expanded(child: Slider(value: value.clamp(min, max).toDouble(), min: min, max: max, onChanged: onChanged)),
+          Expanded(child: Slider(value: value.clamp(min, max).toDouble(), min: min, max: max, onChanged: widget.enabled ? onChanged : null)),
         ],
       );
 
