@@ -118,7 +118,6 @@ final serviceLogoBytesProvider = FutureProvider.family<
 final serviceThemeBrandingProvider =
     StreamProvider.family<Service?, String>((ref, serviceId) async* {
   final local = ref.watch(localServiceRepositoryProvider);
-  final repository = ref.watch(serviceRepositoryProvider);
 
   Service? cached;
   try {
@@ -129,7 +128,7 @@ final serviceThemeBrandingProvider =
   yield cached;
 
   try {
-    final latest = await repository.getService(serviceId);
+    final latest = await ref.read(serviceRepositoryProvider).getService(serviceId);
     if (latest != null) {
       try {
         await local.cacheService(latest);
