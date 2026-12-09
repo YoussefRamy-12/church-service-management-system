@@ -51,6 +51,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
   PaletteSource _paletteSource = PaletteSource.auto;
   bool _paletteHexValid = true;
   bool _paletteContrastValid = true;
+  bool _showPaletteLogoPrompt = false;
 
   @override
   void initState() {
@@ -113,6 +114,13 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
   }
 
   void _setService(Service service) {
+    final previous = _service;
+    final logoChanged = previous != null &&
+        (previous.logoPath != service.logoPath ||
+            previous.logoVersion != service.logoVersion);
+    if (logoChanged && service.paletteSource == PaletteSource.auto) {
+      _showPaletteLogoPrompt = true;
+    }
     _service = service;
     _arabicNameController.text = service.name;
     _englishNameController.text = service.nameEn ?? '';
@@ -171,6 +179,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
         _pickedLogoMimeType = mimeType;
         _pickedLogoName = file.name;
         _removeLogo = false;
+        _showPaletteLogoPrompt = _paletteSource == PaletteSource.auto;
       });
     } on ServiceBrandingValidationException catch (error) {
       if (mounted) setState(() => _errorMessage = error.message);
@@ -209,6 +218,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
         _pickedLogoMimeType = null;
         _pickedLogoName = null;
         _removeLogo = true;
+        _showPaletteLogoPrompt = _paletteSource == PaletteSource.auto;
         _errorMessage = null;
       });
     }
@@ -517,6 +527,10 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                   initialAccent: _paletteAccent,
                   initialSource: _paletteSource,
                   enabled: canEdit,
+                  showLogoPrompt: _showPaletteLogoPrompt,
+                  onDismissLogoPrompt: () {
+                    setState(() => _showPaletteLogoPrompt = false);
+                  },
                   onChanged: (palette) {
                     setState(() {
                       _palettePrimary = palette.primary;
