@@ -20,6 +20,9 @@ import 'package:church_service_management_system/features/service/domain/entitie
 import 'package:church_service_management_system/features/service/domain/repositories/service_repository.dart';
 import 'package:church_service_management_system/features/service/presentation/service_branding_page.dart';
 import 'package:church_service_management_system/features/service/presentation/service_providers.dart';
+import 'package:church_service_management_system/features/service/presentation/logo_picker.dart';
+import 'package:church_service_management_system/features/service/domain/exceptions/service_branding_exception.dart';
+import 'package:church_service_management_system/features/service/domain/validators/logo_file_validator.dart';
 
 const _serviceId = 'service-1';
 
@@ -47,6 +50,14 @@ ServantProfile _profile({
   accountStatus: status,
 );
 
+class _FakeLogoPicker implements LogoPicker {
+  _FakeLogoPicker(this.file);
+  final PickedLogoFile? file;
+
+  @override
+  Future<PickedLogoFile?> pickLogo() async => file;
+}
+
 class _FakeConnectivity implements ConnectivityService {
   _FakeConnectivity(this.online);
   bool online;
@@ -65,6 +76,7 @@ class _FakeServiceRepository implements ServiceRepository {
   int brandingUpdates = 0;
   int uploadCalls = 0;
   int removeCalls = 0;
+  Object? brandingError;
   Uint8List uploadedBytes = Uint8List(0);
 
   @override
@@ -81,6 +93,7 @@ class _FakeServiceRepository implements ServiceRepository {
     required String? accentColor,
     required PaletteSource paletteSource,
   }) async {
+    if (brandingError != null) throw brandingError!;
     brandingUpdates++;
     service = Service(
       id: service.id,
@@ -216,11 +229,13 @@ Widget _page({
   required _FakeRemoteRepository remote,
   required SessionIdentity identity,
   bool online = true,
+  LogoPicker? logoPicker,
 }) => ProviderScope(
   overrides: [
     serviceRepositoryProvider.overrideWithValue(repository),
     remoteServiceRepositoryProvider.overrideWithValue(remote),
     connectivityServiceProvider.overrideWithValue(_FakeConnectivity(online)),
+    logoPickerProvider.overrideWithValue(logoPicker ?? _FakeLogoPicker(null)),
     currentSessionIdentityProvider.overrideWith((ref) async => identity),
   ],
   child: MaterialApp(
@@ -278,7 +293,7 @@ void main() {
     expect(find.byKey(const Key('branding_save')), findsOneWidget);
   });
 
-  testWidgets('unauthorized direct route redirects to the service dashboard', (tester) async {
+  testWidgets('unauthorized direct route redirects to the session home', (tester) async {
     final container = ProviderContainer(
       overrides: [
         currentSessionIdentityProvider.overrideWith(
@@ -396,6 +411,132 @@ void main() {
       find.byKey(const Key('branding_arabic_name')),
     );
     expect(name.enabled, isFalse);
+  });
+
+  testWidgets('offline repository exception is shown as a friendly Arabic message', (tester) async {
+    final repository = _FakeServiceRepository(_service())
+      ..brandingError = const ServiceBrandingOfflineException();
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: ServantIdentity(_profile(role: 'overall_leader')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('branding_english_name')),
+      'Changed',
+    );
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('لا يمكن تعديل بيانات الخدمة أو رفع الشعار دون اتصال بالإنترنت.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('branding validation exception is mapped to Arabic', (tester) async {
+    final repository = _FakeServiceRepository(_service())
+      ..brandingError = const ServiceBrandingValidationException(
+        'Logo format is invalid.',
+      );
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: ServantIdentity(_profile(role: 'overall_leader')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('branding_english_name')),
+      'Changed',
+    );
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('اختر صورة PNG أو JPG أو WebP لا يتجاوز حجمها 2 ميجابايت.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('picked logo is uploaded only after Save', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    final remote = _FakeRemoteRepository(repository);
+    final png = Uint8List.fromList([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    ]);
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: remote,
+        identity: ServantIdentity(_profile(role: 'overall_helper')),
+        logoPicker: _FakeLogoPicker(
+          PickedLogoFile(name: 'new-logo.png', bytes: png),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('branding_choose_logo')));
+    await tester.pumpAndSettle();
+    expect(repository.uploadCalls, 0);
+    expect(find.text('الصورة المختارة: new-logo.png'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+    expect(repository.uploadCalls, 1);
+    expect(repository.uploadedBytes, orderedEquals(png));
+  });
+
+  testWidgets('invalid picked logo type is rejected before upload', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: ServantIdentity(_profile(role: 'overall_helper')),
+        logoPicker: _FakeLogoPicker(
+          PickedLogoFile(
+            name: 'not-a-logo.gif',
+            bytes: Uint8List.fromList([1, 2, 3]),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('branding_choose_logo')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('اختر صورة بصيغة PNG أو JPG أو WebP فقط.'),
+      findsOneWidget,
+    );
+    expect(repository.uploadCalls, 0);
+  });
+
+  testWidgets('oversized picked logo is rejected before upload', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: ServantIdentity(_profile(role: 'overall_helper')),
+        logoPicker: _FakeLogoPicker(
+          PickedLogoFile(
+            name: 'large.png',
+            bytes: Uint8List(LogoFileValidator.maxBytes + 1),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('branding_choose_logo')));
+    await tester.pumpAndSettle();
+    expect(find.text('يجب ألا يتجاوز حجم الشعار 2 ميجابايت.'), findsOneWidget);
+    expect(repository.uploadCalls, 0);
   });
 
   testWidgets('remove logo requires confirmation and is applied on save', (tester) async {

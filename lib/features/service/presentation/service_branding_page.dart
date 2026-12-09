@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -144,12 +143,9 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
   Future<void> _chooseLogo() async {
     setState(() => _errorMessage = null);
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
-      );
+      final file = await ref.read(logoPickerProvider).pickLogo();
       if (file == null || !mounted) return;
-      final bytes = await file.readAsBytes();
+      final bytes = file.bytes;
       final mimeType = LogoFileValidator.validate(
         fileName: file.name,
         bytes: bytes,
@@ -281,9 +277,17 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
       );
     } catch (error) {
       if (!mounted) return;
+      var displayError = error;
+      try {
+        if (!await _connectivity.isOnline) {
+          displayError = const ServiceBrandingOfflineException();
+        }
+      } catch (_) {
+        // Keep the original error when connectivity itself cannot be read.
+      }
       setState(() {
         _saving = false;
-        _errorMessage = _friendlyError(error);
+        _errorMessage = _friendlyError(displayError);
       });
     }
   }
@@ -479,6 +483,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                         key: const Key('branding_arabic_name'),
                         controller: _arabicNameController,
                         enabled: canEdit,
+                        onChanged: (_) => setState(() {}),
                         maxLength: 120,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
@@ -499,6 +504,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                         key: const Key('branding_english_name'),
                         controller: _englishNameController,
                         enabled: canEdit,
+                        onChanged: (_) => setState(() {}),
                         maxLength: 120,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(

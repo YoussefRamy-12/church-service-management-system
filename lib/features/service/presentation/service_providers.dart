@@ -14,6 +14,7 @@ import '../data/online_service_repository.dart';
 import '../data/supabase_service_repository.dart';
 import '../domain/repositories/service_repository.dart';
 import '../domain/entities/service.dart';
+import 'logo_picker.dart';
 import '../../auth/domain/entities/session_identity.dart';
 import '../../auth/domain/entities/servant_profile.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -89,3 +90,8 @@ bool _canEditServiceBranding(ServantProfile profile, String serviceId) =>
 /// Returns the dashboard destination when a route-level branding check fails.
 String? serviceBrandingRedirectTarget(String serviceId, bool allowed) =>
     allowed ? null : '/session';
+
+/// Injectable wrapper around the installed file_picker package.
+final logoPickerProvider = Provider<LogoPicker>(
+  (ref) => FilePickerLogoPicker(),
+);
