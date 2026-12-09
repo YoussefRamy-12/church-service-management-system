@@ -31,6 +31,7 @@ class ServicePaletteEditor extends StatefulWidget {
     required this.initialAccent,
     required this.initialSource,
     required this.onChanged,
+    this.enabled = true,
   });
 
   final Uint8List? logoBytes;
@@ -40,6 +41,7 @@ class ServicePaletteEditor extends StatefulWidget {
   final String? initialAccent;
   final PaletteSource initialSource;
   final ValueChanged<ServicePaletteValue> onChanged;
+  final bool enabled;
 
   @override
   State<ServicePaletteEditor> createState() => _ServicePaletteEditorState();
@@ -163,10 +165,10 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
 
   void _select(ServicePaletteSuggestion suggestion) {
     setState(() {
-      _primary = ServiceThemeFactory.ensureContrast(suggestion.primary, Colors.white);
+      _primary = ServiceThemeFactory.ensureContrast(suggestion.primary, ServiceThemeFactory.onPrimaryText);
       _secondary = ServiceThemeFactory.ensureContrast(
         suggestion.secondary,
-        const Color(0xFF0D1B2A),
+        ServiceThemeFactory.onSecondaryText,
       );
       _accent = ServiceThemeFactory.ensureContrast(suggestion.accent, Colors.white);
       _source = PaletteSource.auto;
@@ -189,6 +191,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
   }
 
   void _editHex(String key, String value) {
+    if (!widget.enabled) return;
     final normalized = ServiceThemeFactory.normalizeHex(value.trim());
     if (normalized == null) {
       setState(() {});
@@ -218,16 +221,10 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
   }
 
   Color _effective(String key) {
-    final scheme = ServiceThemeFactory.buildColorScheme(
-      primary: _primary,
-      secondary: _secondary,
-      accent: _accent,
-      brightness: Brightness.light,
-    );
     return switch (key) {
-      'primary' => scheme.primary,
-      'secondary' => scheme.secondary,
-      _ => scheme.tertiary,
+      'primary' => _primary ?? LogoPaletteExtractor.warmNavySuggestion.primary,
+      'secondary' => _secondary ?? LogoPaletteExtractor.warmNavySuggestion.secondary,
+      _ => _accent ?? LogoPaletteExtractor.warmNavySuggestion.accent,
     };
   }
 
@@ -258,11 +255,11 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 leading: const Icon(Icons.palette_outlined),
                 actions: [
                   TextButton(
-                    onPressed: () => setState(() => _showLogoPrompt = false),
+                    onPressed: widget.enabled ? () => setState(() => _showLogoPrompt = false) : null,
                     child: const Text('ليس الآن'),
                   ),
                   TextButton(
-                    onPressed: () => _loadSuggestions(showPrompt: false),
+                    onPressed: widget.enabled ? () => _loadSuggestions(showPrompt: false) : null,
                     child: const Text('استخراج اقتراحات'),
                   ),
                 ],
@@ -274,7 +271,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 Expanded(
                   child: OutlinedButton.icon(
                     key: const Key('branding_palette_reextract'),
-                    onPressed: _loadingSuggestions ? null : () => _loadSuggestions(showPrompt: false),
+                    onPressed: !widget.enabled || _loadingSuggestions ? null : () => _loadSuggestions(showPrompt: false),
                     icon: const Icon(Icons.auto_awesome),
                     label: const Text('إعادة الاقتراح من الشعار'),
                   ),
@@ -283,7 +280,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 Expanded(
                   child: TextButton(
                     key: const Key('branding_palette_reset'),
-                    onPressed: _reset,
+                    onPressed: widget.enabled ? _reset : null,
                     child: const Text('العودة للألوان الافتراضية'),
                   ),
                 ),
@@ -334,7 +331,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
     return Card(
       key: Key('branding_palette_suggestion_$index'),
       child: InkWell(
-        onTap: () => _select(suggestion),
+        onTap: widget.enabled ? () => _select(suggestion) : null,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -366,7 +363,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
-                  onPressed: () => _select(suggestion),
+                  onPressed: widget.enabled ? () => _select(suggestion) : null,
                   child: const Text('استخدام هذه الألوان'),
                 ),
               ),
@@ -526,7 +523,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       Row(
         children: [
           SizedBox(width: 68, child: Text(label, style: Theme.of(context).textTheme.labelSmall)),
-          Expanded(child: Slider(value: value.clamp(min, max), min: min, max: max, onChanged: onChanged)),
+          Expanded(child: Slider(value: value.clamp(min, max).toDouble(), min: min, max: max, onChanged: onChanged)),
         ],
       );
 
