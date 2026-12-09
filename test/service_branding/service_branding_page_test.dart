@@ -758,4 +758,28 @@ void main() {
     expect(repository.service.paletteSource, PaletteSource.auto);
   });
 
+  testWidgets('invalid HEX input is rejected before save', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_leader')),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('branding_palette_hex_primary')),
+      '#12GG00',
+    );
+    await tester.enterText(
+      find.byKey(const Key('branding_english_name')),
+      'Text change',
+    );
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+
+    expect(repository.brandingUpdates, 0);
+    expect(find.text('راجع صيغ HEX وتباين الألوان قبل الحفظ.'), findsOneWidget);
+  });
+
 }
