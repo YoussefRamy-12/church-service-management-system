@@ -41,9 +41,53 @@ abstract final class LogoPaletteExtractor {
           format: ui.ImageByteFormat.rawRgba,
         );
         if (data == null) throw const FormatException('undecodable-image');
-        return suggestionsFromRgba(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        final pixels = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
         );
+        final rankedSuggestions = suggestionsFromRgba(pixels);
+        if (rankedSuggestions.length == 1 &&
+            rankedSuggestions.single.isDefault) {
+          return rankedSuggestions;
+        }
+
+        // Flutter's built-in Material 3 image quantizer supplies a harmonious
+        // scheme; the bounded pixel sampler below adds filtered alternatives.
+        final material = await ColorScheme.fromImageProvider(
+          provider: MemoryImage(bytes),
+          brightness: Brightness.light,
+        );
+        final materialPrimary = material.primary;
+        final materialPalette = ServicePaletteSuggestion(
+          primary: ServiceThemeFactory.ensureContrast(
+            materialPrimary,
+            ServiceThemeFactory.onPrimaryText,
+          ),
+          secondary: ServiceThemeFactory.ensureContrast(
+            material.secondary,
+            ServiceThemeFactory.onSecondaryText,
+          ),
+          accent: ServiceThemeFactory.ensureContrast(
+            material.tertiary,
+            ServiceThemeFactory.onPrimaryText,
+          ),
+          label: 'اقتراح Material 3',
+        );
+        final candidates = <ServicePaletteSuggestion>[
+          if (_isUsableSeed(materialPrimary)) materialPalette,
+          ...rankedSuggestions,
+        ];
+        final unique = <String, ServicePaletteSuggestion>{};
+        for (final suggestion in candidates) {
+          final key = [
+            ServiceThemeFactory.toHex(suggestion.primary),
+            ServiceThemeFactory.toHex(suggestion.secondary),
+            ServiceThemeFactory.toHex(suggestion.accent),
+          ].join('|');
+          unique.putIfAbsent(key, () => suggestion);
+          if (unique.length == 3) break;
+        }
+        return unique.values.toList(growable: false);
       } finally {
         frame.image.dispose();
       }
@@ -89,6 +133,17 @@ abstract final class LogoPaletteExtractor {
       (bin.green / bin.count).round(),
       (bin.blue / bin.count).round(),
     )).toList(growable: false);
+  }
+
+  static bool _isUsableSeed(Color color) {
+    final red = (color.r * 255).round();
+    final green = (color.g * 255).round();
+    final blue = (color.b * 255).round();
+    final channels = [red, green, blue];
+    final chroma = channels.reduce((a, b) => a > b ? a : b) -
+        channels.reduce((a, b) => a < b ? a : b);
+    final luminance = color.computeLuminance();
+    return chroma >= 34 && luminance >= 0.035 && luminance <= 0.93;
   }
 
   static List<ServicePaletteSuggestion> suggestionsFromRgba(Uint8List rgba) {
