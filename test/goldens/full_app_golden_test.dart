@@ -149,6 +149,7 @@ class _FakeServiceRepo implements ServiceRepository {
     required String? secondaryColor,
     required String? accentColor,
     required PaletteSource paletteSource,
+    bool updatePalette = true,
   }) async {}
 
   @override
