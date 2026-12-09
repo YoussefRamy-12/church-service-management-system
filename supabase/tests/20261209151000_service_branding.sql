@@ -167,6 +167,34 @@ BEGIN
 END;
 $system_admin_assert$;
 
+-- The existing services UPDATE policy is row-scoped and applies to
+-- the new columns; authenticated has table-level UPDATE, not a column allowlist.
+DO $service_update_policy$
+DECLARE
+  v_qual text;
+  v_check text;
+BEGIN
+  SELECT qual, with_check INTO v_qual, v_check
+  FROM pg_catalog.pg_policies
+  WHERE schemaname = 'public' AND tablename = 'services'
+    AND policyname = 'services_admin_update_service_scope';
+  IF v_qual NOT LIKE '%is_overall_admin_for_service%'
+     OR v_check NOT LIKE '%is_overall_admin_for_service%' THEN
+    RAISE EXCEPTION 'services update policy no longer scopes access through is_overall_admin_for_service';
+  END IF;
+
+  IF NOT has_column_privilege('authenticated', 'public.services', 'name_en', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.services', 'description', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.services', 'logo_path', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.services', 'primary_color', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.services', 'secondary_color', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.services', 'accent_color', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.services', 'palette_source', 'UPDATE') THEN
+    RAISE EXCEPTION 'authenticated table grants do not cover the branding columns';
+  END IF;
+END;
+$service_update_policy$;
+
 -- Constraints reject malformed HEX values and palette sources.
 DO $invalid_hex$
 BEGIN
@@ -239,7 +267,7 @@ BEGIN
   WHERE schemaname = 'storage' AND tablename = 'objects'
     AND policyname = 'service_logos_delete_admins';
 
-  IF v_select_qual NOT LIKE '%can_access_service%'
+  IF v_select_qual NOT LIKE '%can_access_service%' OR v_select_qual NOT LIKE '%logo\\\\.%'
      OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
      OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
      OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
