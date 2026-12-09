@@ -13,14 +13,16 @@ class ServicePaletteValue {
     required this.secondary,
     required this.accent,
     required this.source,
-    required this.valid,
+    required this.hexValid,
+    required this.contrastValid,
   });
 
   final String? primary;
   final String? secondary;
   final String? accent;
   final PaletteSource source;
-  final bool valid;
+  final bool hexValid;
+  final bool contrastValid;
 }
 
 class ServicePaletteEditor extends StatefulWidget {
@@ -139,8 +141,8 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       secondary: _secondary == null ? null : ServiceThemeFactory.toHex(_secondary!),
       accent: _accent == null ? null : ServiceThemeFactory.toHex(_accent!),
       source: _source,
-      valid: _hexInputValid &&
-          _passes('primary', _effective('primary')) &&
+      hexValid: _hexInputValid,
+      contrastValid: _passes('primary', _effective('primary')) &&
           _passes('secondary', _effective('secondary')) &&
           _passes('accent', _effective('accent')),
     ));
