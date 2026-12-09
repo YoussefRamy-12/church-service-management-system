@@ -57,27 +57,33 @@ void main() {
     );
     addTearDown(container.dispose);
 
+    final cachedValue = Completer<Service?>();
+    final refreshedValue = Completer<Service?>();
     final subscription = container.listen(
       serviceThemeBrandingProvider('cached-service'),
-      (previous, next) {},
+      (previous, next) {
+        final value = next.hasValue ? next.value : null;
+        if (value?.primaryColor == '#2457A6' && !cachedValue.isCompleted) {
+          cachedValue.complete(value);
+        }
+        if (value?.primaryColor == '#8A3C72' && !refreshedValue.isCompleted) {
+          refreshedValue.complete(value);
+        }
+      },
       fireImmediately: true,
     );
     addTearDown(subscription.close);
 
-    await Future<void>.delayed(const Duration(milliseconds: 30));
-    final cached = container
-        .read(serviceThemeBrandingProvider('cached-service'))
-        .asData
-        ?.value;
+    final cached = await cachedValue.future.timeout(
+      const Duration(seconds: 2),
+    );
     expect(cached?.primaryColor, '#2457A6');
     expect(remote.response.isCompleted, isFalse);
 
     remote.response.complete(_service('#8A3C72'));
-    await Future<void>.delayed(const Duration(milliseconds: 30));
-    final refreshed = container
-        .read(serviceThemeBrandingProvider('cached-service'))
-        .asData
-        ?.value;
+    final refreshed = await refreshedValue.future.timeout(
+      const Duration(seconds: 2),
+    );
     expect(refreshed?.primaryColor, '#8A3C72');
   });
 }
