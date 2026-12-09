@@ -137,6 +137,10 @@ class _FakeServiceRepository implements ServiceRepository {
       description: service.description,
       logoPath: '$serviceId/logo.png',
       logoVersion: 2,
+      primaryColor: service.primaryColor,
+      secondaryColor: service.secondaryColor,
+      accentColor: service.accentColor,
+      paletteSource: service.paletteSource,
     );
     return service.logoPath!;
   }
@@ -157,6 +161,10 @@ class _FakeServiceRepository implements ServiceRepository {
       description: service.description,
       logoPath: null,
       logoVersion: null,
+      primaryColor: service.primaryColor,
+      secondaryColor: service.secondaryColor,
+      accentColor: service.accentColor,
+      paletteSource: service.paletteSource,
     );
   }
 
@@ -736,6 +744,12 @@ void main() {
       tester.widget<TextField>(find.byKey(const Key('branding_palette_hex_primary'))).controller!.text,
       '#123456',
     );
+    expect(repository.service.primaryColor, '#123456');
+
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+    expect(repository.service.logoPath, 'service-1/logo.png');
+    expect(find.text('تغيّر شعار الخدمة. هل تريد استخراج اقتراحات ألوان جديدة؟'), findsOneWidget);
     expect(repository.service.primaryColor, '#123456');
   });
 
