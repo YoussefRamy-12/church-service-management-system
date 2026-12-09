@@ -478,6 +478,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 child: TextField(
                   key: Key('branding_palette_hex_$key'),
                   controller: controller,
+                  enabled: widget.enabled,
                   textCapitalization: TextCapitalization.characters,
                   textAlign: TextAlign.center,
                   decoration: InputDecoration(
