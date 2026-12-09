@@ -60,6 +60,10 @@ class _ThemeProbe extends StatelessWidget {
           Text(appBarColor, key: const Key('scope_app_bar')),
           Text(buttonColor, key: const Key('scope_button')),
           Text(
+            ServiceThemeFactory.toHex(theme.colorScheme.secondary),
+            key: const Key('scope_secondary'),
+          ),
+          Text(
             ServiceThemeFactory.toHex(theme.colorScheme.error),
             key: const Key('scope_error'),
           ),
@@ -168,7 +172,7 @@ void main() {
       ],
     );
 
-    expect(find.text('#2457A6'), findsOneWidget);
+    expect(find.text('#2457A6'), findsNWidgets(3));
     expect(find.text('#2457A6', skipOffstage: false), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('scope_app_bar'))).data,
@@ -261,6 +265,10 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const Key('scope_primary'))).data,
       ServiceThemeFactory.toHex(expected.primary),
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('scope_secondary'))).data,
+      ServiceThemeFactory.toHex(expected.secondary),
     );
     router.dispose();
   });
@@ -371,13 +379,19 @@ void main() {
 
     await tester.tap(find.byKey(const Key('open_dialog')));
     await tester.pumpAndSettle();
-    expect(find.text(primary), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('dialog_theme_primary'))).data,
+      primary,
+    );
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('open_sheet')));
     await tester.pumpAndSettle();
-    expect(find.text(primary), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('sheet_theme_primary'))).data,
+      primary,
+    );
     router.dispose();
   });
 
