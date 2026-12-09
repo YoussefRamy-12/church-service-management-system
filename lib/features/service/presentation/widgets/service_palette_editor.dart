@@ -170,7 +170,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
         suggestion.secondary,
         ServiceThemeFactory.onSecondaryText,
       );
-      _accent = ServiceThemeFactory.ensureContrast(suggestion.accent, Colors.white);
+      _accent = ServiceThemeFactory.ensureContrast(suggestion.accent, ServiceThemeFactory.onPrimaryText);
       _source = PaletteSource.auto;
       _showLogoPrompt = false;
       _syncHexFields();
@@ -204,8 +204,8 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
     final color = _value(key);
     if (color == null) return;
     final foreground = key == 'secondary'
-        ? const Color(0xFF0D1B2A)
-        : Colors.white;
+        ? ServiceThemeFactory.onSecondaryText
+        : ServiceThemeFactory.onPrimaryText;
     _setValue(
       key,
       ServiceThemeFactory.ensureContrast(color, foreground),
@@ -215,8 +215,8 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
 
   bool _passes(String key, Color color) {
     final foreground = key == 'secondary'
-        ? const Color(0xFF0D1B2A)
-        : Colors.white;
+        ? ServiceThemeFactory.onSecondaryText
+        : ServiceThemeFactory.onPrimaryText;
     return ServiceThemeFactory.contrastRatio(foreground, color) >= 4.5;
   }
 
