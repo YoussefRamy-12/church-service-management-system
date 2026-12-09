@@ -116,10 +116,13 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       switch (key) {
         case 'primary':
           _primary = value;
+          break;
         case 'secondary':
           _secondary = value;
+          break;
         case 'accent':
           _accent = value;
+          break;
       }
       if (manual) {
         _source = PaletteSource.manual;
