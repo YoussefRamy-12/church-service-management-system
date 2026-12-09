@@ -138,9 +138,11 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       if (manual) {
         _source = PaletteSource.manual;
         _hexInputValid = true;
+        _showLogoPrompt = false;
       }
       _syncHexFields();
     });
+    if (manual) widget.onDismissLogoPrompt?.call();
     _notify();
   }
 
@@ -210,6 +212,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       _showLogoPrompt = false;
       _syncHexFields();
     });
+    widget.onDismissLogoPrompt?.call();
     _notify();
   }
 
@@ -223,6 +226,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       _showLogoPrompt = false;
       _syncHexFields();
     });
+    widget.onDismissLogoPrompt?.call();
     _notify();
   }
 
@@ -312,7 +316,10 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 Expanded(
                   child: OutlinedButton.icon(
                     key: const Key('branding_palette_reextract'),
-                    onPressed: _loadingSuggestions ? null : () => _loadSuggestions(showPrompt: false),
+                    onPressed: _loadingSuggestions ? null : () {
+                      _dismissLogoPrompt();
+                      _loadSuggestions(showPrompt: false);
+                    },
                     icon: const Icon(Icons.auto_awesome),
                     label: const Text('إعادة الاقتراح من الشعار'),
                   ),
