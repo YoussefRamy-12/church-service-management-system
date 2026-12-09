@@ -33,18 +33,45 @@ abstract final class ServiceThemeFactory {
       accent ?? (isDark ? _defaultAccentDark : _defaultAccentLight),
       _lightText,
     );
+    final primaryTones = ColorScheme.fromSeed(
+      seedColor: resolvedPrimary,
+      brightness: brightness,
+    );
+    final secondaryTones = ColorScheme.fromSeed(
+      seedColor: resolvedSecondary,
+      brightness: brightness,
+    );
+    final accentTones = ColorScheme.fromSeed(
+      seedColor: resolvedAccent,
+      brightness: brightness,
+    );
 
     return base.copyWith(
       primary: resolvedPrimary,
       onPrimary: _lightText,
-      primaryContainer: resolvedPrimary,
-      onPrimaryContainer: _lightText,
+      primaryContainer: primaryTones.primaryContainer,
+      onPrimaryContainer: primaryTones.onPrimaryContainer,
+      primaryFixed: primaryTones.primaryFixed,
+      primaryFixedDim: primaryTones.primaryFixedDim,
+      onPrimaryFixed: primaryTones.onPrimaryFixed,
+      onPrimaryFixedVariant: primaryTones.onPrimaryFixedVariant,
       secondary: resolvedSecondary,
       onSecondary: _darkText,
-      secondaryContainer: resolvedSecondary,
-      onSecondaryContainer: _darkText,
+      secondaryContainer: secondaryTones.secondaryContainer,
+      onSecondaryContainer: secondaryTones.onSecondaryContainer,
+      secondaryFixed: secondaryTones.secondaryFixed,
+      secondaryFixedDim: secondaryTones.secondaryFixedDim,
+      onSecondaryFixed: secondaryTones.onSecondaryFixed,
+      onSecondaryFixedVariant: secondaryTones.onSecondaryFixedVariant,
       tertiary: resolvedAccent,
       onTertiary: _lightText,
+      tertiaryContainer: accentTones.tertiaryContainer,
+      onTertiaryContainer: accentTones.onTertiaryContainer,
+      tertiaryFixed: accentTones.tertiaryFixed,
+      tertiaryFixedDim: accentTones.tertiaryFixedDim,
+      onTertiaryFixed: accentTones.onTertiaryFixed,
+      onTertiaryFixedVariant: accentTones.onTertiaryFixedVariant,
+      inversePrimary: primaryTones.inversePrimary,
       surfaceTint: resolvedPrimary,
     );
   }
