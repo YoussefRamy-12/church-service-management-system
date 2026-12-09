@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:church_service_management_system/app/design/app_colors.dart';
 import 'package:church_service_management_system/app/design/app_theme.dart';
 import 'package:church_service_management_system/app/design/service_theme_factory.dart';
 import 'package:church_service_management_system/app/design/service_theme_scope.dart';
@@ -192,11 +191,11 @@ GoRouter _router() => GoRouter(
 Future<void> _pump(
   WidgetTester tester, {
   required GoRouter router,
-  required List<Override> overrides,
+  required List<Object?> overrides,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: overrides,
+      overrides: overrides.cast(),
       child: MaterialApp.router(
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
