@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -198,6 +199,31 @@ class FakeServiceRepository implements ServiceRepository {
 
   @override
   Stream<List<ServiceClass>> watchClasses(String stageId) => Stream.value(const []);
+
+  @override
+  Future<void> updateBranding({
+    required String serviceId,
+    required String? nameEn,
+    required String? description,
+    required String? primaryColor,
+    required String? secondaryColor,
+    required String? accentColor,
+    required PaletteSource paletteSource,
+  }) async {}
+
+  @override
+  Future<String> uploadLogo(
+    String serviceId,
+    Uint8List bytes,
+    String mimeType,
+  ) async => '$serviceId/logo.png';
+
+  @override
+  Future<Uint8List> downloadLogoBytes(String logoPath) async =>
+      Uint8List(0);
+
+  @override
+  Future<void> removeLogo(String serviceId) async {}
 
   @override
   Future<void> addReportingPeriod({required String serviceId, required String name, required String type, required String startDate, required String endDate}) async {}
