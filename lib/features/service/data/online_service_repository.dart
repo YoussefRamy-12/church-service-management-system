@@ -35,6 +35,18 @@ class OnlineServiceRepository implements ServiceRepository {
     }
   }
 
+  Future<T> _runOnline<T>(Future<T> Function() operation) async {
+    await _requireOnline();
+    try {
+      return await operation();
+    } catch (_) {
+      if (!await _connectivity.isOnline) {
+        throw const ServiceBrandingOfflineException();
+      }
+      rethrow;
+    }
+  }
+
   @override
   Future<Service?> getService(String serviceId) => _remote.getService(serviceId);
 
@@ -106,15 +118,16 @@ class OnlineServiceRepository implements ServiceRepository {
     required String? accentColor,
     required PaletteSource paletteSource,
   }) async {
-    await _requireOnline();
-    await _remote.updateBranding(
-      serviceId: serviceId,
-      nameEn: nameEn,
-      description: description,
-      primaryColor: primaryColor,
-      secondaryColor: secondaryColor,
-      accentColor: accentColor,
-      paletteSource: paletteSource,
+    await _runOnline(
+      () => _remote.updateBranding(
+        serviceId: serviceId,
+        nameEn: nameEn,
+        description: description,
+        primaryColor: primaryColor,
+        secondaryColor: secondaryColor,
+        accentColor: accentColor,
+        paletteSource: paletteSource,
+      ),
     );
   }
 
@@ -124,20 +137,17 @@ class OnlineServiceRepository implements ServiceRepository {
     Uint8List bytes,
     String mimeType,
   ) async {
-    await _requireOnline();
-    return _remote.uploadLogo(serviceId, bytes, mimeType);
+    return _runOnline(() => _remote.uploadLogo(serviceId, bytes, mimeType));
   }
 
   @override
   Future<Uint8List> downloadLogoBytes(String logoPath) async {
-    await _requireOnline();
-    return _remote.downloadLogoBytes(logoPath);
+    return _runOnline(() => _remote.downloadLogoBytes(logoPath));
   }
 
   @override
   Future<void> removeLogo(String serviceId) async {
-    await _requireOnline();
-    await _remote.removeLogo(serviceId);
+    await _runOnline(() => _remote.removeLogo(serviceId));
   }
 
   @override
