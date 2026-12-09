@@ -292,6 +292,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_export')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_graduation')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings')), findsOneWidget);
+      expect(find.byKey(const Key('nav_more_settings/branding')), findsOneWidget);
       expect(find.byKey(const Key('nav_switch_service')), findsOneWidget);
     });
 
@@ -310,7 +311,23 @@ void main() {
       expect(find.byKey(const Key('nav_more_export')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_graduation')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings')), findsOneWidget);
+      expect(find.byKey(const Key('nav_more_settings/branding')), findsOneWidget);
       expect(find.byKey(const Key('nav_switch_service')), findsNothing);
+    });
+
+    testShell('overall helper sees the service branding entry point', (tester) async {
+      await pumpShell(
+        tester,
+        width: 390,
+        location: '/service/service-1/dashboard',
+        role: 'overall_helper',
+      );
+      await openMore(tester);
+
+      expect(
+        find.byKey(const Key('nav_more_settings/branding')),
+        findsOneWidget,
+      );
     });
 
     testShell('class leader sees reports but not management settings',
@@ -328,6 +345,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_export')), findsNothing);
       expect(find.byKey(const Key('nav_more_graduation')), findsNothing);
       expect(find.byKey(const Key('nav_more_settings')), findsNothing);
+      expect(find.byKey(const Key('nav_more_settings/branding')), findsNothing);
     });
 
     testShell('class servant sees only universally available More items',
@@ -345,6 +363,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_reports')), findsNothing);
       expect(find.byKey(const Key('nav_more_servants')), findsNothing);
       expect(find.byKey(const Key('nav_more_settings')), findsNothing);
+      expect(find.byKey(const Key('nav_more_settings/branding')), findsNothing);
       expect(find.byKey(const Key('nav_more_my-settings')), findsOneWidget);
     });
   });

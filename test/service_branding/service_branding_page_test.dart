@@ -301,8 +301,8 @@ void main() {
           builder: (context, state) => const Scaffold(body: Text('branding')),
         ),
         GoRoute(
-          path: '/service/:serviceId/dashboard',
-          builder: (context, state) => const Scaffold(body: Text('dashboard')),
+          path: '/session',
+          builder: (context, state) => const Scaffold(body: Text('session home')),
         ),
       ],
     );
@@ -313,8 +313,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(router.state.uri.path, '/service/$_serviceId/dashboard');
-    expect(find.text('dashboard'), findsOneWidget);
+    expect(router.state.uri.path, '/session');
+    expect(find.text('session home'), findsOneWidget);
     router.dispose();
     container.dispose();
   });

@@ -88,4 +88,4 @@ bool _canEditServiceBranding(ServantProfile profile, String serviceId) =>
 
 /// Returns the dashboard destination when a route-level branding check fails.
 String? serviceBrandingRedirectTarget(String serviceId, bool allowed) =>
-    allowed ? null : '/service/$serviceId/dashboard';
+    allowed ? null : '/session';

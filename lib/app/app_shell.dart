@@ -7,6 +7,7 @@ import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
+import '../features/service/presentation/service_providers.dart';
 import 'design/app_radii.dart';
 import 'design/app_spacing.dart';
 import 'ui/app_ui.dart';
@@ -71,12 +72,16 @@ class AppShell extends ConsumerWidget {
     final canSwitchService =
         isSuperAdmin || identity is MultiServiceServantIdentity;
     final canManage = isSuperAdmin || _canSeeManagement(profile?.role);
+    final brandingAccess = ref.watch(serviceBrandingAccessProvider(serviceId));
+    final canEditBranding =
+        brandingAccess.hasValue && brandingAccess.value == true;
     final displayName = profile?.name ?? (isSuperAdmin ? 'مسؤول النظام' : null);
     final pageTitle = _pageTitle(location);
     final visibleItems = _visibleItems(
       profile?.role,
       isSuperAdmin: isSuperAdmin,
       canManage: canManage,
+      canEditBranding: canEditBranding,
     );
     final primaryItems = _primaryItems(visibleItems);
     final selectedSegment = _selectedSegment(location);
@@ -182,11 +187,11 @@ class AppShell extends ConsumerWidget {
     String? role, {
     required bool isSuperAdmin,
     required bool canManage,
+    required bool canEditBranding,
   }) {
-    // Keep the existing authorization/visibility rules unchanged.
     return _items.where((item) {
-      if (item.segment == 'settings' ||
-          item.segment == 'settings/branding') {
+      if (item.segment == 'settings/branding') return canEditBranding;
+      if (item.segment == 'settings') {
         return isSuperAdmin ||
             role == 'overall_leader' ||
             role == 'overall_helper';
