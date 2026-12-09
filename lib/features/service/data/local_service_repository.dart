@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
@@ -17,7 +19,16 @@ class LocalServiceRepository {
 
     if (row == null) return null;
 
+    final brandingRows = await _db.customSelect(
+      '''
+      SELECT name_en, description, logo_path, primary_color, secondary_color,
+             accent_color, palette_source
+      FROM cached_services WHERE id = ?
+      ''',
+      variables: [Variable.withString(serviceId)],
+    ).getSingle();
     final schedule = row.meetingStartTime.split('|');
+
     return Service(
       id: row.id,
       name: row.name,
@@ -28,6 +39,60 @@ class LocalServiceRepository {
       meetingMonthDay: schedule.length > 3 ? int.tryParse(schedule[3]) ?? 1 : 1,
       earlyAttendanceMinutes:
           schedule.length > 4 ? int.tryParse(schedule[4]) ?? 15 : 15,
+      nameEn: brandingRows.read<String?>('name_en'),
+      description: brandingRows.read<String?>('description'),
+      logoPath: brandingRows.read<String?>('logo_path'),
+      primaryColor: brandingRows.read<String?>('primary_color'),
+      secondaryColor: brandingRows.read<String?>('secondary_color'),
+      accentColor: brandingRows.read<String?>('accent_color'),
+      paletteSource: PaletteSource.values.firstWhere(
+        (value) => value.name == brandingRows.read<String?>('palette_source'),
+        orElse: () => PaletteSource.auto,
+      ),
+    );
+  }
+
+  Future<String?> getServiceIdForLogoPath(String logoPath) async {
+    final row = await _db.customSelect(
+      'SELECT id FROM cached_services WHERE logo_path = ? LIMIT 1',
+      variables: [Variable.withString(logoPath)],
+    ).getSingleOrNull();
+    return row?.read<String>('id');
+  }
+
+  Future<Uint8List?> getLogoBytes(String logoPath) async {
+    final row = await _db.customSelect(
+      'SELECT bytes FROM cached_service_logo_bytes WHERE logo_path = ? LIMIT 1',
+      variables: [Variable.withString(logoPath)],
+    ).getSingleOrNull();
+    if (row == null) return null;
+    return Uint8List.fromList(row.read<Uint8List>('bytes'));
+  }
+
+  Future<void> cacheLogoBytes({
+    required String serviceId,
+    required String logoPath,
+    required Uint8List bytes,
+  }) async {
+    await _db.customStatement(
+      '''
+      INSERT OR REPLACE INTO cached_service_logo_bytes
+        (service_id, logo_path, bytes, cached_at)
+      VALUES (?, ?, ?, ?)
+      ''',
+      [
+        Variable.withString(serviceId),
+        Variable.withString(logoPath),
+        Variable<Uint8List>(bytes),
+        Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+      ],
+    );
+  }
+
+  Future<void> removeLogoBytes(String serviceId) async {
+    await _db.customStatement(
+      'DELETE FROM cached_service_logo_bytes WHERE service_id = ?',
+      [Variable.withString(serviceId)],
     );
   }
 
@@ -101,6 +166,13 @@ class LocalServiceRepository {
         meetingWeekday: current.meetingWeekday,
         meetingMonthDay: current.meetingMonthDay,
         earlyAttendanceMinutes: current.earlyAttendanceMinutes,
+        nameEn: current.nameEn,
+        description: current.description,
+        logoPath: current.logoPath,
+        primaryColor: current.primaryColor,
+        secondaryColor: current.secondaryColor,
+        accentColor: current.accentColor,
+        paletteSource: current.paletteSource,
       ),
     );
   }
@@ -125,6 +197,13 @@ class LocalServiceRepository {
         meetingWeekday: meetingWeekday,
         meetingMonthDay: meetingMonthDay,
         earlyAttendanceMinutes: earlyAttendanceMinutes,
+        nameEn: current.nameEn,
+        description: current.description,
+        logoPath: current.logoPath,
+        primaryColor: current.primaryColor,
+        secondaryColor: current.secondaryColor,
+        accentColor: current.accentColor,
+        paletteSource: current.paletteSource,
       ),
     );
   }
@@ -157,13 +236,30 @@ class LocalServiceRepository {
             id: service.id,
             name: service.name,
             churchName: service.churchName,
-            // Reuse the existing cached text column so schedule settings are
-            // available offline without a local database schema change.
+            // Preserve the established pipe-separated meeting schedule format.
             meetingStartTime:
                 '${service.meetingStartTime}|${service.meetingFrequency}|${service.meetingWeekday}|${service.meetingMonthDay}|${service.earlyAttendanceMinutes}',
             cachedAt: DateTime.now(),
           ),
         );
+    await _db.customStatement(
+      '''
+      UPDATE cached_services
+      SET name_en = ?, description = ?, logo_path = ?, primary_color = ?,
+          secondary_color = ?, accent_color = ?, palette_source = ?
+      WHERE id = ?
+      ''',
+      [
+        Variable<String?>(service.nameEn),
+        Variable<String?>(service.description),
+        Variable<String?>(service.logoPath),
+        Variable<String?>(service.primaryColor),
+        Variable<String?>(service.secondaryColor),
+        Variable<String?>(service.accentColor),
+        Variable.withString(service.paletteSource.name),
+        Variable.withString(service.id),
+      ],
+    );
   }
 
   Future<void> cacheStages(List<Stage> stages) async {
