@@ -136,7 +136,6 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
         _paletteSecondary != service.secondaryColor ||
         _paletteAccent != service.accentColor ||
         _paletteSource != service.paletteSource ||
-        !_paletteValid ||
         _pickedLogoBytes != null ||
         _removeLogo;
   }
@@ -224,7 +223,12 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
     if (!_formKey.currentState!.validate()) return;
     final service = _service;
     if (service == null) return;
-    if (!_paletteValid) {
+    final paletteChanged =
+        _palettePrimary != service.primaryColor ||
+        _paletteSecondary != service.secondaryColor ||
+        _paletteAccent != service.accentColor ||
+        _paletteSource != service.paletteSource;
+    if (paletteChanged && !_paletteValid) {
       setState(() => _errorMessage = 'راجع صيغ HEX وتباين الألوان قبل الحفظ.');
       return;
     }
@@ -250,11 +254,6 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
         );
       }
 
-      final paletteChanged =
-          _palettePrimary != service.primaryColor ||
-          _paletteSecondary != service.secondaryColor ||
-          _paletteAccent != service.accentColor ||
-          _paletteSource != service.paletteSource;
       if (englishName != (service.nameEn ?? '') ||
           description != (service.description ?? '') ||
           paletteChanged) {
@@ -266,6 +265,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
           secondaryColor: _paletteSecondary,
           accentColor: _paletteAccent,
           paletteSource: _paletteSource,
+          updatePalette: paletteChanged,
         );
       }
 
