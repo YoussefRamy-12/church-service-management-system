@@ -739,4 +739,23 @@ void main() {
     expect(repository.service.primaryColor, '#123456');
   });
 
+  testWidgets('saving a selected suggestion sends all three colors with auto source', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_leader')),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('branding_palette_suggestion_0')));
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+
+    expect(repository.service.primaryColor, isNotNull);
+    expect(repository.service.secondaryColor, isNotNull);
+    expect(repository.service.accentColor, isNotNull);
+    expect(repository.service.paletteSource, PaletteSource.auto);
+  });
+
 }
