@@ -113,10 +113,30 @@ final serviceLogoBytesProvider = FutureProvider.family<
   return bytes;
 });
 
+typedef ServiceThemeBranding = ({
+  String serviceId,
+  String name,
+  String? logoPath,
+  int? logoVersion,
+  String? primaryColor,
+  String? secondaryColor,
+  String? accentColor,
+});
+
+ServiceThemeBranding _themeBrandingFromService(Service service) => (
+  serviceId: service.id,
+  name: service.name,
+  logoPath: service.logoPath,
+  logoVersion: service.logoVersion,
+  primaryColor: service.primaryColor,
+  secondaryColor: service.secondaryColor,
+  accentColor: service.accentColor,
+);
+
 /// Streams cached branding immediately, then refreshes it from the configured
 /// service repository. The first event never waits for the network.
 final serviceThemeBrandingProvider =
-    StreamProvider.family<Service?, String>((ref, serviceId) async* {
+    StreamProvider.family<ServiceThemeBranding?, String>((ref, serviceId) async* {
   final local = ref.watch(localServiceRepositoryProvider);
 
   Service? cached;
@@ -125,7 +145,10 @@ final serviceThemeBrandingProvider =
   } catch (_) {
     // A missing or unavailable cache must not block the default theme.
   }
-  yield cached;
+  final cachedBranding = cached == null
+      ? null
+      : _themeBrandingFromService(cached);
+  yield cachedBranding;
 
   try {
     final latest = await ref.read(serviceRepositoryProvider).getService(serviceId);
@@ -135,7 +158,8 @@ final serviceThemeBrandingProvider =
       } catch (_) {
         // The remote branding remains usable even if caching fails.
       }
-      if (latest != cached) yield latest;
+      final latestBranding = _themeBrandingFromService(latest);
+      if (latestBranding != cachedBranding) yield latestBranding;
     }
   } catch (_) {
     // Keep the cached branding (or default theme) while offline.
