@@ -10,7 +10,6 @@ import '../domain/entities/session_identity.dart';
 import '../domain/entities/servant_profile.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/sync/sync_engine_provider.dart';
-import '../../../core/network/supabase_client_provider.dart';
 import '../../attendance/presentation/meeting_providers.dart';
 import '../../service/presentation/service_providers.dart';
 import '../../service/presentation/widgets/service_logo.dart';
@@ -196,7 +195,7 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
                       return Consumer(
                         builder: (context, itemRef, _) {
                           final serviceState = itemRef.watch(
-                            serviceDetailsProvider(profile.serviceId),
+                            serviceThemeBrandingProvider(profile.serviceId),
                           );
                           final service = serviceState.hasValue
                               ? serviceState.value
