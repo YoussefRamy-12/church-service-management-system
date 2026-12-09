@@ -273,6 +273,10 @@ BEGIN
      OR v_select_qual NOT LIKE '%can_access_service%'
      OR v_select_qual NOT LIKE '%split_part%'
      OR v_select_qual NOT LIKE '%logo%'
+     OR v_select_qual NOT LIKE '%jpg%' OR v_select_qual LIKE '%jpeg%'
+     OR v_insert_check NOT LIKE '%jpg%' OR v_insert_check LIKE '%jpeg%'
+     OR v_update_qual NOT LIKE '%jpg%' OR v_update_qual LIKE '%jpeg%'
+     OR v_delete_qual NOT LIKE '%jpg%' OR v_delete_qual LIKE '%jpeg%'
      OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
      OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
      OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
