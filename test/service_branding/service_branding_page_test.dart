@@ -1,0 +1,426 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:church_service_management_system/app/theme.dart';
+import 'package:church_service_management_system/core/database/app_database.dart';
+import 'package:church_service_management_system/core/network/connectivity_service.dart';
+import 'package:church_service_management_system/features/auth/domain/entities/session_identity.dart';
+import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
+import 'package:church_service_management_system/features/auth/domain/entities/system_admin_profile.dart';
+import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
+import 'package:church_service_management_system/features/service/data/supabase_service_repository.dart';
+import 'package:church_service_management_system/features/service/domain/entities/service.dart';
+import 'package:church_service_management_system/features/service/domain/entities/service_class.dart';
+import 'package:church_service_management_system/features/service/domain/entities/stage.dart';
+import 'package:church_service_management_system/features/service/domain/repositories/service_repository.dart';
+import 'package:church_service_management_system/features/service/presentation/service_branding_page.dart';
+import 'package:church_service_management_system/features/service/presentation/service_providers.dart';
+
+const _serviceId = 'service-1';
+
+Service _service({String? logoPath}) => Service(
+  id: _serviceId,
+  name: 'خدمة ابتدائي',
+  churchName: 'كنيسة العذراء',
+  meetingStartTime: '15:00:00',
+  nameEn: 'Primary Service',
+  description: 'وصف قديم',
+  logoPath: logoPath,
+  logoVersion: logoPath == null ? null : 1,
+);
+
+ServantProfile _profile({
+  required String role,
+  String serviceId = _serviceId,
+  String status = 'active',
+}) => ServantProfile(
+  id: 'servant-$role',
+  authUserId: 'user-1',
+  serviceId: serviceId,
+  name: 'خادم',
+  role: role,
+  accountStatus: status,
+);
+
+class _FakeConnectivity implements ConnectivityService {
+  _FakeConnectivity(this.online);
+  bool online;
+
+  @override
+  Future<bool> get isOnline async => online;
+
+  @override
+  Stream<bool> get onConnectivityChanged => const Stream<bool>.empty();
+}
+
+class _FakeServiceRepository implements ServiceRepository {
+  _FakeServiceRepository(this.service);
+
+  Service service;
+  int brandingUpdates = 0;
+  int uploadCalls = 0;
+  int removeCalls = 0;
+  Uint8List uploadedBytes = Uint8List(0);
+
+  @override
+  Future<Service?> getService(String serviceId) async =>
+      serviceId == service.id ? service : null;
+
+  @override
+  Future<void> updateBranding({
+    required String serviceId,
+    required String? nameEn,
+    required String? description,
+    required String? primaryColor,
+    required String? secondaryColor,
+    required String? accentColor,
+    required PaletteSource paletteSource,
+  }) async {
+    brandingUpdates++;
+    service = Service(
+      id: service.id,
+      name: service.name,
+      churchName: service.churchName,
+      meetingStartTime: service.meetingStartTime,
+      meetingFrequency: service.meetingFrequency,
+      meetingWeekday: service.meetingWeekday,
+      meetingMonthDay: service.meetingMonthDay,
+      earlyAttendanceMinutes: service.earlyAttendanceMinutes,
+      nameEn: nameEn,
+      description: description,
+      logoPath: service.logoPath,
+      logoVersion: service.logoVersion,
+      primaryColor: primaryColor,
+      secondaryColor: secondaryColor,
+      accentColor: accentColor,
+      paletteSource: paletteSource,
+    );
+  }
+
+  @override
+  Future<String> uploadLogo(
+    String serviceId,
+    Uint8List bytes,
+    String mimeType,
+  ) async {
+    uploadCalls++;
+    uploadedBytes = bytes;
+    service = Service(
+      id: service.id,
+      name: service.name,
+      churchName: service.churchName,
+      meetingStartTime: service.meetingStartTime,
+      nameEn: service.nameEn,
+      description: service.description,
+      logoPath: '$serviceId/logo.png',
+      logoVersion: 2,
+    );
+    return service.logoPath!;
+  }
+
+  @override
+  Future<Uint8List> downloadLogoBytes(String logoPath) async =>
+      Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+
+  @override
+  Future<void> removeLogo(String serviceId) async {
+    removeCalls++;
+    service = Service(
+      id: service.id,
+      name: service.name,
+      churchName: service.churchName,
+      meetingStartTime: service.meetingStartTime,
+      nameEn: service.nameEn,
+      description: service.description,
+      logoPath: null,
+      logoVersion: null,
+    );
+  }
+
+  @override
+  Stream<List<Stage>> watchStages(String serviceId) => const Stream.empty();
+  @override
+  Stream<List<ServiceClass>> watchClasses(String stageId) => const Stream.empty();
+  @override
+  Future<List<Stage>> getStages(String serviceId) async => [];
+  @override
+  Future<List<ServiceClass>> getClasses(String stageId) async => [];
+  @override
+  Future<void> deleteStage(String id) async {}
+  @override
+  Future<void> deleteClass(String id) async {}
+  @override
+  Future<void> updateMeetingStartTime({
+    required String serviceId,
+    required String meetingStartTime,
+  }) async {}
+  @override
+  Future<void> updateMeetingSchedule({
+    required String serviceId,
+    required String meetingStartTime,
+    required String meetingFrequency,
+    required int meetingWeekday,
+    required int meetingMonthDay,
+    required int earlyAttendanceMinutes,
+  }) async {}
+  @override
+  Future<void> refreshStages(String serviceId) async {}
+  @override
+  Future<void> refreshClasses(String stageId) async {}
+  @override
+  Future<void> refreshReportingPeriods(String serviceId) async {}
+  @override
+  Future<List<CachedReportingPeriod>> getReportingPeriods(
+    String serviceId,
+  ) async => [];
+  @override
+  Future<void> addReportingPeriod({
+    required String serviceId,
+    required String name,
+    required String type,
+    required String startDate,
+    required String endDate,
+  }) async {}
+}
+
+class _FakeRemoteRepository extends SupabaseServiceRepository {
+  _FakeRemoteRepository(this.repository)
+    : super(SupabaseClient('https://example.supabase.co', 'test-key'));
+
+  final _FakeServiceRepository repository;
+  int updateServiceCalls = 0;
+
+  @override
+  Future<void> updateServiceDetails({
+    required String serviceId,
+    required String name,
+    required String churchName,
+  }) async {
+    updateServiceCalls++;
+    repository.service = repository.service.copyWith(
+      name: name,
+      churchName: churchName,
+    );
+  }
+}
+
+Widget _page({
+  required _FakeServiceRepository repository,
+  required _FakeRemoteRepository remote,
+  required SessionIdentity identity,
+  bool online = true,
+}) => ProviderScope(
+  overrides: [
+    serviceRepositoryProvider.overrideWithValue(repository),
+    remoteServiceRepositoryProvider.overrideWithValue(remote),
+    connectivityServiceProvider.overrideWithValue(_FakeConnectivity(online)),
+    currentSessionIdentityProvider.overrideWith((ref) async => identity),
+  ],
+  child: MaterialApp(
+    theme: buildAppTheme(),
+    home: const ServiceBrandingPage(serviceId: _serviceId),
+  ),
+);
+
+void main() {
+  testWidgets('active overall leader can open the branding editor', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: ServantIdentity(_profile(role: 'overall_leader')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('بيانات الخدمة'), findsOneWidget);
+    expect(find.byKey(const Key('branding_save')), findsOneWidget);
+  });
+
+  testWidgets('active overall helper can open the branding editor', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: ServantIdentity(_profile(role: 'overall_helper')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('بيانات الخدمة'), findsOneWidget);
+    expect(find.byKey(const Key('branding_save')), findsOneWidget);
+  });
+
+  testWidgets('active system admin can open the branding editor', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: const SuperAdminIdentity(
+          SystemAdminProfile(
+            id: 'admin-1',
+            authUserId: 'admin-user',
+            status: 'active',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('بيانات الخدمة'), findsOneWidget);
+    expect(find.byKey(const Key('branding_save')), findsOneWidget);
+  });
+
+  testWidgets('unauthorized direct route redirects to the service dashboard', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        currentSessionIdentityProvider.overrideWith(
+          (ref) async => ServantIdentity(_profile(role: 'class_leader')),
+        ),
+      ],
+    );
+    final router = GoRouter(
+      initialLocation: '/service/$_serviceId/settings/branding',
+      redirect: (context, state) async {
+        final serviceId = state.pathParameters['serviceId']!;
+        final allowed = await container.read(
+          serviceBrandingAccessProvider(serviceId).future,
+        );
+        return serviceBrandingRedirectTarget(serviceId, allowed);
+      },
+      routes: [
+        GoRoute(
+          path: '/service/:serviceId/settings/branding',
+          builder: (context, state) => const Scaffold(body: Text('branding')),
+        ),
+        GoRoute(
+          path: '/service/:serviceId/dashboard',
+          builder: (context, state) => const Scaffold(body: Text('dashboard')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/service/$_serviceId/dashboard');
+    expect(find.text('dashboard'), findsOneWidget);
+    router.dispose();
+    container.dispose();
+  });
+
+  testWidgets('Arabic name and English details save through existing update path', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    final remote = _FakeRemoteRepository(repository);
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: remote,
+        identity: ServantIdentity(_profile(role: 'overall_leader')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('branding_arabic_name')),
+      'خدمة جديدة',
+    );
+    await tester.enterText(
+      find.byKey(const Key('branding_english_name')),
+      'New Service',
+    );
+    await tester.enterText(
+      find.byKey(const Key('branding_description')),
+      'وصف جديد للخدمة',
+    );
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+
+    expect(remote.updateServiceCalls, 1);
+    expect(repository.brandingUpdates, 1);
+    expect(repository.service.name, 'خدمة جديدة');
+    expect(repository.service.nameEn, 'New Service');
+    expect(repository.service.description, 'وصف جديد للخدمة');
+    expect(find.text('تم حفظ بيانات الخدمة بنجاح.'), findsOneWidget);
+  });
+
+  testWidgets('empty Arabic name is rejected before repository calls', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    final remote = _FakeRemoteRepository(repository);
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: remote,
+        identity: ServantIdentity(_profile(role: 'overall_leader')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('branding_arabic_name')), '');
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اسم الخدمة مطلوب.'), findsOneWidget);
+    expect(remote.updateServiceCalls, 0);
+    expect(repository.brandingUpdates, 0);
+  });
+
+  testWidgets('offline banner is visible and editing and save are disabled', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: ServantIdentity(_profile(role: 'overall_helper')),
+        online: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('branding_offline_banner')), findsOneWidget);
+    final save = tester.widget<FilledButton>(
+      find.byKey(const Key('branding_save')),
+    );
+    expect(save.onPressed, isNull);
+    final name = tester.widget<TextFormField>(
+      find.byKey(const Key('branding_arabic_name')),
+    );
+    expect(name.enabled, isFalse);
+  });
+
+  testWidgets('remove logo requires confirmation and is applied on save', (tester) async {
+    final repository = _FakeServiceRepository(
+      _service(logoPath: 'service-1/logo.png'),
+    );
+    final remote = _FakeRemoteRepository(repository);
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: remote,
+        identity: ServantIdentity(_profile(role: 'overall_helper')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('branding_remove_logo')));
+    await tester.pumpAndSettle();
+    expect(find.text('إزالة شعار الخدمة؟'), findsOneWidget);
+    expect(repository.removeCalls, 0);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'إزالة الشعار'));
+    await tester.pumpAndSettle();
+    expect(repository.removeCalls, 0);
+
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+    expect(repository.removeCalls, 1);
+  });
+}

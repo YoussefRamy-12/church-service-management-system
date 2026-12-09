@@ -294,11 +294,12 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                     final allowed = await ref.read(
                       serviceBrandingAccessProvider(serviceId).future,
                     );
-                    return allowed
-                        ? null
-                        : '/service/$serviceId/dashboard';
+                    return serviceBrandingRedirectTarget(
+                      serviceId,
+                      allowed,
+                    );
                   } catch (_) {
-                    return '/service/$serviceId/dashboard';
+                    return serviceBrandingRedirectTarget(serviceId, false);
                   }
                 },
                 builder: (context, state) => ServiceBrandingPage(

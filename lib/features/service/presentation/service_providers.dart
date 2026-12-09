@@ -79,3 +79,7 @@ bool _canEditServiceBranding(ServantProfile profile, String serviceId) =>
     profile.serviceId == serviceId &&
     profile.isActive &&
     (profile.role == 'overall_leader' || profile.role == 'overall_helper');
+
+/// Returns the dashboard destination when a route-level branding check fails.
+String? serviceBrandingRedirectTarget(String serviceId, bool allowed) =>
+    allowed ? null : '/service/$serviceId/dashboard';

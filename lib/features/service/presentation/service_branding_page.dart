@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/connectivity_service.dart';
-import '../data/supabase_service_repository.dart';
 import '../domain/entities/service.dart';
 import '../domain/exceptions/service_branding_exception.dart';
 import '../domain/validators/logo_file_validator.dart';
@@ -173,7 +172,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
       });
     } on ServiceBrandingValidationException catch (error) {
       if (mounted) setState(() => _errorMessage = error.message);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _errorMessage = 'تعذر اختيار الصورة. حاول مرة أخرى.';
