@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,21 @@ Uint8List rgba(List<Color> colors) => Uint8List.fromList([
       (color.a * 255).round(),
     ],
 ]);
+
+Future<Uint8List> _solidPng(Color color) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawRect(
+    const Rect.fromLTWH(0, 0, 32, 32),
+    Paint()..color = color,
+  );
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(32, 32);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  picture.dispose();
+  return data!.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+}
 
 void main() {
   group('ServiceThemeFactory', () {
@@ -88,6 +104,29 @@ void main() {
   });
 
   group('LogoPaletteExtractor pixel filtering', () {
+    test('extract decodes logo bytes through Flutter Material 3', () async {
+      final bytes = await _solidPng(const Color(0xFF173A72));
+      final suggestions = await LogoPaletteExtractor.extract(bytes);
+      expect(suggestions, hasLength(3));
+      expect(suggestions.any((s) => s.label == 'اقتراح Material 3'), isTrue);
+      for (final suggestion in suggestions) {
+        expect(
+          ServiceThemeFactory.contrastRatio(
+            Colors.white,
+            suggestion.primary,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          ServiceThemeFactory.contrastRatio(
+            const Color(0xFF0D1B2A),
+            suggestion.secondary,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    });
+
     test('ranks a solid navy logo', () {
       final colors = LogoPaletteExtractor.rankUsableColors(
         rgba(List.filled(40, const Color(0xFF123A78))),
