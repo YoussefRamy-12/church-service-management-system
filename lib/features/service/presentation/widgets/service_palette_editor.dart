@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../../../app/design/app_theme.dart';
 import '../../../../app/design/logo_palette_extractor.dart';
 import '../../../../app/design/service_theme_factory.dart';
 import '../../domain/entities/service.dart';
@@ -424,7 +425,8 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       brightness: brightness,
     );
     return Theme(
-      data: ThemeData.from(colorScheme: scheme, useMaterial3: true),
+      data: (brightness == Brightness.dark ? AppTheme.dark : AppTheme.light)
+          .copyWith(colorScheme: scheme),
       child: Builder(builder: (context) => Container(
         padding: const EdgeInsets.all(7),
         decoration: BoxDecoration(
