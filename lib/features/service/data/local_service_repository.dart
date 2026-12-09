@@ -93,11 +93,11 @@ class LocalServiceRepository {
       VALUES (?, ?, ?, ?, ?)
       ''',
       [
-        Variable.withString(serviceId),
-        Variable.withString(logoPath),
-        Variable.withInt(logoVersion),
-        Variable<Uint8List>(bytes),
-        Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+        serviceId,
+        logoPath,
+        logoVersion,
+        bytes,
+        DateTime.now().millisecondsSinceEpoch,
       ],
     );
   }
