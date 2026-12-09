@@ -86,4 +86,42 @@ void main() {
     );
     expect(refreshed?.primaryColor, '#8A3C72');
   });
+
+  test('uses the default-theme fallback when no cached branding exists', () async {
+    final database = AppDatabase.forTesting();
+    addTearDown(database.close);
+    final local = LocalServiceRepository(database);
+    final remote = _SlowRemoteRepository();
+    final repository = OfflineFirstServiceRepository(
+      local: local,
+      remote: remote,
+      queue: SyncQueueRepository(database, enabled: false),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        localServiceRepositoryProvider.overrideWithValue(local),
+        serviceRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final noCache = Completer<bool>();
+    final subscription = container.listen(
+      serviceThemeBrandingProvider('missing-service'),
+      (previous, next) {
+        if (next.hasValue && next.value == null && !noCache.isCompleted) {
+          noCache.complete(true);
+        }
+      },
+      fireImmediately: true,
+    );
+    addTearDown(subscription.close);
+
+    expect(
+      await noCache.future.timeout(const Duration(seconds: 2)),
+      isTrue,
+    );
+    expect(remote.response.isCompleted, isFalse);
+    remote.response.completeError(StateError('offline'));
+  });
 }
