@@ -6,8 +6,10 @@ import '../../features/service/domain/validators/hex_color_validator.dart';
 
 /// Shared service palette logic. Kept independent from the app-wide theme.
 abstract final class ServiceThemeFactory {
-  static const _darkText = Color(0xFF0D1B2A);
-  static const _lightText = Color(0xFFFFFFFF);
+  static const onSecondaryText = Color(0xFF0D1B2A);
+  static const onPrimaryText = Color(0xFFFFFFFF);
+  static const _darkText = onSecondaryText;
+  static const _lightText = onPrimaryText;
   static const _defaultAccentLight = Color(0xFF0F766E);
   static const _defaultAccentDark = Color(0xFF5EEAD4);
 
@@ -68,7 +70,7 @@ abstract final class ServiceThemeFactory {
     for (var step = 1; step <= 500; step++) {
       final delta = step / 1000;
       for (final direction in const [-1.0, 1.0]) {
-        final lightness = (hsl.lightness + delta * direction).clamp(0.0, 1.0);
+        final lightness = (hsl.lightness + delta * direction).clamp(0.0, 1.0).toDouble();
         final candidate = hsl.withLightness(lightness).toColor();
         if (contrastRatio(foreground, candidate) >= minimumRatio) {
           final actualDelta = (lightness - hsl.lightness).abs();
