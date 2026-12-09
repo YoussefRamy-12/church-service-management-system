@@ -716,6 +716,10 @@ void main() {
       tester.widget<TextField>(find.byKey(const Key('branding_palette_hex_primary'))).enabled,
       isFalse,
     );
+    expect(
+      tester.widget<OutlinedButton>(find.byKey(const Key('branding_palette_reextract'))).onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('logo change prompts for new suggestions without overwriting saved colors', (tester) async {
