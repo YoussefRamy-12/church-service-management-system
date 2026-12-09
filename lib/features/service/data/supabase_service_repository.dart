@@ -18,6 +18,24 @@ class SupabaseServiceRepository {
   static const _logoBucket = 'service-logos';
   static const _maxLogoBytes = 2 * 1024 * 1024;
 
+  bool _lastLogoCleanupFailed = false;
+  bool get lastLogoCleanupFailed => _lastLogoCleanupFailed;
+
+  Future<void> updateServiceDetails({
+    required String serviceId,
+    required String name,
+    required String churchName,
+  }) async {
+    final rows = await _client
+        .from('services')
+        .update({'name': name.trim(), 'church_name': churchName.trim()})
+        .eq('id', serviceId)
+        .select('id');
+    if (rows.isEmpty) {
+      throw StateError('Service update was rejected or not found.');
+    }
+  }
+
   /// Maps accepted upload MIME types to the exact extensions allowed by Storage.
   static String logoExtensionForMimeType(String mimeType) {
     return switch (mimeType.toLowerCase().trim()) {
@@ -127,6 +145,7 @@ class SupabaseServiceRepository {
         'The logo must be a non-empty image no larger than 2 MB.',
       );
     }
+    _lastLogoCleanupFailed = false;
     final normalizedMimeType = mimeType.toLowerCase().trim();
     final extension = logoExtensionForMimeType(normalizedMimeType);
 
@@ -169,6 +188,7 @@ class SupabaseServiceRepository {
       try {
         await _client.storage.from(_logoBucket).remove([current.logoPath!]);
       } catch (deleteError) {
+        _lastLogoCleanupFailed = true;
         debugPrint(
           'Warning: new service logo saved, but previous logo could not be deleted: $deleteError',
         );
