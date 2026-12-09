@@ -136,6 +136,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
         _paletteSecondary != service.secondaryColor ||
         _paletteAccent != service.accentColor ||
         _paletteSource != service.paletteSource ||
+        !_paletteValid ||
         _pickedLogoBytes != null ||
         _removeLogo;
   }
