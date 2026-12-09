@@ -104,6 +104,46 @@ class _ThemeProbe extends StatelessWidget {
             ),
             child: const Text('نافذة سفلية'),
           ),
+          PopupMenuButton<String>(
+            key: const Key('open_popup'),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'service',
+                child: Text(
+                  ServiceThemeFactory.toHex(
+                    Theme.of(context).colorScheme.primary,
+                  ),
+                  key: const Key('popup_theme_primary'),
+                ),
+              ),
+            ],
+            child: const Text('قائمة'),
+          ),
+          FilledButton(
+            key: const Key('open_date_picker'),
+            onPressed: () => showDatePicker(
+              context: context,
+              initialDate: DateTime(2026, 1, 1),
+              firstDate: DateTime(2020, 1, 1),
+              lastDate: DateTime(2030, 12, 31),
+            ),
+            child: const Text('تاريخ'),
+          ),
+          FilledButton(
+            key: const Key('open_time_picker'),
+            onPressed: () => showTimePicker(
+              context: context,
+              initialTime: const TimeOfDay(hour: 15, minute: 0),
+            ),
+            child: const Text('وقت'),
+          ),
+          FilledButton(
+            key: const Key('open_snackbar'),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('إشعار الاختبار')),
+            ),
+            child: const Text('إشعار'),
+          ),
         ],
       ),
     );
@@ -391,6 +431,78 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const Key('sheet_theme_primary'))).data,
       primary,
+    );
+    router.dispose();
+  });
+
+  testWidgets('popup menus and date/time pickers inherit service theme', (
+    tester,
+  ) async {
+    const primary = '#2457A6';
+    final router = _router();
+    await _pump(
+      tester,
+      router: router,
+      overrides: [
+        serviceThemeBrandingProvider('one').overrideWith(
+          (ref) => Stream.value(_service('one', primary: primary)),
+        ),
+        themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
+      ],
+    );
+
+    await tester.tap(find.byKey(const Key('open_popup')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('popup_theme_primary'))).data,
+      primary,
+    );
+    Navigator.of(tester.element(find.byKey(const Key('popup_theme_primary')))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open_date_picker')));
+    await tester.pumpAndSettle();
+    final dateDialog = find.byType(DatePickerDialog);
+    expect(dateDialog, findsOneWidget);
+    expect(
+      Theme.of(tester.element(dateDialog)).colorScheme.primary,
+      const Color(0xFF2457A6),
+    );
+    Navigator.of(tester.element(dateDialog)).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open_time_picker')));
+    await tester.pumpAndSettle();
+    final timeDialog = find.byType(TimePickerDialog);
+    expect(timeDialog, findsOneWidget);
+    expect(
+      Theme.of(tester.element(timeDialog)).colorScheme.primary,
+      const Color(0xFF2457A6),
+    );
+    router.dispose();
+  });
+
+  testWidgets('snackbars are rendered inside the themed service scaffold', (
+    tester,
+  ) async {
+    final router = _router();
+    await _pump(
+      tester,
+      router: router,
+      overrides: [
+        serviceThemeBrandingProvider('one').overrideWith(
+          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+        ),
+        themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
+      ],
+    );
+
+    await tester.tap(find.byKey(const Key('open_snackbar')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.byType(SnackBar))).colorScheme.primary,
+      const Color(0xFF2457A6),
     );
     router.dispose();
   });
