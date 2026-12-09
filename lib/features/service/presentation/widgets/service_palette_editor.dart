@@ -81,8 +81,10 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
   @override
   void didUpdateWidget(covariant ServicePaletteEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.logoRevision != widget.logoRevision) {
-      if (_source == PaletteSource.auto) {
+    final logoRevisionChanged = oldWidget.logoRevision != widget.logoRevision;
+    final logoBytesLoaded = oldWidget.logoBytes != widget.logoBytes;
+    if (logoRevisionChanged || logoBytesLoaded) {
+      if (logoRevisionChanged && _source == PaletteSource.auto) {
         setState(() => _showLogoPrompt = true);
       }
       _loadSuggestions(showPrompt: false);
