@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -243,6 +244,7 @@ Widget _page({
   required SessionIdentity identity,
   bool online = true,
   LogoPicker? logoPicker,
+  Uint8List? cachedLogoBytes,
 }) => ProviderScope(
   overrides: [
     serviceRepositoryProvider.overrideWithValue(repository),
@@ -254,7 +256,7 @@ Widget _page({
       (ref) async => repository.service,
     ),
     serviceLogoBytesProvider((_serviceId, 'service-1/logo.png', 1)).overrideWith(
-      (ref) async => repository.downloadLogoBytes('service-1/logo.png'),
+      (ref) async => cachedLogoBytes ?? repository.downloadLogoBytes('service-1/logo.png'),
     ),
     serviceLogoBytesProvider((_serviceId, 'service-1/logo.png', 2)).overrideWith(
       (ref) async => repository.downloadLogoBytes('service-1/logo.png'),
@@ -265,6 +267,21 @@ Widget _page({
     home: const ServiceBrandingPage(serviceId: _serviceId),
   ),
 );
+
+Future<Uint8List> _solidLogoPng(Color color) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawRect(
+    const Rect.fromLTWH(0, 0, 32, 32),
+    Paint()..color = color,
+  );
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(32, 32);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  picture.dispose();
+  return data!.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+}
 
 void main() {
   testWidgets('active overall leader can open the branding editor', (tester) async {
@@ -798,6 +815,25 @@ void main() {
 
     expect(repository.brandingUpdates, 0);
     expect(find.text('راجع صيغ HEX وتباين الألوان قبل الحفظ.'), findsOneWidget);
+  });
+
+  testWidgets('cached logo bytes generate suggestions while offline', (tester) async {
+    final repository = _FakeServiceRepository(
+      _service(logoPath: 'service-1/logo.png'),
+    );
+    final cachedBytes = await _solidLogoPng(const Color(0xFF173A72));
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_helper')),
+      online: false,
+      cachedLogoBytes: cachedBytes,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('branding_palette_suggestion_0')), findsOneWidget);
+    expect(find.textContaining('لا تتوفر صورة شعار'), findsNothing);
+    expect(find.text('الوضع فاتح'), findsOneWidget);
   });
 
 }
