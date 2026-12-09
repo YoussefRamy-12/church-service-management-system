@@ -435,25 +435,43 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: 18,
-              width: double.infinity,
-              alignment: Alignment.center,
-              color: scheme.primary,
-              child: Text('شريط علوي', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onPrimary)),
+            SizedBox(
+              height: 34,
+              child: AppBar(
+                automaticallyImplyLeading: false,
+                toolbarHeight: 34,
+                centerTitle: true,
+                elevation: 0,
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
+                title: Text(
+                  'شريط علوي',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: scheme.onPrimary,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 5),
             FilledButton(
               onPressed: () {},
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 26), padding: const EdgeInsets.symmetric(horizontal: 8)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 26),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
               child: const Text('زر'),
             ),
             const SizedBox(height: 5),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(color: scheme.surfaceContainer, borderRadius: BorderRadius.circular(6)),
-              child: Text('بطاقة', style: Theme.of(context).textTheme.labelSmall),
+            Card(
+              margin: EdgeInsets.zero,
+              color: scheme.surfaceContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text(
+                  'بطاقة',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
             ),
             const SizedBox(height: 5),
             Wrap(
