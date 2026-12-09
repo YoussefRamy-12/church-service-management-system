@@ -113,6 +113,36 @@ final serviceLogoBytesProvider = FutureProvider.family<
   return bytes;
 });
 
+/// Streams cached branding immediately, then refreshes it from the configured
+/// service repository. The first event never waits for the network.
+final serviceThemeBrandingProvider =
+    StreamProvider.family<Service?, String>((ref, serviceId) async* {
+  final local = ref.watch(localServiceRepositoryProvider);
+  final repository = ref.watch(serviceRepositoryProvider);
+
+  Service? cached;
+  try {
+    cached = await local.getService(serviceId);
+  } catch (_) {
+    // A missing or unavailable cache must not block the default theme.
+  }
+  yield cached;
+
+  try {
+    final latest = await repository.getService(serviceId);
+    if (latest != null) {
+      try {
+        await local.cacheService(latest);
+      } catch (_) {
+        // The remote branding remains usable even if caching fails.
+      }
+      if (latest != cached) yield latest;
+    }
+  } catch (_) {
+    // Keep the cached branding (or default theme) while offline.
+  }
+});
+
 /// Authorization mirrors private.is_overall_admin_for_service(service_id):
 /// active system admins, or active overall leaders/helpers for this service.
 final serviceBrandingAccessProvider = FutureProvider.family<bool, String>(
