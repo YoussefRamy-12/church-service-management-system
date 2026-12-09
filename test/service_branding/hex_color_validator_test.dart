@@ -21,6 +21,12 @@ void main() {
       }
     });
 
+    test('normalizes valid colors to uppercase before persistence', () {
+      expect(HexColorValidator.normalizeOptional('#12abEf'), '#12ABEF');
+      expect(HexColorValidator.normalizeOptional(null), isNull);
+      expect(() => HexColorValidator.normalizeOptional('bad'), throwsFormatException);
+    });
+
     test('optional validation accepts null only as the optional value', () {
       expect(HexColorValidator.isValidOptional(null), isTrue);
       expect(HexColorValidator.isValidOptional('#12ABef'), isTrue);

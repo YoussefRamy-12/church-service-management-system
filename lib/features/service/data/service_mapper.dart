@@ -16,6 +16,7 @@ abstract final class ServiceMapper {
       nameEn: row['name_en'] as String?,
       description: row['description'] as String?,
       logoPath: row['logo_path'] as String?,
+      logoVersion: row['logo_version'] as int?,
       primaryColor: row['primary_color'] as String?,
       secondaryColor: row['secondary_color'] as String?,
       accentColor: row['accent_color'] as String?,

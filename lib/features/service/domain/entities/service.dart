@@ -16,6 +16,7 @@ class Service {
     this.nameEn,
     this.description,
     this.logoPath,
+    this.logoVersion,
     this.primaryColor,
     this.secondaryColor,
     this.accentColor,
@@ -34,6 +35,7 @@ class Service {
   final String? nameEn;
   final String? description;
   final String? logoPath;
+  final int? logoVersion;
   final String? primaryColor;
   final String? secondaryColor;
   final String? accentColor;
@@ -51,6 +53,7 @@ class Service {
     String? nameEn,
     String? description,
     String? logoPath,
+    int? logoVersion,
     String? primaryColor,
     String? secondaryColor,
     String? accentColor,
@@ -69,6 +72,7 @@ class Service {
       nameEn: nameEn ?? this.nameEn,
       description: description ?? this.description,
       logoPath: logoPath ?? this.logoPath,
+      logoVersion: logoVersion ?? this.logoVersion,
       primaryColor: primaryColor ?? this.primaryColor,
       secondaryColor: secondaryColor ?? this.secondaryColor,
       accentColor: accentColor ?? this.accentColor,

@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/entities/service.dart';
@@ -16,6 +18,18 @@ class SupabaseServiceRepository {
 
   static const _logoBucket = 'service-logos';
   static const _maxLogoBytes = 2 * 1024 * 1024;
+
+  /// Maps accepted upload MIME types to the exact extensions allowed by Storage.
+  static String logoExtensionForMimeType(String mimeType) {
+    return switch (mimeType.toLowerCase().trim()) {
+      'image/png' => 'png',
+      'image/jpeg' => 'jpg',
+      'image/webp' => 'webp',
+      _ => throw const ServiceBrandingValidationException(
+        'Logo format must be PNG, JPEG, or WebP.',
+      ),
+    };
+  }
 
   Future<void> updateMeetingStartTime({
     required String serviceId,
@@ -80,14 +94,18 @@ class SupabaseServiceRepository {
       );
     }
 
+    final normalizedPrimary = HexColorValidator.normalizeOptional(primaryColor);
+    final normalizedSecondary = HexColorValidator.normalizeOptional(secondaryColor);
+    final normalizedAccent = HexColorValidator.normalizeOptional(accentColor);
+
     final rows = await _client
         .from('services')
         .update({
           'name_en': nameEn,
           'description': description,
-          'primary_color': primaryColor,
-          'secondary_color': secondaryColor,
-          'accent_color': accentColor,
+          'primary_color': normalizedPrimary,
+          'secondary_color': normalizedSecondary,
+          'accent_color': normalizedAccent,
           'palette_source': paletteSource.name,
         })
         .eq('id', serviceId)
@@ -107,15 +125,8 @@ class SupabaseServiceRepository {
         'The logo must be a non-empty image no larger than 2 MB.',
       );
     }
-    final normalizedMimeType = mimeType.toLowerCase();
-    final extension = switch (normalizedMimeType) {
-      'image/png' => 'png',
-      'image/jpeg' => 'jpg',
-      'image/webp' => 'webp',
-      _ => throw const ServiceBrandingValidationException(
-        'Logo format must be PNG, JPEG, or WebP.',
-      ),
-    };
+    final normalizedMimeType = mimeType.toLowerCase().trim();
+    final extension = logoExtensionForMimeType(normalizedMimeType);
 
     final current = await getService(serviceId);
     if (current == null) throw StateError('Service was not found.');
@@ -130,19 +141,32 @@ class SupabaseServiceRepository {
     try {
       final rows = await _client
           .from('services')
-          .update({'logo_path': path})
+          .update({
+          'logo_path': path,
+          'logo_version': DateTime.now().microsecondsSinceEpoch,
+        })
           .eq('id', serviceId)
           .select('id');
       if (rows.isEmpty) {
         throw StateError('Service logo update was rejected or not found.');
       }
     } catch (_) {
-      await _client.storage.from(_logoBucket).remove([path]);
+      if (current.logoPath != path) {
+        try {
+          await _client.storage.from(_logoBucket).remove([path]);
+        } catch (cleanupError) {
+          debugPrint('Non-fatal: failed to clean up uploaded service logo: $cleanupError');
+        }
+      }
       rethrow;
     }
 
     if (current.logoPath != null && current.logoPath != path) {
-      await _client.storage.from(_logoBucket).remove([current.logoPath!]);
+      try {
+        await _client.storage.from(_logoBucket).remove([current.logoPath!]);
+      } catch (deleteError) {
+        debugPrint('Warning: new service logo saved, but previous logo could not be deleted: $deleteError');
+      }
     }
     return path;
   }
@@ -158,14 +182,18 @@ class SupabaseServiceRepository {
 
     final rows = await _client
         .from('services')
-        .update({'logo_path': null})
+        .update({'logo_path': null, 'logo_version': null})
         .eq('id', serviceId)
         .select('id');
     if (rows.isEmpty) {
       throw StateError('Service logo removal was rejected or not found.');
     }
     if (current.logoPath != null) {
-      await _client.storage.from(_logoBucket).remove([current.logoPath!]);
+      try {
+        await _client.storage.from(_logoBucket).remove([current.logoPath!]);
+      } catch (deleteError) {
+        debugPrint('Warning: service logo metadata cleared, but object deletion failed: $deleteError');
+      }
     }
   }
 
@@ -183,7 +211,7 @@ class SupabaseServiceRepository {
     final row = await _client
         .from('services')
         .select(
-          'id, name, church_name, meeting_start_time, meeting_frequency, meeting_weekday, meeting_month_day, early_attendance_minutes, name_en, description, logo_path, primary_color, secondary_color, accent_color, palette_source',
+          'id, name, church_name, meeting_start_time, meeting_frequency, meeting_weekday, meeting_month_day, early_attendance_minutes, name_en, description, logo_path, primary_color, secondary_color, accent_color, palette_source, logo_version',
         )
         .eq('id', serviceId)
         .maybeSingle();

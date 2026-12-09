@@ -76,7 +76,7 @@ SELECT set_config('request.jwt.claims',
   jsonb_build_object('sub', (SELECT leader_id::text FROM branding_test_ids),
                      'role', 'authenticated')::text, true);
 UPDATE public.services
-SET description = 'updated by leader', primary_color = '#112233'
+SET description = 'updated by leader', primary_color = '#112233', logo_version = 1765300000000000
 WHERE id = (SELECT service_a FROM branding_test_ids);
 RESET ROLE;
 
@@ -186,6 +186,7 @@ BEGIN
   IF NOT has_column_privilege('authenticated', 'public.services', 'name_en', 'UPDATE')
      OR NOT has_column_privilege('authenticated', 'public.services', 'description', 'UPDATE')
      OR NOT has_column_privilege('authenticated', 'public.services', 'logo_path', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.services', 'logo_version', 'UPDATE')
      OR NOT has_column_privilege('authenticated', 'public.services', 'primary_color', 'UPDATE')
      OR NOT has_column_privilege('authenticated', 'public.services', 'secondary_color', 'UPDATE')
      OR NOT has_column_privilege('authenticated', 'public.services', 'accent_color', 'UPDATE')
@@ -267,7 +268,29 @@ BEGIN
   WHERE schemaname = 'storage' AND tablename = 'objects'
     AND policyname = 'service_logos_delete_admins';
 
-  IF v_select_qual NOT LIKE '%can_access_service%' OR v_select_qual NOT LIKE '%split_part%' OR v_select_qual NOT LIKE '%logo%'
+  IF NOT ('00000000-0000-0000-0000-000000000001/logo.jpg' ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)
+     OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
+     OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
+     OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
+    RAISE EXCEPTION 'service-logos policies do not use the required membership/admin helpers';
+  END IF;
+END;
+$storage_policy_assert$;
+
+ROLLBACK;
+)
+     OR ('00000000-0000-0000-0000-000000000001/logo.jpeg' ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)
+     OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
+     OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
+     OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
+    RAISE EXCEPTION 'service-logos policies do not use the required membership/admin helpers';
+  END IF;
+END;
+$storage_policy_assert$;
+
+ROLLBACK;
+)
+     OR v_select_qual NOT LIKE '%can_access_service%' OR v_select_qual NOT LIKE '%split_part%' OR v_select_qual NOT LIKE '%logo%'
      OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
      OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
      OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
