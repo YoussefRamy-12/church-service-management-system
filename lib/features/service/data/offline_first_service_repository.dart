@@ -35,6 +35,18 @@ class OfflineFirstServiceRepository implements ServiceRepository {
     }
   }
 
+  Future<T> _runOnline<T>(Future<T> Function() operation) async {
+    await _requireOnline();
+    try {
+      return await operation();
+    } catch (_) {
+      if (!await _connectivity.isOnline) {
+        throw const ServiceBrandingOfflineException();
+      }
+      rethrow;
+    }
+  }
+
   @override
   Future<void> updateMeetingStartTime({
     required String serviceId,
@@ -101,15 +113,16 @@ class OfflineFirstServiceRepository implements ServiceRepository {
     required String? accentColor,
     required PaletteSource paletteSource,
   }) async {
-    await _requireOnline();
-    await remote.updateBranding(
-      serviceId: serviceId,
-      nameEn: nameEn,
-      description: description,
-      primaryColor: primaryColor,
-      secondaryColor: secondaryColor,
-      accentColor: accentColor,
-      paletteSource: paletteSource,
+    await _runOnline(
+      () => remote.updateBranding(
+        serviceId: serviceId,
+        nameEn: nameEn,
+        description: description,
+        primaryColor: primaryColor,
+        secondaryColor: secondaryColor,
+        accentColor: accentColor,
+        paletteSource: paletteSource,
+      ),
     );
     await local.updateCachedBranding(
       serviceId: serviceId,
@@ -130,8 +143,9 @@ class OfflineFirstServiceRepository implements ServiceRepository {
     Uint8List bytes,
     String mimeType,
   ) async {
-    await _requireOnline();
-    final logoPath = await remote.uploadLogo(serviceId, bytes, mimeType);
+    final logoPath = await _runOnline(
+      () => remote.uploadLogo(serviceId, bytes, mimeType),
+    );
     await local.updateCachedLogoPath(serviceId, logoPath);
     final refreshed = await remote.getService(serviceId);
     if (refreshed != null) await local.cacheService(refreshed);
@@ -177,8 +191,7 @@ class OfflineFirstServiceRepository implements ServiceRepository {
 
   @override
   Future<void> removeLogo(String serviceId) async {
-    await _requireOnline();
-    await remote.removeLogo(serviceId);
+    await _runOnline(() => remote.removeLogo(serviceId));
     await local.removeLogoBytes(serviceId);
     await local.updateCachedLogoPath(serviceId, null);
     final refreshed = await remote.getService(serviceId);
