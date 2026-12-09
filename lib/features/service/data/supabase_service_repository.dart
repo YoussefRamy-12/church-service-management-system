@@ -3,11 +3,11 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/entities/service.dart';
+import '../domain/entities/service_class.dart';
+import '../domain/entities/stage.dart';
 import '../domain/exceptions/service_branding_exception.dart';
 import '../domain/validators/hex_color_validator.dart';
 import 'service_mapper.dart';
-import '../domain/entities/service_class.dart';
-import '../domain/entities/stage.dart';
 
 class SupabaseServiceRepository {
   SupabaseServiceRepository(this._client);
