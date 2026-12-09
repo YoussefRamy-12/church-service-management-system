@@ -96,6 +96,46 @@ class LocalServiceRepository {
     );
   }
 
+  Future<void> updateCachedBranding({
+    required String serviceId,
+    required String? nameEn,
+    required String? description,
+    required String? primaryColor,
+    required String? secondaryColor,
+    required String? accentColor,
+    required PaletteSource paletteSource,
+  }) async {
+    await _db.customStatement(
+      '''
+      UPDATE cached_services
+      SET name_en = ?, description = ?, primary_color = ?,
+          secondary_color = ?, accent_color = ?, palette_source = ?, cached_at = ?
+      WHERE id = ?
+      ''',
+      [
+        Variable<String?>(nameEn),
+        Variable<String?>(description),
+        Variable<String?>(primaryColor),
+        Variable<String?>(secondaryColor),
+        Variable<String?>(accentColor),
+        Variable.withString(paletteSource.name),
+        Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+        Variable.withString(serviceId),
+      ],
+    );
+  }
+
+  Future<void> updateCachedLogoPath(String serviceId, String? logoPath) async {
+    await _db.customStatement(
+      'UPDATE cached_services SET logo_path = ?, cached_at = ? WHERE id = ?',
+      [
+        Variable<String?>(logoPath),
+        Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+        Variable.withString(serviceId),
+      ],
+    );
+  }
+
   Stream<List<Stage>> watchStages(String serviceId) {
     return (_db.select(_db.cachedStages)
           ..where((t) => t.serviceId.equals(serviceId))
