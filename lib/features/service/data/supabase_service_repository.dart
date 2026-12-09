@@ -69,12 +69,12 @@ class SupabaseServiceRepository {
         );
       }
     }
-    if (nameEn != null && nameEn.length > 120) {
+    if (nameEn != null && nameEn.runes.length > 120) {
       throw const ServiceBrandingValidationException(
         'The English service name must not exceed 120 characters.',
       );
     }
-    if (description != null && description.length > 1000) {
+    if (description != null && description.runes.length > 1000) {
       throw const ServiceBrandingValidationException(
         'The service description must not exceed 1000 characters.',
       );
