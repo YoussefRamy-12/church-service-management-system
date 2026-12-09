@@ -73,6 +73,9 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
     _hexControllers['accent'] = TextEditingController();
     _syncHexFields();
     _loadSuggestions(showPrompt: false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _notify();
+    });
   }
 
   @override
@@ -116,7 +119,10 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
         case 'accent':
           _accent = value;
       }
-      if (manual) _source = PaletteSource.manual;
+      if (manual) {
+        _source = PaletteSource.manual;
+        _hexInputValid = true;
+      }
       _syncHexFields();
     });
     _notify();
