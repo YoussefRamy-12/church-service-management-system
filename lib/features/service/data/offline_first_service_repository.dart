@@ -113,6 +113,7 @@ class OfflineFirstServiceRepository implements ServiceRepository {
     required String? secondaryColor,
     required String? accentColor,
     required PaletteSource paletteSource,
+    bool updatePalette = true,
   }) async {
     await _runOnline(
       () => remote.updateBranding(
@@ -133,6 +134,7 @@ class OfflineFirstServiceRepository implements ServiceRepository {
       secondaryColor: secondaryColor,
       accentColor: accentColor,
       paletteSource: paletteSource,
+      updatePalette: updatePalette,
     );
     final refreshed = await remote.getService(serviceId);
     if (refreshed != null) await local.cacheService(refreshed);

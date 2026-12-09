@@ -90,12 +90,15 @@ class SupabaseServiceRepository {
     required String? secondaryColor,
     required String? accentColor,
     required PaletteSource paletteSource,
+    bool updatePalette = true,
   }) async {
-    for (final color in [primaryColor, secondaryColor, accentColor]) {
-      if (!HexColorValidator.isValidOptional(color)) {
-        throw const ServiceBrandingValidationException(
-          'Colors must use the #RRGGBB HEX format.',
-        );
+    if (updatePalette) {
+      for (final color in [primaryColor, secondaryColor, accentColor]) {
+        if (!HexColorValidator.isValidOptional(color)) {
+          throw const ServiceBrandingValidationException(
+            'Colors must use the #RRGGBB HEX format.',
+          );
+        }
       }
     }
     if (nameEn != null && nameEn.runes.length > 120) {
@@ -109,23 +112,22 @@ class SupabaseServiceRepository {
       );
     }
 
-    final normalizedPrimary =
-        HexColorValidator.normalizeOptional(primaryColor);
-    final normalizedSecondary =
-        HexColorValidator.normalizeOptional(secondaryColor);
-    final normalizedAccent =
-        HexColorValidator.normalizeOptional(accentColor);
+    final updates = <String, dynamic>{
+      'name_en': nameEn,
+      'description': description,
+    };
+    if (updatePalette) {
+      updates.addAll({
+        'primary_color': HexColorValidator.normalizeOptional(primaryColor),
+        'secondary_color': HexColorValidator.normalizeOptional(secondaryColor),
+        'accent_color': HexColorValidator.normalizeOptional(accentColor),
+        'palette_source': paletteSource.name,
+      });
+    }
 
     final rows = await _client
         .from('services')
-        .update({
-          'name_en': nameEn,
-          'description': description,
-          'primary_color': normalizedPrimary,
-          'secondary_color': normalizedSecondary,
-          'accent_color': normalizedAccent,
-          'palette_source': paletteSource.name,
-        })
+        .update(updates)
         .eq('id', serviceId)
         .select('id');
     if (rows.isEmpty) {

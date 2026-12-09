@@ -117,6 +117,7 @@ class OnlineServiceRepository implements ServiceRepository {
     required String? secondaryColor,
     required String? accentColor,
     required PaletteSource paletteSource,
+    bool updatePalette = true,
   }) async {
     await _runOnline(
       () => _remote.updateBranding(

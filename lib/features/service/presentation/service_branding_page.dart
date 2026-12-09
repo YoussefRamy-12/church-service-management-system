@@ -241,6 +241,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
           secondaryColor: service.secondaryColor,
           accentColor: service.accentColor,
           paletteSource: service.paletteSource,
+          updatePalette: false,
         );
       }
 
