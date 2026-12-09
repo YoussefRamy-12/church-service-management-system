@@ -8,7 +8,6 @@ import '../features/auth/domain/entities/session_identity.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
-import '../features/service/presentation/widgets/service_logo.dart';
 import 'design/app_radii.dart';
 import 'design/app_spacing.dart';
 import 'ui/app_ui.dart';
@@ -65,8 +64,6 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).uri.path;
-    final serviceState = ref.watch(serviceThemeBrandingProvider(serviceId));
-    final service = serviceState.hasValue ? serviceState.value : null;
     final profileValue = ref.watch(currentServantProfileProvider);
     final profile = profileValue.hasValue ? profileValue.value : null;
     final identityValue = ref.watch(currentSessionIdentityProvider);
@@ -143,9 +140,6 @@ class AppShell extends ConsumerWidget {
             _DesktopSidebar(
               location: location,
               profileName: displayName,
-              serviceName: service?.name,
-              serviceLogoPath: service?.logoPath,
-              serviceLogoVersion: service?.logoVersion,
               profileRole: isSuperAdmin ? 'system_admin' : profile?.role,
               items: visibleItems,
               canSwitchService: canSwitchService,
@@ -653,9 +647,6 @@ class _DesktopSidebar extends StatelessWidget {
   const _DesktopSidebar({
     required this.location,
     required this.profileName,
-    required this.serviceName,
-    required this.serviceLogoPath,
-    required this.serviceLogoVersion,
     required this.profileRole,
     required this.items,
     required this.canSwitchService,
@@ -668,9 +659,6 @@ class _DesktopSidebar extends StatelessWidget {
 
   final String location;
   final String? profileName;
-  final String? serviceName;
-  final String? serviceLogoPath;
-  final int? serviceLogoVersion;
   final String? profileRole;
   final List<_NavItem> items;
   final bool canSwitchService;
@@ -702,36 +690,26 @@ class _DesktopSidebar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  if (serviceName != null)
-                    ServiceLogo(
-                      serviceId: GoRouterState.of(context)
-                          .pathParameters['serviceId']!,
-                      serviceName: serviceName!,
-                      logoPath: serviceLogoPath,
-                      logoVersion: serviceLogoVersion,
-                      size: 44,
-                    )
-                  else
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: BorderRadius.circular(AppRadii.card),
-                      ),
-                      child: Icon(
-                        Icons.church_rounded,
-                        color: scheme.onPrimary,
-                        size: 24,
-                      ),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(AppRadii.card),
                     ),
+                    child: Icon(
+                      Icons.church_rounded,
+                      color: scheme.onPrimary,
+                      size: 24,
+                    ),
+                  ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          serviceName ?? 'خدمة تلاميذ المسيح',
+                          'خدمة تلاميذ المسيح',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
