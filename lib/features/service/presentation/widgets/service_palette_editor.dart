@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../../../app/design/logo_palette_extractor.dart';
-import '../../../app/design/service_theme_factory.dart';
-import '../domain/entities/service.dart';
+import '../../../../app/design/logo_palette_extractor.dart';
+import '../../../../app/design/service_theme_factory.dart';
+import '../../domain/entities/service.dart';
 
 @immutable
 class ServicePaletteValue {
