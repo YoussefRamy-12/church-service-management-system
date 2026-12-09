@@ -292,8 +292,7 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
   AppDatabase.forTesting() : super(testingDatabaseConnection());
-  AppDatabase.forTestingWithConnection(DatabaseConnection connection)
-    : super(connection);
+  AppDatabase.forTestingWithConnection(super.connection);
 
   @override
   int get schemaVersion => 18;
