@@ -294,10 +294,11 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
       }
 
       ref.invalidate(serviceDetailsProvider(widget.serviceId));
-      ref.invalidate(serviceThemeBrandingProvider(widget.serviceId));
       final refreshed = await ref.read(
         serviceDetailsProvider(widget.serviceId).future,
       );
+      // Refresh the scope only after the read-through cache has the saved row.
+      ref.invalidate(serviceThemeBrandingProvider(widget.serviceId));
       if (service.logoPath != null) {
         ref.invalidate(
           serviceLogoBytesProvider((service.id, service.logoPath!, service.logoVersion)),
