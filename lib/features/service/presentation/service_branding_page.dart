@@ -314,7 +314,8 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
     );
     if (discard == true && mounted) {
       setState(() => _allowPop = true);
-      context.pop();
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) context.pop();
     }
   }
 

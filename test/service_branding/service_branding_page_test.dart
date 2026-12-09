@@ -294,6 +294,22 @@ void main() {
     expect(find.byKey(const Key('branding_save')), findsOneWidget);
   });
 
+  testWidgets('active leader for another service is denied', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(
+      _page(
+        repository: repository,
+        remote: _FakeRemoteRepository(repository),
+        identity: ServantIdentity(
+          _profile(role: 'overall_leader', serviceId: 'different-service'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('لا تملك صلاحية تعديل بيانات الخدمة'), findsOneWidget);
+    expect(find.byKey(const Key('branding_save')), findsNothing);
+  });
+
   testWidgets('unauthorized direct route redirects to the session home', (tester) async {
     final container = ProviderContainer(
       overrides: [
