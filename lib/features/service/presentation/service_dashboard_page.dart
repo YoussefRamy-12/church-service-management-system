@@ -12,6 +12,7 @@ import '../../students/presentation/add_student_page.dart';
 import '../../students/presentation/student_details_page.dart';
 import '../../students/presentation/student_providers.dart';
 import 'service_providers.dart';
+import 'widgets/service_logo.dart';
 
 class ServiceDashboardPage extends ConsumerStatefulWidget {
   const ServiceDashboardPage({super.key, required this.serviceId});
@@ -201,20 +202,12 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                         children: [
                           Row(
                             children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  Icons.church_rounded,
-                                  color: Theme.of(context).colorScheme.primary,
-                                  size: 26,
-                                ),
+                              ServiceLogo(
+                                serviceId: service.id,
+                                serviceName: service.name,
+                                logoPath: service.logoPath,
+                                logoVersion: service.logoVersion,
+                                size: 48,
                               ),
                               const SizedBox(width: 16),
                               Expanded(
