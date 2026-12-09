@@ -261,6 +261,7 @@ class LocalServiceRepository {
         nameEn: current.nameEn,
         description: current.description,
         logoPath: current.logoPath,
+        logoVersion: current.logoVersion,
         primaryColor: current.primaryColor,
         secondaryColor: current.secondaryColor,
         accentColor: current.accentColor,
