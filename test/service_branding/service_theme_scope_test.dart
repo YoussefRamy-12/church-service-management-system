@@ -223,7 +223,6 @@ void main() {
     );
 
     expect(find.text('#2457A6'), findsNWidgets(3));
-    expect(find.text('#2457A6', skipOffstage: false), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('scope_app_bar'))).data,
       '#2457A6',
