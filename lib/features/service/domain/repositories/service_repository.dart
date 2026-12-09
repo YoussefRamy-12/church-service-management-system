@@ -34,6 +34,7 @@ abstract interface class ServiceRepository {
     required String? secondaryColor,
     required String? accentColor,
     required PaletteSource paletteSource,
+    bool updatePalette = true,
   });
   Future<String> uploadLogo(
     String serviceId,

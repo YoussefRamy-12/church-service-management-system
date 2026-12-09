@@ -124,6 +124,7 @@ class OfflineFirstServiceRepository implements ServiceRepository {
         secondaryColor: secondaryColor,
         accentColor: accentColor,
         paletteSource: paletteSource,
+        updatePalette: updatePalette,
       ),
     );
     await local.updateCachedBranding(
