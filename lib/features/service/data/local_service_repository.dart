@@ -117,7 +117,20 @@ class LocalServiceRepository {
     required String? secondaryColor,
     required String? accentColor,
     required PaletteSource paletteSource,
+    bool updatePalette = true,
   }) async {
+    if (!updatePalette) {
+      await _db.customStatement(
+        'UPDATE cached_services SET name_en = ?, description = ?, cached_at = ? WHERE id = ?',
+        [
+          Variable.withString(nameEn),
+          Variable.withString(description),
+          Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+          Variable.withString(serviceId),
+        ],
+      );
+      return;
+    }
     await _db.customStatement(
       '''
       UPDATE cached_services
