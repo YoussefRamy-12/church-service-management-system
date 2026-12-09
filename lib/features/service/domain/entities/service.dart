@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+enum PaletteSource { auto, manual }
+
 @immutable
 class Service {
   const Service({
@@ -11,6 +13,13 @@ class Service {
     this.meetingWeekday = 5,
     this.meetingMonthDay = 1,
     this.earlyAttendanceMinutes = 15,
+    this.nameEn,
+    this.description,
+    this.logoPath,
+    this.primaryColor,
+    this.secondaryColor,
+    this.accentColor,
+    this.paletteSource = PaletteSource.auto,
   });
 
   final String id;
@@ -22,6 +31,14 @@ class Service {
   final int meetingMonthDay;
   final int earlyAttendanceMinutes;
 
+  final String? nameEn;
+  final String? description;
+  final String? logoPath;
+  final String? primaryColor;
+  final String? secondaryColor;
+  final String? accentColor;
+  final PaletteSource paletteSource;
+
   Service copyWith({
     String? id,
     String? name,
@@ -31,6 +48,13 @@ class Service {
     int? meetingWeekday,
     int? meetingMonthDay,
     int? earlyAttendanceMinutes,
+    String? nameEn,
+    String? description,
+    String? logoPath,
+    String? primaryColor,
+    String? secondaryColor,
+    String? accentColor,
+    PaletteSource? paletteSource,
   }) {
     return Service(
       id: id ?? this.id,
@@ -42,6 +66,13 @@ class Service {
       meetingMonthDay: meetingMonthDay ?? this.meetingMonthDay,
       earlyAttendanceMinutes:
           earlyAttendanceMinutes ?? this.earlyAttendanceMinutes,
+      nameEn: nameEn ?? this.nameEn,
+      description: description ?? this.description,
+      logoPath: logoPath ?? this.logoPath,
+      primaryColor: primaryColor ?? this.primaryColor,
+      secondaryColor: secondaryColor ?? this.secondaryColor,
+      accentColor: accentColor ?? this.accentColor,
+      paletteSource: paletteSource ?? this.paletteSource,
     );
   }
 
