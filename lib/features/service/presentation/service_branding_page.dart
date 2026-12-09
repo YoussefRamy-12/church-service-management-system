@@ -144,22 +144,12 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
   Future<void> _chooseLogo() async {
     setState(() => _errorMessage = null);
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
-        allowMultiple: false,
-        withData: true,
       );
-      if (result == null || result.files.isEmpty || !mounted) return;
-      final file = result.files.single;
-      final bytes = file.bytes;
-      if (bytes == null) {
-        setState(() {
-          _errorMessage =
-              'تعذر قراءة الصورة المختارة. حاول اختيار الملف مرة أخرى.';
-        });
-        return;
-      }
+      if (file == null || !mounted) return;
+      final bytes = await file.readAsBytes();
       final mimeType = LogoFileValidator.validate(
         fileName: file.name,
         bytes: bytes,

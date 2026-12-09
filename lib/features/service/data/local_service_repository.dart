@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
@@ -97,7 +95,7 @@ class LocalServiceRepository {
       [
         Variable.withString(serviceId),
         Variable.withString(logoPath),
-        Variable<int?>(logoVersion),
+        Variable.withInt(logoVersion),
         Variable<Uint8List>(bytes),
         Variable.withInt(DateTime.now().millisecondsSinceEpoch),
       ],
@@ -128,11 +126,11 @@ class LocalServiceRepository {
       WHERE id = ?
       ''',
       [
-        Variable<String?>(nameEn),
-        Variable<String?>(description),
-        Variable<String?>(primaryColor),
-        Variable<String?>(secondaryColor),
-        Variable<String?>(accentColor),
+        Variable.withString(nameEn),
+        Variable.withString(description),
+        Variable.withString(primaryColor),
+        Variable.withString(secondaryColor),
+        Variable.withString(accentColor),
         Variable.withString(paletteSource.name),
         Variable.withInt(DateTime.now().millisecondsSinceEpoch),
         Variable.withString(serviceId),
@@ -148,8 +146,8 @@ class LocalServiceRepository {
     await _db.customStatement(
       'UPDATE cached_services SET logo_path = ?, logo_version = ?, cached_at = ? WHERE id = ?',
       [
-        Variable<String?>(logoPath),
-        Variable<int?>(logoVersion),
+        Variable.withString(logoPath),
+        Variable.withInt(logoVersion),
         Variable.withInt(DateTime.now().millisecondsSinceEpoch),
         Variable.withString(serviceId),
       ],
@@ -312,13 +310,13 @@ class LocalServiceRepository {
       WHERE id = ?
       ''',
       [
-        Variable<String?>(service.nameEn),
-        Variable<String?>(service.description),
-        Variable<String?>(service.logoPath),
-        Variable<int?>(service.logoVersion),
-        Variable<String?>(service.primaryColor),
-        Variable<String?>(service.secondaryColor),
-        Variable<String?>(service.accentColor),
+        Variable.withString(service.nameEn),
+        Variable.withString(service.description),
+        Variable.withString(service.logoPath),
+        Variable.withInt(service.logoVersion),
+        Variable.withString(service.primaryColor),
+        Variable.withString(service.secondaryColor),
+        Variable.withString(service.accentColor),
         Variable.withString(service.paletteSource.name),
         Variable.withString(service.id),
       ],
