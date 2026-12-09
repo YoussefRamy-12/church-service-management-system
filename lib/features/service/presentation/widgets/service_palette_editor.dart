@@ -13,12 +13,14 @@ class ServicePaletteValue {
     required this.secondary,
     required this.accent,
     required this.source,
+    required this.valid,
   });
 
   final String? primary;
   final String? secondary;
   final String? accent;
   final PaletteSource source;
+  final bool valid;
 }
 
 class ServicePaletteEditor extends StatefulWidget {
@@ -55,6 +57,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
   List<ServicePaletteSuggestion> _suggestions = const [];
   bool _loadingSuggestions = false;
   bool _showLogoPrompt = false;
+  bool _hexInputValid = true;
   String? _extractionError;
   final _hexControllers = <String, TextEditingController>{};
 
@@ -125,6 +128,10 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       secondary: _secondary == null ? null : ServiceThemeFactory.toHex(_secondary!),
       accent: _accent == null ? null : ServiceThemeFactory.toHex(_accent!),
       source: _source,
+      valid: _hexInputValid &&
+          _passes('primary', _effective('primary')) &&
+          _passes('secondary', _effective('secondary')) &&
+          _passes('accent', _effective('accent')),
     ));
   }
 
@@ -172,6 +179,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       );
       _accent = ServiceThemeFactory.ensureContrast(suggestion.accent, ServiceThemeFactory.onPrimaryText);
       _source = PaletteSource.auto;
+      _hexInputValid = true;
       _showLogoPrompt = false;
       _syncHexFields();
     });
@@ -184,6 +192,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       _secondary = null;
       _accent = null;
       _source = PaletteSource.auto;
+      _hexInputValid = true;
       _showLogoPrompt = false;
       _syncHexFields();
     });
@@ -194,9 +203,11 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
     if (!widget.enabled) return;
     final normalized = ServiceThemeFactory.normalizeHex(value.trim());
     if (normalized == null) {
-      setState(() {});
+      setState(() => _hexInputValid = false);
+      _notify();
       return;
     }
+    _hexInputValid = true;
     _setValue(key, ServiceThemeFactory.fromHex(normalized), manual: true);
   }
 
