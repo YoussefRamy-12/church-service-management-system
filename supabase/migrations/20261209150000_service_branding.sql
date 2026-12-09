@@ -138,6 +138,7 @@ CREATE POLICY service_logos_select_members
   TO authenticated
   USING (
     bucket_id = 'service-logos'
+    AND storage.objects.name ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)$'
     AND EXISTS (
       SELECT 1
       FROM public.services s
@@ -153,6 +154,7 @@ CREATE POLICY service_logos_insert_admins
   TO authenticated
   WITH CHECK (
     bucket_id = 'service-logos'
+    AND storage.objects.name ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)$'
     AND EXISTS (
       SELECT 1
       FROM public.services s
@@ -168,6 +170,7 @@ CREATE POLICY service_logos_update_admins
   TO authenticated
   USING (
     bucket_id = 'service-logos'
+    AND storage.objects.name ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)$'
     AND EXISTS (
       SELECT 1
       FROM public.services s
@@ -177,6 +180,7 @@ CREATE POLICY service_logos_update_admins
   )
   WITH CHECK (
     bucket_id = 'service-logos'
+    AND storage.objects.name ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)$'
     AND EXISTS (
       SELECT 1
       FROM public.services s
@@ -192,6 +196,7 @@ CREATE POLICY service_logos_delete_admins
   TO authenticated
   USING (
     bucket_id = 'service-logos'
+    AND storage.objects.name ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)$'
     AND EXISTS (
       SELECT 1
       FROM public.services s
