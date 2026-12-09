@@ -49,7 +49,8 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
   String? _paletteSecondary;
   String? _paletteAccent;
   PaletteSource _paletteSource = PaletteSource.auto;
-  bool _paletteValid = true;
+  bool _paletteHexValid = true;
+  bool _paletteContrastValid = true;
 
   @override
   void initState() {
@@ -228,7 +229,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
         _paletteSecondary != service.secondaryColor ||
         _paletteAccent != service.accentColor ||
         _paletteSource != service.paletteSource;
-    if (paletteChanged && !_paletteValid) {
+    if (!_paletteHexValid || (paletteChanged && !_paletteContrastValid)) {
       setState(() => _errorMessage = 'راجع صيغ HEX وتباين الألوان قبل الحفظ.');
       return;
     }
@@ -521,7 +522,8 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                       _paletteSecondary = palette.secondary;
                       _paletteAccent = palette.accent;
                       _paletteSource = palette.source;
-                      _paletteValid = palette.valid;
+                      _paletteHexValid = palette.hexValid;
+                      _paletteContrastValid = palette.contrastValid;
                     });
                   },
                 ),
