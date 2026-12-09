@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_colors.dart';
+import 'widgets/service_palette_editor.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../domain/entities/service.dart';
@@ -44,6 +45,10 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
   bool _saving = false;
   bool _allowPop = false;
   bool _showCleanupWarning = false;
+  String? _palettePrimary;
+  String? _paletteSecondary;
+  String? _paletteAccent;
+  PaletteSource _paletteSource = PaletteSource.auto;
 
   @override
   void initState() {
@@ -110,6 +115,10 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
     _arabicNameController.text = service.name;
     _englishNameController.text = service.nameEn ?? '';
     _descriptionController.text = service.description ?? '';
+    _palettePrimary = service.primaryColor;
+    _paletteSecondary = service.secondaryColor;
+    _paletteAccent = service.accentColor;
+    _paletteSource = service.paletteSource;
     _pickedLogoBytes = null;
     _pickedLogoMimeType = null;
     _pickedLogoName = null;
@@ -122,6 +131,10 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
     return _arabicNameController.text.trim() != service.name ||
         _englishNameController.text.trim() != (service.nameEn ?? '') ||
         _descriptionController.text.trim() != (service.description ?? '') ||
+        _palettePrimary != service.primaryColor ||
+        _paletteSecondary != service.secondaryColor ||
+        _paletteAccent != service.accentColor ||
+        _paletteSource != service.paletteSource ||
         _pickedLogoBytes != null ||
         _removeLogo;
   }
@@ -231,17 +244,22 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
         );
       }
 
+      final paletteChanged =
+          _palettePrimary != service.primaryColor ||
+          _paletteSecondary != service.secondaryColor ||
+          _paletteAccent != service.accentColor ||
+          _paletteSource != service.paletteSource;
       if (englishName != (service.nameEn ?? '') ||
-          description != (service.description ?? '')) {
+          description != (service.description ?? '') ||
+          paletteChanged) {
         await ref.read(serviceRepositoryProvider).updateBranding(
           serviceId: widget.serviceId,
           nameEn: englishName.isEmpty ? null : englishName,
           description: description.isEmpty ? null : description,
-          primaryColor: service.primaryColor,
-          secondaryColor: service.secondaryColor,
-          accentColor: service.accentColor,
-          paletteSource: service.paletteSource,
-          updatePalette: false,
+          primaryColor: _palettePrimary,
+          secondaryColor: _paletteSecondary,
+          accentColor: _paletteAccent,
+          paletteSource: _paletteSource,
         );
       }
 
@@ -475,6 +493,32 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                     ],
                   ),
                 ),
+                ServicePaletteEditor(
+                  logoBytes: _pickedLogoBytes ??
+                      (service.logoPath == null
+                          ? null
+                          : ref.watch(serviceLogoBytesProvider((
+                              service.id,
+                              service.logoPath!,
+                              service.logoVersion,
+                            )).select((value) => value.asData?.value))),
+                  logoRevision:
+                      '${service.logoPath ?? 'none'}:${service.logoVersion ?? 0}:${_pickedLogoName ?? ''}',
+                  initialPrimary: _palettePrimary,
+                  initialSecondary: _paletteSecondary,
+                  initialAccent: _paletteAccent,
+                  initialSource: _paletteSource,
+                  enabled: canEdit,
+                  onChanged: (palette) {
+                    setState(() {
+                      _palettePrimary = palette.primary;
+                      _paletteSecondary = palette.secondary;
+                      _paletteAccent = palette.accent;
+                      _paletteSource = palette.source;
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
                 SolidCard(
                   padding: const EdgeInsets.all(18),
                   margin: const EdgeInsets.only(bottom: 16),
