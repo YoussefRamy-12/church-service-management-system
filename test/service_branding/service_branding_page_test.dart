@@ -650,6 +650,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('التباين أقل من 4.5:1'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('branding_english_name')),
+      'Must not save invalid palette',
+    );
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+    expect(repository.brandingUpdates, 0);
+    expect(find.text('راجع صيغ HEX وتباين الألوان قبل الحفظ.'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('branding_palette_fix_primary')));
     await tester.pumpAndSettle();
