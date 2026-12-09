@@ -35,6 +35,7 @@ import '../features/settings/presentation/global_settings_page.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/students/presentation/students_page.dart';
 import 'app_shell.dart';
+import 'design/service_theme_scope.dart';
 import 'theme.dart';
 
 class ChurchServiceApp extends ConsumerStatefulWidget {
@@ -156,9 +157,11 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         },
         routes: [
           ShellRoute(
-            builder: (context, state, child) => AppShell(
-              serviceId: state.pathParameters['serviceId']!,
-              child: child,
+            builder: (context, state, child) => ServiceThemeScope(
+              child: AppShell(
+                serviceId: state.pathParameters['serviceId']!,
+                child: child,
+              ),
             ),
             routes: [
               GoRoute(
