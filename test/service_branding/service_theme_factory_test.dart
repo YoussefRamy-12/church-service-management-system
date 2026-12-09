@@ -142,11 +142,11 @@ void main() {
       ];
       final colors = LogoPaletteExtractor.rankUsableColors(rgba(pixels));
       expect(colors, hasLength(1));
-      expect(colors.single.red, greaterThan(colors.single.blue));
+      expect(colors.single.r, greaterThan(colors.single.b));
     });
 
     test('fully transparent image falls back to Warm Navy only', () {
-      final transparent = Colors.transparent;
+      const transparent = Colors.transparent;
       final suggestions = LogoPaletteExtractor.suggestionsFromRgba(
         rgba(List.filled(20, transparent)),
       );
