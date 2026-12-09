@@ -123,10 +123,10 @@ class LocalServiceRepository {
       await _db.customStatement(
         'UPDATE cached_services SET name_en = ?, description = ?, cached_at = ? WHERE id = ?',
         [
-          Variable.withString(nameEn),
-          Variable.withString(description),
-          Variable.withInt(DateTime.now().millisecondsSinceEpoch),
-          Variable.withString(serviceId),
+          nameEn,
+          description,
+          DateTime.now().millisecondsSinceEpoch,
+          serviceId,
         ],
       );
       return;
@@ -139,14 +139,14 @@ class LocalServiceRepository {
       WHERE id = ?
       ''',
       [
-        Variable.withString(nameEn),
-        Variable.withString(description),
-        Variable.withString(primaryColor),
-        Variable.withString(secondaryColor),
-        Variable.withString(accentColor),
-        Variable.withString(paletteSource.name),
-        Variable.withInt(DateTime.now().millisecondsSinceEpoch),
-        Variable.withString(serviceId),
+        nameEn,
+        description,
+        primaryColor,
+        secondaryColor,
+        accentColor,
+        paletteSource.name,
+        DateTime.now().millisecondsSinceEpoch,
+        serviceId,
       ],
     );
   }
@@ -159,10 +159,10 @@ class LocalServiceRepository {
     await _db.customStatement(
       'UPDATE cached_services SET logo_path = ?, logo_version = ?, cached_at = ? WHERE id = ?',
       [
-        Variable.withString(logoPath),
-        Variable.withInt(logoVersion),
-        Variable.withInt(DateTime.now().millisecondsSinceEpoch),
-        Variable.withString(serviceId),
+        logoPath,
+        logoVersion,
+        DateTime.now().millisecondsSinceEpoch,
+        serviceId,
       ],
     );
   }
@@ -323,15 +323,15 @@ class LocalServiceRepository {
       WHERE id = ?
       ''',
       [
-        Variable.withString(service.nameEn),
-        Variable.withString(service.description),
-        Variable.withString(service.logoPath),
-        Variable.withInt(service.logoVersion),
-        Variable.withString(service.primaryColor),
-        Variable.withString(service.secondaryColor),
-        Variable.withString(service.accentColor),
-        Variable.withString(service.paletteSource.name),
-        Variable.withString(service.id),
+        service.nameEn,
+        service.description,
+        service.logoPath,
+        service.logoVersion,
+        service.primaryColor,
+        service.secondaryColor,
+        service.accentColor,
+        service.paletteSource.name,
+        service.id,
       ],
     );
   }

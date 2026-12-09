@@ -86,9 +86,10 @@ final serviceLogoBytesProvider = FutureProvider.family<
   final online = await ref.watch(connectivityServiceProvider).isOnline;
   LocalServiceRepository? local;
   try {
-    local = ref.watch(localServiceRepositoryProvider);
-    final metadata = await local.getLogoCacheMetadata(serviceId);
-    final cached = await local.getLogoBytes(logoPath);
+    final localRepository = ref.watch(localServiceRepositoryProvider);
+    local = localRepository;
+    final metadata = await localRepository.getLogoCacheMetadata(serviceId);
+    final cached = await localRepository.getLogoBytes(logoPath);
     final cacheMatches = metadata?['logo_path'] == logoPath &&
         metadata?['logo_version'] == logoVersion;
     if (cached != null && (!online || cacheMatches)) return cached;

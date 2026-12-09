@@ -266,7 +266,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
           serviceLogoBytesProvider((service.id, service.logoPath!, service.logoVersion)),
         );
       }
-      if (refreshed?.logoPath != null) {
+      if (refreshed != null && refreshed.logoPath != null) {
         ref.invalidate(
           serviceLogoBytesProvider((refreshed.id, refreshed.logoPath!, refreshed.logoVersion)),
         );

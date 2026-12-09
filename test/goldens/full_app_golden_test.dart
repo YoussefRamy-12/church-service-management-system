@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 // Golden screenshot tests for all major screens.
 // Covers: login, dashboard, attendance session, QR (success/already-present/not-found),
 // students list, student details, add student (validation error), shell more sheet,
