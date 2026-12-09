@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,8 @@ Service _service(String color) => Service(
   churchName: 'كنيسة الاختبار',
   meetingStartTime: '15:00',
   primaryColor: color,
+  logoPath: 'cached-service/logo.png',
+  logoVersion: 1,
 );
 
 class _SlowRemoteRepository extends SupabaseServiceRepository {
@@ -28,6 +31,10 @@ class _SlowRemoteRepository extends SupabaseServiceRepository {
 
   @override
   Future<Service?> getService(String serviceId) => response.future;
+
+  @override
+  Future<Uint8List> downloadLogoBytes(String logoPath) async =>
+      throw StateError('logo download is not needed by this test');
 }
 
 void main() {
