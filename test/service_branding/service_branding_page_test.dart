@@ -259,7 +259,7 @@ Widget _page({
       (ref) async => cachedLogoBytes ?? repository.downloadLogoBytes('service-1/logo.png'),
     ),
     serviceLogoBytesProvider((_serviceId, 'service-1/logo.png', 2)).overrideWith(
-      (ref) async => repository.downloadLogoBytes('service-1/logo.png'),
+      (ref) async => cachedLogoBytes ?? repository.downloadLogoBytes('service-1/logo.png'),
     ),
   ],
   child: MaterialApp(
