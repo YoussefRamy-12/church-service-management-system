@@ -421,7 +421,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: primary)),
+          (ref) => Stream.value(_branding(_service('one', primary: primary))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
@@ -455,7 +455,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: primary)),
+          (ref) => Stream.value(_branding(_service('one', primary: primary))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
