@@ -481,7 +481,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'بيانات الخدمة',
+                        'معلومات الخدمة',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),

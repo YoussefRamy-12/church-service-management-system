@@ -143,9 +143,11 @@ class _FakeServiceRepository implements ServiceRepository {
   }
 
   @override
-  Stream<List<Stage>> watchStages(String serviceId) => const Stream.empty();
+  Stream<List<Stage>> watchStages(String serviceId) =>
+      const Stream<List<Stage>>.empty();
   @override
-  Stream<List<ServiceClass>> watchClasses(String stageId) => const Stream.empty();
+  Stream<List<ServiceClass>> watchClasses(String stageId) =>
+      const Stream<List<ServiceClass>>.empty();
   @override
   Future<List<Stage>> getStages(String serviceId) async => [];
   @override

@@ -55,7 +55,13 @@ final serviceDetailsProvider = FutureProvider.family<Service?, String>(
 
 /// Reads the logo through the repository so offline-first mode serves Drift bytes.
 final serviceLogoBytesProvider =
-    FutureProvider.family<Uint8List, String>((ref, logoPath) {
+    FutureProvider.family<Uint8List, String>((ref, logoPath) async {
+  if (ref.watch(offlineSyncEnabledProvider)) {
+    final cached = await ref
+        .watch(localServiceRepositoryProvider)
+        .getLogoBytes(logoPath);
+    if (cached != null) return cached;
+  }
   return ref.watch(serviceRepositoryProvider).downloadLogoBytes(logoPath);
 });
 
