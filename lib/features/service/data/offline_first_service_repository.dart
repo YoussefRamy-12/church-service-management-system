@@ -156,9 +156,12 @@ class OfflineFirstServiceRepository implements ServiceRepository {
     } catch (_) {
       final cached = await local.getLogoBytes(logoPath);
       if (cached != null) return cached;
-      throw const ServiceBrandingOfflineException(
-        'The logo could not be downloaded and no offline copy is available.',
-      );
+      if (!await _connectivity.isOnline) {
+        throw const ServiceBrandingOfflineException(
+          'The logo has not been downloaded for offline use yet.',
+        );
+      }
+      rethrow;
     }
   }
 
