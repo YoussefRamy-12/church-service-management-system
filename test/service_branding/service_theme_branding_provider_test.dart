@@ -27,7 +27,7 @@ class _SlowRemoteRepository extends SupabaseServiceRepository {
   _SlowRemoteRepository()
       : super(SupabaseClient('https://example.supabase.co', 'test-key'));
 
-  final Completer<Service?> response = Completer<Service?>();
+  final Completer<Service?> response = Completer<ServiceThemeBranding?>();
 
   @override
   Future<Service?> getService(String serviceId) => response.future;
