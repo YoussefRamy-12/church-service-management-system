@@ -26,7 +26,7 @@ import 'package:church_service_management_system/features/service/domain/validat
 
 const _serviceId = 'service-1';
 
-Service _service({String? logoPath}) => Service(
+Service _service({String? logoPath, String? primaryColor, String? secondaryColor, String? accentColor, PaletteSource paletteSource = PaletteSource.auto}) => Service(
   id: _serviceId,
   name: 'خدمة ابتدائي',
   churchName: 'كنيسة العذراء',
@@ -35,6 +35,10 @@ Service _service({String? logoPath}) => Service(
   description: 'وصف قديم',
   logoPath: logoPath,
   logoVersion: logoPath == null ? null : 1,
+  primaryColor: primaryColor,
+  secondaryColor: secondaryColor,
+  accentColor: accentColor,
+  paletteSource: paletteSource,
 );
 
 ServantProfile _profile({
@@ -592,4 +596,139 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.removeCalls, 1);
   });
+  testWidgets('palette suggestions appear and selecting one fills the color fields', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_leader')),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('branding_palette_suggestion_0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('branding_palette_suggestion_0')));
+    await tester.pumpAndSettle();
+    final primary = tester.widget<TextField>(
+      find.byKey(const Key('branding_palette_hex_primary')),
+    );
+    expect(primary.controller!.text, startsWith('#'));
+    expect(primary.controller!.text, hasLength(7));
+  });
+
+  testWidgets('manual palette edit is saved with manual source', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_leader')),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('branding_palette_hex_primary')),
+      '#123456',
+    );
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+
+    expect(repository.service.primaryColor, '#123456');
+    expect(repository.service.paletteSource, PaletteSource.manual);
+  });
+
+  testWidgets('low contrast warns and auto-fix reaches WCAG AA', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_leader')),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('branding_palette_hex_primary')),
+      '#FFFFFF',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('التباين أقل من 4.5:1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('branding_palette_fix_primary')));
+    await tester.pumpAndSettle();
+    expect(find.text('التباين أقل من 4.5:1'), findsNothing);
+  });
+
+  testWidgets('reset returns to null Warm Navy defaults and auto source', (tester) async {
+    final repository = _FakeServiceRepository(_service(
+      primaryColor: '#123456',
+      secondaryColor: '#234567',
+      accentColor: '#345678',
+      paletteSource: PaletteSource.manual,
+    ));
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_leader')),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('branding_palette_reset')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byKey(const Key('branding_palette_hex_primary'))).controller!.text,
+      isEmpty,
+    );
+    await tester.tap(find.byKey(const Key('branding_save')));
+    await tester.pumpAndSettle();
+    expect(repository.service.primaryColor, isNull);
+    expect(repository.service.secondaryColor, isNull);
+    expect(repository.service.accentColor, isNull);
+    expect(repository.service.paletteSource, PaletteSource.auto);
+  });
+
+  testWidgets('offline palette preview remains visible while palette editing is disabled', (tester) async {
+    final repository = _FakeServiceRepository(_service());
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_helper')),
+      online: false,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('الوضع فاتح'), findsOneWidget);
+    expect(find.text('الوضع داكن'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byKey(const Key('branding_palette_hex_primary'))).enabled,
+      isFalse,
+    );
+  });
+
+  testWidgets('logo change prompts for new suggestions without overwriting saved colors', (tester) async {
+    final original = _service(
+      primaryColor: '#123456',
+      secondaryColor: '#B8860B',
+      accentColor: '#0F766E',
+      paletteSource: PaletteSource.auto,
+    );
+    final repository = _FakeServiceRepository(original);
+    final pngHeader = Uint8List.fromList([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    ]);
+    await tester.pumpWidget(_page(
+      repository: repository,
+      remote: _FakeRemoteRepository(repository),
+      identity: ServantIdentity(_profile(role: 'overall_leader')),
+      logoPicker: _FakeLogoPicker(PickedLogoFile(name: 'new.png', bytes: pngHeader)),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('branding_choose_logo')));
+    await tester.pumpAndSettle();
+    expect(find.text('تغيّر شعار الخدمة. هل تريد استخراج اقتراحات ألوان جديدة؟'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byKey(const Key('branding_palette_hex_primary'))).controller!.text,
+      '#123456',
+    );
+    expect(repository.service.primaryColor, '#123456');
+  });
+
 }
