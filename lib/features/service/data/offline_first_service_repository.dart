@@ -6,6 +6,8 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../../../core/network/connectivity_service_impl.dart';
+import '../../../core/sync/sync_operation.dart';
+import '../../../core/sync/sync_queue_repository.dart';
 import '../domain/entities/service.dart';
 import '../domain/entities/service_class.dart';
 import '../domain/entities/stage.dart';
@@ -13,8 +15,6 @@ import '../domain/exceptions/service_branding_exception.dart';
 import '../domain/repositories/service_repository.dart';
 import 'local_service_repository.dart';
 import 'supabase_service_repository.dart';
-import '../../../core/sync/sync_operation.dart';
-import '../../../core/sync/sync_queue_repository.dart';
 
 class OfflineFirstServiceRepository implements ServiceRepository {
   OfflineFirstServiceRepository({
