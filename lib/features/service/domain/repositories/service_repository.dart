@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../../core/database/app_database.dart';
 import '../entities/service.dart';
 import '../entities/stage.dart';
@@ -23,6 +25,24 @@ abstract interface class ServiceRepository {
     required int meetingMonthDay,
     required int earlyAttendanceMinutes,
   });
+
+  Future<void> updateBranding({
+    required String serviceId,
+    required String? nameEn,
+    required String? description,
+    required String? primaryColor,
+    required String? secondaryColor,
+    required String? accentColor,
+    required PaletteSource paletteSource,
+  });
+  Future<String> uploadLogo(
+    String serviceId,
+    Uint8List bytes,
+    String mimeType,
+  );
+  Future<Uint8List> downloadLogoBytes(String logoPath);
+  Future<void> removeLogo(String serviceId);
+
   Future<void> refreshStages(String serviceId);
   Future<void> refreshClasses(String stageId);
   Future<void> refreshReportingPeriods(String serviceId);
