@@ -284,7 +284,10 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                     child: const Text('ليس الآن'),
                   ),
                   TextButton(
-                    onPressed: widget.enabled ? () => _loadSuggestions(showPrompt: false) : null,
+                    onPressed: _loadingSuggestions ? null : () {
+                      setState(() => _showLogoPrompt = false);
+                      _loadSuggestions(showPrompt: false);
+                    },
                     child: const Text('استخراج اقتراحات'),
                   ),
                 ],
