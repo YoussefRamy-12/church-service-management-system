@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/supabase_client_provider.dart';
+import '../../service/presentation/service_providers.dart';
 import 'auth_providers.dart';
 import '../domain/entities/session_identity.dart';
 
@@ -98,11 +99,11 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     );
     if (result == null || !mounted) return;
     try {
-      await ref
-          .read(supabaseClientProvider)
-          .from('services')
-          .update({'name': result.$1, 'church_name': result.$2})
-          .eq('id', service['id']);
+      await ref.read(remoteServiceRepositoryProvider).updateServiceDetails(
+        serviceId: service['id'] as String,
+        name: result.$1,
+        churchName: result.$2,
+      );
       if (!mounted) return;
       _reloadServices();
       ScaffoldMessenger.of(
@@ -492,18 +493,34 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                                     ).textTheme.bodySmall,
                                   ),
                                 const Spacer(),
-                                Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: TextButton.icon(
-                                    onPressed: () => context.go(
-                                      '/service/${service['id']}/dashboard',
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        key: Key(
+                                          'admin_service_branding_${service['id']}',
+                                        ),
+                                        onPressed: () => context.go(
+                                          '/service/${service['id']}/settings/branding',
+                                        ),
+                                        icon: const Icon(Icons.badge_outlined),
+                                        label: const Text('بيانات الخدمة'),
+                                      ),
                                     ),
-                                    icon: const Icon(
-                                      Icons.open_in_new,
-                                      size: 16,
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: TextButton.icon(
+                                        onPressed: () => context.go(
+                                          '/service/${service['id']}/dashboard',
+                                        ),
+                                        icon: const Icon(
+                                          Icons.open_in_new,
+                                          size: 16,
+                                        ),
+                                        label: const Text('فتح الخدمة'),
+                                      ),
                                     ),
-                                    label: const Text('فتح الخدمة'),
-                                  ),
+                                  ],
                                 ),
                               ],
                             ),

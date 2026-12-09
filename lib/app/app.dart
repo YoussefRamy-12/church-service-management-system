@@ -29,6 +29,8 @@ import '../features/auth/presentation/servant_sign_up_page.dart';
 import '../features/auth/presentation/servant_registration_requests_page.dart';
 import '../features/auth/presentation/password_recovery_pages.dart';
 import '../features/service/presentation/service_settings_page.dart';
+import '../features/service/presentation/service_branding_page.dart';
+import '../features/service/presentation/service_providers.dart';
 import '../features/settings/presentation/global_settings_page.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/students/presentation/students_page.dart';
@@ -281,6 +283,25 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
               GoRoute(
                 path: 'settings',
                 builder: (context, state) => ServiceSettingsPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'settings/branding',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      serviceBrandingAccessProvider(serviceId).future,
+                    );
+                    return allowed
+                        ? null
+                        : '/service/$serviceId/dashboard';
+                  } catch (_) {
+                    return '/service/$serviceId/dashboard';
+                  }
+                },
+                builder: (context, state) => ServiceBrandingPage(
                   serviceId: state.pathParameters['serviceId']!,
                 ),
               ),
