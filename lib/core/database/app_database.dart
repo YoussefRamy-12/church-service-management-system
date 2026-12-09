@@ -24,6 +24,9 @@ class CachedProfiles extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Service metadata cache. Branding extension columns are added by the
+/// version-17 raw-SQL migration and read through parameterized customSelect
+/// queries so the existing generated Drift mappings remain stable.
 class CachedServices extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
