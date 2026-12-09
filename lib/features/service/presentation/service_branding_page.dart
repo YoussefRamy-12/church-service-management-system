@@ -294,6 +294,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
       }
 
       ref.invalidate(serviceDetailsProvider(widget.serviceId));
+      ref.invalidate(serviceThemeBrandingProvider(widget.serviceId));
       final refreshed = await ref.read(
         serviceDetailsProvider(widget.serviceId).future,
       );
