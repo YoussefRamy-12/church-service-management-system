@@ -100,6 +100,7 @@ class _ThemeProbe extends StatelessWidget {
             key: const Key('open_sheet'),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
+              useRootNavigator: true,
               builder: (sheetContext) => SizedBox(
                 height: 120,
                 child: Center(
@@ -116,6 +117,7 @@ class _ThemeProbe extends StatelessWidget {
           ),
           PopupMenuButton<String>(
             key: const Key('open_popup'),
+            useRootNavigator: true,
             itemBuilder: (context) => [
               PopupMenuItem(
                 value: 'service',
