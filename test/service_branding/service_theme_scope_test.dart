@@ -13,6 +13,16 @@ import 'package:church_service_management_system/app/theme.dart';
 import 'package:church_service_management_system/features/service/domain/entities/service.dart';
 import 'package:church_service_management_system/features/service/presentation/service_providers.dart';
 
+ServiceThemeBranding _branding(Service service) => (
+  serviceId: service.id,
+  name: service.name,
+  logoPath: service.logoPath,
+  logoVersion: service.logoVersion,
+  primaryColor: service.primaryColor,
+  secondaryColor: service.secondaryColor,
+  accentColor: service.accentColor,
+);
+
 Service _service(
   String id, {
   String? primary,
@@ -206,7 +216,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+          (ref) => Stream.value(_branding(_service('one', primary: '#2457A6'))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
@@ -261,7 +271,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one')),
+          (ref) => Stream.value(_branding(_service('one'))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
@@ -316,7 +326,7 @@ void main() {
   testWidgets('theme rebuilds when cached branding stream emits a change', (
     tester,
   ) async {
-    final controller = StreamController<Service?>.broadcast();
+    final controller = StreamController<ServiceThemeBranding?>.broadcast();
     addTearDown(controller.close);
     final router = _router();
     await _pump(
@@ -334,7 +344,7 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('scope_primary'))).data,
       ServiceThemeFactory.toHex(AppTheme.light.colorScheme.primary),
     );
-    controller.add(_service('one', primary: '#2457A6'));
+    controller.add(_branding(_service('one', primary: '#2457A6')));
     await tester.pump();
     await tester.pumpAndSettle();
     expect(
@@ -356,7 +366,7 @@ void main() {
           (ref) => Stream.value(_service('one', primary: '#2457A6')),
         ),
         serviceThemeBrandingProvider('two').overrideWith(
-          (ref) => Stream.value(_service('two', primary: '#8A3C72')),
+          (ref) => Stream.value(_branding(_service('two', primary: '#8A3C72'))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
