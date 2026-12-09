@@ -291,11 +291,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting() : super(testingDatabaseConnection());
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _ensureServiceBrandingSchema();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(cachedServices);
@@ -437,6 +440,32 @@ class AppDatabase extends _$AppDatabase {
           WHERE service_student_id IS NULL;
         ''');
       }
+      if (from < 17) {
+        await _ensureServiceBrandingSchema();
+      }
     },
   );
+
+  /// Adds branding columns without rewriting any existing cached service data.
+  /// Raw SQL is used so this additive cache extension does not require a
+  /// generated Drift table rewrite; all reads/writes remain parameterized.
+  Future<void> _ensureServiceBrandingSchema() async {
+    await customStatement('ALTER TABLE cached_services ADD COLUMN name_en TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN description TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN logo_path TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN primary_color TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN secondary_color TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN accent_color TEXT');
+    await customStatement(
+      "ALTER TABLE cached_services ADD COLUMN palette_source TEXT NOT NULL DEFAULT 'auto'",
+    );
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS cached_service_logo_bytes (
+        service_id TEXT PRIMARY KEY NOT NULL,
+        logo_path TEXT NOT NULL,
+        bytes BLOB NOT NULL,
+        cached_at INTEGER NOT NULL
+      )
+    ''');
+  }
 }
