@@ -244,7 +244,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+          (ref) => Stream.value(_branding(_service('one', primary: '#2457A6'))),
         ),
         themeModeProvider.overrideWith(_DarkThemeModeNotifier.new),
       ],
@@ -302,7 +302,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+          (ref) => Stream.value(_branding(_service('one', primary: '#2457A6'))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
@@ -363,7 +363,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+          (ref) => Stream.value(_branding(_service('one', primary: '#2457A6'))),
         ),
         serviceThemeBrandingProvider('two').overrideWith(
           (ref) => Stream.value(_branding(_service('two', primary: '#8A3C72'))),
@@ -394,7 +394,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+          (ref) => Stream.value(_branding(_service('one', primary: '#2457A6'))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
@@ -501,7 +501,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+          (ref) => Stream.value(_branding(_service('one', primary: '#2457A6'))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
@@ -526,7 +526,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+          (ref) => Stream.value(_branding(_service('one', primary: '#2457A6'))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
@@ -551,7 +551,7 @@ void main() {
       router: router,
       overrides: [
         serviceThemeBrandingProvider('one').overrideWith(
-          (ref) => Stream.value(_service('one', primary: '#2457A6')),
+          (ref) => Stream.value(_branding(_service('one', primary: '#2457A6'))),
         ),
         themeModeProvider.overrideWith(_LightThemeModeNotifier.new),
       ],
