@@ -103,6 +103,8 @@ abstract final class ServiceThemeFactory {
     return Color(int.parse(normalized.substring(1), radix: 16) | 0xFF000000);
   }
 
-  static String? normalizeHex(String? value) =>
-      HexColorValidator.normalizeOptional(value);
+  static String? normalizeHex(String? value) {
+    if (value == null || !HexColorValidator.isValid(value)) return null;
+    return HexColorValidator.normalizeOptional(value);
+  }
 }
