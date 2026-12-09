@@ -111,6 +111,15 @@ class OfflineFirstServiceRepository implements ServiceRepository {
       accentColor: accentColor,
       paletteSource: paletteSource,
     );
+    await local.updateCachedBranding(
+      serviceId: serviceId,
+      nameEn: nameEn,
+      description: description,
+      primaryColor: primaryColor,
+      secondaryColor: secondaryColor,
+      accentColor: accentColor,
+      paletteSource: paletteSource,
+    );
     final refreshed = await remote.getService(serviceId);
     if (refreshed != null) await local.cacheService(refreshed);
   }
@@ -123,6 +132,7 @@ class OfflineFirstServiceRepository implements ServiceRepository {
   ) async {
     await _requireOnline();
     final logoPath = await remote.uploadLogo(serviceId, bytes, mimeType);
+    await local.updateCachedLogoPath(serviceId, logoPath);
     final refreshed = await remote.getService(serviceId);
     if (refreshed != null) await local.cacheService(refreshed);
     await local.cacheLogoBytes(
@@ -170,6 +180,7 @@ class OfflineFirstServiceRepository implements ServiceRepository {
     await _requireOnline();
     await remote.removeLogo(serviceId);
     await local.removeLogoBytes(serviceId);
+    await local.updateCachedLogoPath(serviceId, null);
     final refreshed = await remote.getService(serviceId);
     if (refreshed != null) await local.cacheService(refreshed);
   }
