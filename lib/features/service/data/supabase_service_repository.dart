@@ -107,7 +107,8 @@ class SupabaseServiceRepository {
         'The logo must be a non-empty image no larger than 2 MB.',
       );
     }
-    final extension = switch (mimeType.toLowerCase()) {
+    final normalizedMimeType = mimeType.toLowerCase();
+    final extension = switch (normalizedMimeType) {
       'image/png' => 'png',
       'image/jpeg' => 'jpg',
       'image/webp' => 'webp',
@@ -123,7 +124,7 @@ class SupabaseServiceRepository {
     await _client.storage.from(_logoBucket).uploadBinary(
       path,
       bytes,
-      fileOptions: FileOptions(contentType: mimeType, upsert: true),
+      fileOptions: FileOptions(contentType: normalizedMimeType, upsert: true),
     );
 
     try {
