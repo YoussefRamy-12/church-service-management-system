@@ -37,6 +37,8 @@ class ServicePaletteEditor extends StatefulWidget {
     required this.initialSource,
     required this.onChanged,
     this.enabled = true,
+    this.showLogoPrompt = false,
+    this.onDismissLogoPrompt,
   });
 
   final Uint8List? logoBytes;
@@ -47,6 +49,8 @@ class ServicePaletteEditor extends StatefulWidget {
   final PaletteSource initialSource;
   final ValueChanged<ServicePaletteValue> onChanged;
   final bool enabled;
+  final bool showLogoPrompt;
+  final VoidCallback? onDismissLogoPrompt;
 
   @override
   State<ServicePaletteEditor> createState() => _ServicePaletteEditorState();
@@ -71,6 +75,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
     _secondary = ServiceThemeFactory.fromHex(widget.initialSecondary);
     _accent = ServiceThemeFactory.fromHex(widget.initialAccent);
     _source = widget.initialSource;
+    _showLogoPrompt = widget.showLogoPrompt;
     _hexControllers['primary'] = TextEditingController();
     _hexControllers['secondary'] = TextEditingController();
     _hexControllers['accent'] = TextEditingController();
@@ -84,6 +89,9 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
   @override
   void didUpdateWidget(covariant ServicePaletteEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.showLogoPrompt != widget.showLogoPrompt) {
+      _showLogoPrompt = widget.showLogoPrompt;
+    }
     final logoRevisionChanged = oldWidget.logoRevision != widget.logoRevision;
     final logoBytesLoaded = oldWidget.logoBytes != widget.logoBytes;
     if (logoRevisionChanged || logoBytesLoaded) {
@@ -184,6 +192,11 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
     }
   }
 
+  void _dismissLogoPrompt() {
+    setState(() => _showLogoPrompt = false);
+    widget.onDismissLogoPrompt?.call();
+  }
+
   void _select(ServicePaletteSuggestion suggestion) {
     setState(() {
       _primary = ServiceThemeFactory.ensureContrast(suggestion.primary, ServiceThemeFactory.onPrimaryText);
@@ -280,12 +293,12 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 leading: const Icon(Icons.palette_outlined),
                 actions: [
                   TextButton(
-                    onPressed: () => setState(() => _showLogoPrompt = false),
+                    onPressed: _dismissLogoPrompt,
                     child: const Text('ليس الآن'),
                   ),
                   TextButton(
                     onPressed: _loadingSuggestions ? null : () {
-                      setState(() => _showLogoPrompt = false);
+                      _dismissLogoPrompt();
                       _loadSuggestions(showPrompt: false);
                     },
                     child: const Text('استخراج اقتراحات'),
