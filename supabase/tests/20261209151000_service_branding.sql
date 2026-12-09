@@ -267,7 +267,7 @@ BEGIN
   WHERE schemaname = 'storage' AND tablename = 'objects'
     AND policyname = 'service_logos_delete_admins';
 
-  IF v_select_qual NOT LIKE '%can_access_service%' OR v_select_qual NOT LIKE '%logo\\\\.%'
+  IF v_select_qual NOT LIKE '%can_access_service%' OR v_select_qual NOT LIKE '%split_part%' OR v_select_qual NOT LIKE '%logo%'
      OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
      OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
      OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
