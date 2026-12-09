@@ -53,10 +53,17 @@ abstract final class LogoPaletteExtractor {
 
         // Flutter's built-in Material 3 image quantizer supplies a harmonious
         // scheme; the bounded pixel sampler below adds filtered alternatives.
-        final material = await ColorScheme.fromImageProvider(
-          provider: MemoryImage(bytes),
-          brightness: Brightness.light,
-        );
+        ColorScheme? material;
+        try {
+          material = await ColorScheme.fromImageProvider(
+            provider: MemoryImage(bytes),
+            brightness: Brightness.light,
+          );
+        } catch (_) {
+          // The pixel sampler is a safe fallback if Material image extraction
+          // is unavailable on a particular browser/decoder.
+          return rankedSuggestions;
+        }
         final materialPrimary = material.primary;
         final materialPalette = ServicePaletteSuggestion(
           primary: ServiceThemeFactory.ensureContrast(
