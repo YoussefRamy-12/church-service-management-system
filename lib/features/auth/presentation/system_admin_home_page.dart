@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/supabase_client_provider.dart';
 import '../../service/presentation/service_providers.dart';
+import '../../service/presentation/widgets/service_logo.dart';
 import 'auth_providers.dart';
 import '../domain/entities/session_identity.dart';
 
@@ -30,7 +31,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
   Future<List<Map<String, dynamic>>> _loadServices() async => await ref
       .read(supabaseClientProvider)
       .from('services')
-      .select('id, name, church_name, meeting_start_time')
+      .select('id, name, church_name, meeting_start_time, logo_path, logo_version')
       .order('name');
 
   Future<int> _loadPendingServantCount() async {
@@ -272,11 +273,11 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(width: 14),
-                    const _AdminSummary(
+                    _AdminSummary(
                       icon: Icons.admin_panel_settings_rounded,
                       label: 'نوع الحساب',
                       value: 'مسؤول النظام',
-                      color: Color(0xFF10B981),
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ],
                 ),
@@ -435,12 +436,13 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                               children: [
                                 Row(
                                   children: [
-                                    Icon(
-                                      Icons.church_rounded,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                      size: 24,
+                                    ServiceLogo(
+                                      serviceId: service['id'] as String,
+                                      serviceName: service['name']?.toString() ??
+                                          'خدمة بدون اسم',
+                                      logoPath: service['logo_path'] as String?,
+                                      logoVersion: service['logo_version'] as int?,
+                                      size: 44,
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
