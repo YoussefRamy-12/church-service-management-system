@@ -238,6 +238,15 @@ Widget _page({
     connectivityServiceProvider.overrideWithValue(_FakeConnectivity(online)),
     logoPickerProvider.overrideWithValue(logoPicker ?? _FakeLogoPicker(null)),
     currentSessionIdentityProvider.overrideWith((ref) async => identity),
+    serviceDetailsProvider(_serviceId).overrideWith(
+      (ref) async => repository.service,
+    ),
+    serviceLogoBytesProvider((_serviceId, 'service-1/logo.png', 1)).overrideWith(
+      (ref) async => repository.downloadLogoBytes('service-1/logo.png'),
+    ),
+    serviceLogoBytesProvider((_serviceId, 'service-1/logo.png', 2)).overrideWith(
+      (ref) async => repository.downloadLogoBytes('service-1/logo.png'),
+    ),
   ],
   child: MaterialApp(
     theme: buildAppTheme(),

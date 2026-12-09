@@ -49,21 +49,67 @@ final connectivityServiceProvider = Provider<ConnectivityService>(
   (ref) => ConnectivityServiceImpl(),
 );
 
-/// Loads the service addressed by the route, never the globally selected service.
+/// Loads and read-through caches the service addressed by the route.
+/// The local cache remains available for view-only use when connectivity drops,
+/// even when the synchronization engine is disabled.
 final serviceDetailsProvider = FutureProvider.family<Service?, String>(
-  (ref, serviceId) => ref.watch(serviceRepositoryProvider).getService(serviceId),
+  (ref, serviceId) async {
+    final repository = ref.watch(serviceRepositoryProvider);
+    final local = ref.watch(localServiceRepositoryProvider);
+    try {
+      final service = await repository.getService(serviceId);
+      if (service != null) {
+        try {
+          await local.cacheService(service);
+        } catch (_) {
+          // The remote result is still usable if local caching is unavailable.
+        }
+        return service;
+      }
+    } catch (_) {
+      // Fall back to the last locally cached service for read-only offline use.
+    }
+    try {
+      return await local.getService(serviceId);
+    } catch (_) {
+      return null;
+    }
+  },
 );
 
-/// Reads the logo through the repository so offline-first mode serves Drift bytes.
-final serviceLogoBytesProvider =
-    FutureProvider.family<Uint8List, String>((ref, logoPath) async {
-  if (ref.watch(offlineSyncEnabledProvider)) {
-    final cached = await ref
-        .watch(localServiceRepositoryProvider)
-        .getLogoBytes(logoPath);
-    if (cached != null) return cached;
+/// Reads the current logo revision from cache first, refreshes it online when
+/// stale, and continues serving the last cached bytes while offline.
+final serviceLogoBytesProvider = FutureProvider.family<
+    Uint8List,
+    (String serviceId, String logoPath, int? logoVersion)>((ref, source) async {
+  final (serviceId, logoPath, logoVersion) = source;
+  final online = await ref.watch(connectivityServiceProvider).isOnline;
+  LocalServiceRepository? local;
+  try {
+    local = ref.watch(localServiceRepositoryProvider);
+    final metadata = await local.getLogoCacheMetadata(serviceId);
+    final cached = await local.getLogoBytes(logoPath);
+    final cacheMatches = metadata?['logo_path'] == logoPath &&
+        metadata?['logo_version'] == logoVersion;
+    if (cached != null && (!online || cacheMatches)) return cached;
+  } catch (_) {
+    // Continue with the repository path if the optional cache is unavailable.
   }
-  return ref.watch(serviceRepositoryProvider).downloadLogoBytes(logoPath);
+
+  final bytes = await ref
+      .watch(serviceRepositoryProvider)
+      .downloadLogoBytes(logoPath);
+  try {
+    await local?.cacheLogoBytes(
+      serviceId: serviceId,
+      logoPath: logoPath,
+      logoVersion: logoVersion,
+      bytes: bytes,
+    );
+  } catch (_) {
+    // Rendering the downloaded logo should not depend on cache write success.
+  }
+  return bytes;
 });
 
 /// Authorization mirrors private.is_overall_admin_for_service(service_id):

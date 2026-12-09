@@ -262,10 +262,14 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
         serviceDetailsProvider(widget.serviceId).future,
       );
       if (service.logoPath != null) {
-        ref.invalidate(serviceLogoBytesProvider(service.logoPath!));
+        ref.invalidate(
+          serviceLogoBytesProvider((service.id, service.logoPath!, service.logoVersion)),
+        );
       }
       if (refreshed?.logoPath != null) {
-        ref.invalidate(serviceLogoBytesProvider(refreshed!.logoPath!));
+        ref.invalidate(
+          serviceLogoBytesProvider((refreshed.id, refreshed.logoPath!, refreshed.logoVersion)),
+        );
       }
       if (!mounted) return;
       if (refreshed != null) _setService(refreshed);
@@ -424,6 +428,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                           serviceId: service.id,
                           serviceName: service.name,
                           logoPath: _removeLogo ? null : service.logoPath,
+                          logoVersion: service.logoVersion,
                           previewBytes: _removeLogo ? null : _pickedLogoBytes,
                           size: 112,
                         ),

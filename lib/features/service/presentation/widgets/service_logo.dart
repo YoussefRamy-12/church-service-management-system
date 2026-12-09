@@ -13,6 +13,7 @@ class ServiceLogo extends ConsumerWidget {
     required this.serviceId,
     required this.serviceName,
     required this.logoPath,
+    this.logoVersion,
     required this.size,
     this.fallback,
     this.previewBytes,
@@ -21,6 +22,7 @@ class ServiceLogo extends ConsumerWidget {
   final String serviceId;
   final String serviceName;
   final String? logoPath;
+  final int? logoVersion;
   final double size;
   final Widget? fallback;
   final Uint8List? previewBytes;
@@ -66,7 +68,9 @@ class ServiceLogo extends ConsumerWidget {
     } else if (logoPath == null || logoPath!.isEmpty) {
       content = fallbackWidget;
     } else {
-      final logo = ref.watch(serviceLogoBytesProvider(logoPath!));
+      final logo = ref.watch(
+        serviceLogoBytesProvider((serviceId, logoPath!, logoVersion)),
+      );
       content = logo.when(
         data: imageOrFallback,
         loading: () => Center(
