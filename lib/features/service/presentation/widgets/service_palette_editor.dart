@@ -279,7 +279,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 leading: const Icon(Icons.palette_outlined),
                 actions: [
                   TextButton(
-                    onPressed: widget.enabled ? () => setState(() => _showLogoPrompt = false) : null,
+                    onPressed: () => setState(() => _showLogoPrompt = false),
                     child: const Text('ليس الآن'),
                   ),
                   TextButton(
@@ -295,7 +295,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
                 Expanded(
                   child: OutlinedButton.icon(
                     key: const Key('branding_palette_reextract'),
-                    onPressed: !widget.enabled || _loadingSuggestions ? null : () => _loadSuggestions(showPrompt: false),
+                    onPressed: _loadingSuggestions ? null : () => _loadSuggestions(showPrompt: false),
                     icon: const Icon(Icons.auto_awesome),
                     label: const Text('إعادة الاقتراح من الشعار'),
                   ),
