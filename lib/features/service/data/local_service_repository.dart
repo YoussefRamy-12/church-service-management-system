@@ -21,7 +21,7 @@ class LocalServiceRepository {
 
     final brandingRows = await _db.customSelect(
       '''
-      SELECT name_en, description, logo_path, primary_color, secondary_color,
+      SELECT name_en, description, logo_path, logo_version, primary_color, secondary_color,
              accent_color, palette_source
       FROM cached_services WHERE id = ?
       ''',
@@ -42,6 +42,7 @@ class LocalServiceRepository {
       nameEn: brandingRows.read<String?>('name_en'),
       description: brandingRows.read<String?>('description'),
       logoPath: brandingRows.read<String?>('logo_path'),
+      logoVersion: brandingRows.read<int?>('logo_version'),
       primaryColor: brandingRows.read<String?>('primary_color'),
       secondaryColor: brandingRows.read<String?>('secondary_color'),
       accentColor: brandingRows.read<String?>('accent_color'),
@@ -60,6 +61,18 @@ class LocalServiceRepository {
     return row?.read<String>('id');
   }
 
+  Future<Map<String, Object?>?> getLogoCacheMetadata(String serviceId) async {
+    final row = await _db.customSelect(
+      'SELECT logo_path, logo_version FROM cached_service_logo_bytes WHERE service_id = ?',
+      variables: [Variable.withString(serviceId)],
+    ).getSingleOrNull();
+    if (row == null) return null;
+    return {
+      'logo_path': row.read<String>('logo_path'),
+      'logo_version': row.read<int?>('logo_version'),
+    };
+  }
+
   Future<Uint8List?> getLogoBytes(String logoPath) async {
     final row = await _db.customSelect(
       'SELECT bytes FROM cached_service_logo_bytes WHERE logo_path = ? LIMIT 1',
@@ -72,17 +85,19 @@ class LocalServiceRepository {
   Future<void> cacheLogoBytes({
     required String serviceId,
     required String logoPath,
+    required int? logoVersion,
     required Uint8List bytes,
   }) async {
     await _db.customStatement(
       '''
       INSERT OR REPLACE INTO cached_service_logo_bytes
-        (service_id, logo_path, bytes, cached_at)
-      VALUES (?, ?, ?, ?)
+        (service_id, logo_path, logo_version, bytes, cached_at)
+      VALUES (?, ?, ?, ?, ?)
       ''',
       [
         Variable.withString(serviceId),
         Variable.withString(logoPath),
+        Variable<int?>(logoVersion),
         Variable<Uint8List>(bytes),
         Variable.withInt(DateTime.now().millisecondsSinceEpoch),
       ],
@@ -125,11 +140,16 @@ class LocalServiceRepository {
     );
   }
 
-  Future<void> updateCachedLogoPath(String serviceId, String? logoPath) async {
+  Future<void> updateCachedLogoPath(
+    String serviceId,
+    String? logoPath, {
+    int? logoVersion,
+  }) async {
     await _db.customStatement(
-      'UPDATE cached_services SET logo_path = ?, cached_at = ? WHERE id = ?',
+      'UPDATE cached_services SET logo_path = ?, logo_version = ?, cached_at = ? WHERE id = ?',
       [
         Variable<String?>(logoPath),
+        Variable<int?>(logoVersion),
         Variable.withInt(DateTime.now().millisecondsSinceEpoch),
         Variable.withString(serviceId),
       ],
@@ -209,6 +229,7 @@ class LocalServiceRepository {
         nameEn: current.nameEn,
         description: current.description,
         logoPath: current.logoPath,
+        logoVersion: current.logoVersion,
         primaryColor: current.primaryColor,
         secondaryColor: current.secondaryColor,
         accentColor: current.accentColor,
@@ -285,7 +306,7 @@ class LocalServiceRepository {
     await _db.customStatement(
       '''
       UPDATE cached_services
-      SET name_en = ?, description = ?, logo_path = ?, primary_color = ?,
+      SET name_en = ?, description = ?, logo_path = ?, logo_version = ?, primary_color = ?,
           secondary_color = ?, accent_color = ?, palette_source = ?
       WHERE id = ?
       ''',
@@ -293,6 +314,7 @@ class LocalServiceRepository {
         Variable<String?>(service.nameEn),
         Variable<String?>(service.description),
         Variable<String?>(service.logoPath),
+        Variable<int?>(service.logoVersion),
         Variable<String?>(service.primaryColor),
         Variable<String?>(service.secondaryColor),
         Variable<String?>(service.accentColor),

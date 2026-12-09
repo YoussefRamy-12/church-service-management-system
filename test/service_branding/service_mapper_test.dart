@@ -35,6 +35,7 @@ void main() {
         'name_en': 'Preparatory Service',
         'description': 'وصف الخدمة',
         'logo_path': 'service-2/logo.webp',
+        'logo_version': 1765300000000000,
         'primary_color': '#112233',
         'secondary_color': '#445566',
         'accent_color': '#778899',
@@ -44,6 +45,7 @@ void main() {
       expect(service.nameEn, 'Preparatory Service');
       expect(service.description, 'وصف الخدمة');
       expect(service.logoPath, 'service-2/logo.webp');
+      expect(service.logoVersion, 1765300000000000);
       expect(service.primaryColor, '#112233');
       expect(service.secondaryColor, '#445566');
       expect(service.accentColor, '#778899');

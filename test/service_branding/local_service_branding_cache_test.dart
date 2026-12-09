@@ -29,6 +29,7 @@ void main() {
       nameEn: 'Primary Service',
       description: 'وصف الخدمة',
       logoPath: 'service-branding-1/logo.png',
+      logoVersion: 1765300000000000,
       primaryColor: '#112233',
       secondaryColor: '#445566',
       accentColor: '#778899',
@@ -41,6 +42,7 @@ void main() {
     expect(cached?.nameEn, service.nameEn);
     expect(cached?.description, service.description);
     expect(cached?.logoPath, service.logoPath);
+    expect(cached?.logoVersion, service.logoVersion);
     expect(cached?.primaryColor, service.primaryColor);
     expect(cached?.secondaryColor, service.secondaryColor);
     expect(cached?.accentColor, service.accentColor);
@@ -52,12 +54,17 @@ void main() {
     await repository.cacheLogoBytes(
       serviceId: service.id,
       logoPath: service.logoPath!,
+      logoVersion: service.logoVersion,
       bytes: logoBytes,
     );
 
     expect(
       await repository.getLogoBytes(service.logoPath!),
       orderedEquals(logoBytes),
+    );
+    expect(
+      (await repository.getLogoCacheMetadata(service.id))?['logo_version'],
+      service.logoVersion,
     );
     expect(
       await repository.getServiceIdForLogoPath(service.logoPath!),

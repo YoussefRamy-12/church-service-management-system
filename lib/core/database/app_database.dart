@@ -292,15 +292,18 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
   AppDatabase.forTesting() : super(testingDatabaseConnection());
+  AppDatabase.forTestingWithConnection(DatabaseConnection connection)
+    : super(connection);
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _ensureServiceBrandingSchema();
+      await _ensureServiceLogoVersionSchema();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -446,6 +449,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 17) {
         await _ensureServiceBrandingSchema();
       }
+      if (from < 18) {
+        await _ensureServiceLogoVersionSchema();
+      }
     },
   );
 
@@ -466,9 +472,16 @@ class AppDatabase extends _$AppDatabase {
       CREATE TABLE IF NOT EXISTS cached_service_logo_bytes (
         service_id TEXT PRIMARY KEY NOT NULL,
         logo_path TEXT NOT NULL,
+        logo_version INTEGER,
         bytes BLOB NOT NULL,
         cached_at INTEGER NOT NULL
       )
     ''');
+  }
+
+  /// Adds the logo revision to both metadata and binary cache records.
+  Future<void> _ensureServiceLogoVersionSchema() async {
+    await customStatement('ALTER TABLE cached_services ADD COLUMN logo_version INTEGER');
+    await customStatement('ALTER TABLE cached_service_logo_bytes ADD COLUMN logo_version INTEGER');
   }
 }

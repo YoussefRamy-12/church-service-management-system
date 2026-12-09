@@ -14,6 +14,7 @@ import '../domain/entities/stage.dart';
 import '../domain/exceptions/service_branding_exception.dart';
 import '../domain/repositories/service_repository.dart';
 import 'local_service_repository.dart';
+import 'logo_cache_policy.dart';
 import 'supabase_service_repository.dart';
 
 class OfflineFirstServiceRepository implements ServiceRepository {
@@ -146,12 +147,12 @@ class OfflineFirstServiceRepository implements ServiceRepository {
     final logoPath = await _runOnline(
       () => remote.uploadLogo(serviceId, bytes, mimeType),
     );
-    await local.updateCachedLogoPath(serviceId, logoPath);
     final refreshed = await remote.getService(serviceId);
     if (refreshed != null) await local.cacheService(refreshed);
     await local.cacheLogoBytes(
       serviceId: serviceId,
       logoPath: logoPath,
+      logoVersion: refreshed?.logoVersion,
       bytes: bytes,
     );
     return logoPath;
@@ -171,9 +172,11 @@ class OfflineFirstServiceRepository implements ServiceRepository {
       final bytes = await remote.downloadLogoBytes(logoPath);
       final serviceId = await local.getServiceIdForLogoPath(logoPath) ??
           logoPath.split('/').first;
+      final cachedService = await local.getService(serviceId);
       await local.cacheLogoBytes(
         serviceId: serviceId,
         logoPath: logoPath,
+        logoVersion: cachedService?.logoVersion,
         bytes: bytes,
       );
       return bytes;
@@ -193,7 +196,7 @@ class OfflineFirstServiceRepository implements ServiceRepository {
   Future<void> removeLogo(String serviceId) async {
     await _runOnline(() => remote.removeLogo(serviceId));
     await local.removeLogoBytes(serviceId);
-    await local.updateCachedLogoPath(serviceId, null);
+    await local.updateCachedLogoPath(serviceId, null, logoVersion: null);
     final refreshed = await remote.getService(serviceId);
     if (refreshed != null) await local.cacheService(refreshed);
   }
@@ -227,18 +230,28 @@ class OfflineFirstServiceRepository implements ServiceRepository {
     try {
       final remoteValue = await remote.getService(serviceId);
       if (remoteValue != null) {
+        final cachedLogo = await local.getLogoCacheMetadata(serviceId);
         await local.cacheService(remoteValue);
         final logoPath = remoteValue.logoPath;
-        if (logoPath != null && await local.getLogoBytes(logoPath) == null) {
+        if (logoPath == null) {
+          await local.removeLogoBytes(serviceId);
+        } else if (LogoCachePolicy.shouldRefresh(
+          remoteLogoPath: logoPath,
+          remoteLogoVersion: remoteValue.logoVersion,
+          cachedLogoPath: cachedLogo?['logo_path'] as String?,
+          cachedLogoVersion: cachedLogo?['logo_version'] as int?,
+        )) {
           try {
             final bytes = await remote.downloadLogoBytes(logoPath);
             await local.cacheLogoBytes(
               serviceId: serviceId,
               logoPath: logoPath,
+              logoVersion: remoteValue.logoVersion,
               bytes: bytes,
             );
           } catch (_) {
-            // Metadata remains usable if the optional logo download fails.
+            // Metadata remains usable; the previous cache remains available
+            // until the replacement download succeeds.
           }
         }
         return remoteValue;
