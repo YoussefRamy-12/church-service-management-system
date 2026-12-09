@@ -268,33 +268,15 @@ BEGIN
   WHERE schemaname = 'storage' AND tablename = 'objects'
     AND policyname = 'service_logos_delete_admins';
 
-  IF NOT ('00000000-0000-0000-0000-000000000001/logo.jpg' ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)
+  IF NOT ('00000000-0000-0000-0000-000000000001/logo.jpg' ~ '^[0-9a-f-]{36}/logo[.](png|jpg|webp)$')
+     OR ('00000000-0000-0000-0000-000000000001/logo.jpeg' ~ '^[0-9a-f-]{36}/logo[.](png|jpg|webp)$')
+     OR v_select_qual NOT LIKE '%can_access_service%'
+     OR v_select_qual NOT LIKE '%split_part%'
+     OR v_select_qual NOT LIKE '%logo%'
      OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
      OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
      OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
-    RAISE EXCEPTION 'service-logos policies do not use the required membership/admin helpers';
-  END IF;
-END;
-$storage_policy_assert$;
-
-ROLLBACK;
-)
-     OR ('00000000-0000-0000-0000-000000000001/logo.jpeg' ~* '^[0-9a-f-]{36}/logo\\.(png|jpg|webp)
-     OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
-     OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
-     OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
-    RAISE EXCEPTION 'service-logos policies do not use the required membership/admin helpers';
-  END IF;
-END;
-$storage_policy_assert$;
-
-ROLLBACK;
-)
-     OR v_select_qual NOT LIKE '%can_access_service%' OR v_select_qual NOT LIKE '%split_part%' OR v_select_qual NOT LIKE '%logo%'
-     OR v_insert_check NOT LIKE '%is_overall_admin_for_service%'
-     OR v_update_qual NOT LIKE '%is_overall_admin_for_service%'
-     OR v_delete_qual NOT LIKE '%is_overall_admin_for_service%' THEN
-    RAISE EXCEPTION 'service-logos policies do not use the required membership/admin helpers';
+    RAISE EXCEPTION 'service-logos policies do not use the required membership/admin helpers or JPG-only extension rule';
   END IF;
 END;
 $storage_policy_assert$;

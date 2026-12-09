@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main, refactor/modular-monolith]
+    branches: [main, refactor/modular-monolith, 'feat/**']
   pull_request:
 
 permissions:

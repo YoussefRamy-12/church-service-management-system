@@ -62,6 +62,22 @@ void main() {
       await repository.getLogoBytes(service.logoPath!),
       orderedEquals(logoBytes),
     );
+
+    final replacementBytes = Uint8List.fromList([9, 8, 7]);
+    await repository.cacheLogoBytes(
+      serviceId: service.id,
+      logoPath: service.logoPath!,
+      logoVersion: service.logoVersion! + 1,
+      bytes: replacementBytes,
+    );
+    expect(
+      await repository.getLogoBytes(service.logoPath!),
+      orderedEquals(replacementBytes),
+    );
+    expect(
+      (await repository.getLogoCacheMetadata(service.id))?['logo_version'],
+      service.logoVersion! + 1,
+    );
     expect(
       (await repository.getLogoCacheMetadata(service.id))?['logo_version'],
       service.logoVersion,

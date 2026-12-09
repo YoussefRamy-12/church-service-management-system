@@ -481,7 +481,22 @@ class AppDatabase extends _$AppDatabase {
 
   /// Adds the logo revision to both metadata and binary cache records.
   Future<void> _ensureServiceLogoVersionSchema() async {
-    await customStatement('ALTER TABLE cached_services ADD COLUMN logo_version INTEGER');
-    await customStatement('ALTER TABLE cached_service_logo_bytes ADD COLUMN logo_version INTEGER');
+    final serviceColumns = await customSelect(
+      'PRAGMA table_info(cached_services)',
+    ).get();
+    if (!serviceColumns.any((row) => row.read<String>('name') == 'logo_version')) {
+      await customStatement(
+        'ALTER TABLE cached_services ADD COLUMN logo_version INTEGER',
+      );
+    }
+
+    final logoColumns = await customSelect(
+      'PRAGMA table_info(cached_service_logo_bytes)',
+    ).get();
+    if (!logoColumns.any((row) => row.read<String>('name') == 'logo_version')) {
+      await customStatement(
+        'ALTER TABLE cached_service_logo_bytes ADD COLUMN logo_version INTEGER',
+      );
+    }
   }
 }
