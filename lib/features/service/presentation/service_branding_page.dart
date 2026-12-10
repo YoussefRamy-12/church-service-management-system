@@ -514,6 +514,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                   ),
                 ),
                 ServicePaletteEditor(
+                  extractPalette: ref.read(serviceLogoPaletteExtractorProvider),
                   logoBytes: _pickedLogoBytes ??
                       (service.logoPath == null
                           ? null

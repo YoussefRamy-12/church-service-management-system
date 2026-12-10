@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:church_service_management_system/app/design/logo_palette_extractor.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:church_service_management_system/app/theme.dart';
@@ -254,11 +256,14 @@ Widget _page({
   bool online = true,
   LogoPicker? logoPicker,
   Uint8List? cachedLogoBytes,
+  ServiceLogoPaletteExtractor? paletteExtractor,
 }) => ProviderScope(
   overrides: [
     serviceRepositoryProvider.overrideWithValue(repository),
     serviceDetailsUpdaterProvider.overrideWithValue(remote.call),
       serviceLogoCleanupFailedProvider.overrideWithValue(false),
+    if (paletteExtractor != null)
+      serviceLogoPaletteExtractorProvider.overrideWithValue(paletteExtractor),
     connectivityServiceProvider.overrideWithValue(_FakeConnectivity(online)),
     logoPickerProvider.overrideWithValue(logoPicker ?? _FakeLogoPicker(null)),
     currentSessionIdentityProvider.overrideWith((ref) async => identity),
@@ -278,6 +283,12 @@ Widget _page({
   ),
 );
 
+Future<void> _pumpPage(WidgetTester tester, Widget child) async {
+  tester.view.physicalSize = const Size(1200, 1800);
+  tester.view.devicePixelRatio = 1;
+  await tester.pumpWidget(child);
+}
+
 Future<Uint8List> _solidLogoPng(Color color) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
@@ -296,30 +307,20 @@ Future<Uint8List> _solidLogoPng(Color color) async {
 void main() {
   testWidgets('active overall leader can open the branding editor', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_leader')),
       ),
     );
     await tester.pumpAndSettle();
-    if (find.byKey(const Key('branding_save')).evaluate().isEmpty) {
-      final context = tester.element(find.byType(ServiceBrandingPage));
-      final container = ProviderScope.containerOf(context);
-      debugPrint('DIAGNOSTIC identity: ${container.read(currentSessionIdentityProvider)}');
-      debugPrint('DIAGNOSTIC access: ${container.read(serviceBrandingAccessProvider(_serviceId))}');
-      debugPrint('DIAGNOSTIC service: ${container.read(serviceDetailsProvider(_serviceId))}');
-      debugDumpApp();
-    }
     expect(find.text('بيانات الخدمة'), findsOneWidget);
     expect(find.byKey(const Key('branding_save')), findsOneWidget);
   });
 
   testWidgets('active overall helper can open the branding editor', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_helper')),
@@ -332,8 +333,7 @@ void main() {
 
   testWidgets('active system admin can open the branding editor', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: const SuperAdminIdentity(
@@ -352,8 +352,7 @@ void main() {
 
   testWidgets('active leader for another service is denied', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(
@@ -411,8 +410,7 @@ void main() {
   testWidgets('Arabic name and English details save through existing update path', (tester) async {
     final repository = _FakeServiceRepository(_service());
     final remote = _FakeServiceDetailsUpdater(repository);
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: remote,
         identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -446,8 +444,7 @@ void main() {
   testWidgets('empty Arabic name is rejected before repository calls', (tester) async {
     final repository = _FakeServiceRepository(_service());
     final remote = _FakeServiceDetailsUpdater(repository);
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: remote,
         identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -466,8 +463,7 @@ void main() {
 
   testWidgets('offline banner is visible and editing and save are disabled', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_helper')),
@@ -490,8 +486,7 @@ void main() {
   testWidgets('offline repository exception is shown as a friendly Arabic message', (tester) async {
     final repository = _FakeServiceRepository(_service())
       ..brandingError = const ServiceBrandingOfflineException();
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -515,8 +510,7 @@ void main() {
       ..brandingError = const ServiceBrandingValidationException(
         'Logo format is invalid.',
       );
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -541,8 +535,7 @@ void main() {
     final png = Uint8List.fromList([
       0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
     ]);
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: remote,
         identity: ServantIdentity(_profile(role: 'overall_helper')),
@@ -566,8 +559,7 @@ void main() {
 
   testWidgets('invalid picked logo type is rejected before upload', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_helper')),
@@ -592,8 +584,7 @@ void main() {
 
   testWidgets('oversized picked logo is rejected before upload', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_helper')),
@@ -618,8 +609,7 @@ void main() {
       _service(logoPath: 'service-1/logo.png'),
     );
     final remote = _FakeServiceDetailsUpdater(repository);
-    await tester.pumpWidget(
-      _page(
+    await _pumpPage(tester, _page(
         repository: repository,
         remote: remote,
         identity: ServantIdentity(_profile(role: 'overall_helper')),
@@ -642,7 +632,7 @@ void main() {
   });
   testWidgets('palette suggestions appear and selecting one fills the color fields', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(_page(
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -662,7 +652,7 @@ void main() {
 
   testWidgets('manual palette edit is saved with manual source', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(_page(
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -682,7 +672,7 @@ void main() {
 
   testWidgets('low contrast warns and auto-fix reaches WCAG AA', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(_page(
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -716,7 +706,7 @@ void main() {
       accentColor: '#345678',
       paletteSource: PaletteSource.manual,
     ));
-    await tester.pumpWidget(_page(
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -739,7 +729,7 @@ void main() {
 
   testWidgets('offline palette preview remains visible while palette editing is disabled', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(_page(
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_helper')),
@@ -770,7 +760,7 @@ void main() {
     final pngHeader = Uint8List.fromList([
       0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
     ]);
-    await tester.pumpWidget(_page(
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -796,7 +786,7 @@ void main() {
 
   testWidgets('saving a selected suggestion sends all three colors with auto source', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(_page(
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -816,7 +806,7 @@ void main() {
 
   testWidgets('invalid HEX input is rejected before save', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    await tester.pumpWidget(_page(
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
@@ -843,16 +833,25 @@ void main() {
       _service(logoPath: 'service-1/logo.png'),
     );
     final cachedBytes = await _solidLogoPng(const Color(0xFF173A72));
-    await tester.pumpWidget(_page(
+    final extractedSuggestions = await tester.runAsync(
+      () => LogoPaletteExtractor.extract(cachedBytes).timeout(
+        const Duration(seconds: 30),
+      ),
+    );
+    expect(extractedSuggestions, isNotNull);
+    expect(extractedSuggestions, isNotEmpty);
+
+    await _pumpPage(tester, _page(
       repository: repository,
       remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_helper')),
       online: false,
       cachedLogoBytes: cachedBytes,
+      paletteExtractor: (bytes) async {
+        expect(bytes, orderedEquals(cachedBytes));
+        return extractedSuggestions!;
+      },
     ));
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(seconds: 1));
-    });
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('branding_palette_suggestion_0')), findsOneWidget);

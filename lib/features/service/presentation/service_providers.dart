@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/config_provider.dart';
@@ -13,6 +15,7 @@ import '../data/offline_first_service_repository.dart';
 import '../data/online_service_repository.dart';
 import '../data/supabase_service_repository.dart';
 import '../domain/repositories/service_repository.dart';
+import '../../../app/design/logo_palette_extractor.dart';
 import '../domain/entities/service.dart';
 import 'logo_picker.dart';
 import '../../auth/domain/entities/session_identity.dart';
@@ -41,6 +44,14 @@ final serviceDetailsUpdaterProvider = Provider<ServiceDetailsUpdater>((ref) {
 
 final serviceLogoCleanupFailedProvider = Provider<bool>((ref) {
   return ref.watch(remoteServiceRepositoryProvider).lastLogoCleanupFailed;
+});
+
+typedef ServiceLogoPaletteExtractor = Future<List<ServicePaletteSuggestion>>
+    Function(Uint8List bytes);
+
+final serviceLogoPaletteExtractorProvider =
+    Provider<ServiceLogoPaletteExtractor>((ref) {
+  return LogoPaletteExtractor.extract;
 });
 
 final serviceRepositoryProvider = Provider<ServiceRepository>((ref) {

@@ -31,6 +31,7 @@ class ServicePaletteEditor extends StatefulWidget {
     super.key,
     required this.logoBytes,
     required this.logoRevision,
+    this.extractPalette = LogoPaletteExtractor.extract,
     required this.initialPrimary,
     required this.initialSecondary,
     required this.initialAccent,
@@ -43,6 +44,8 @@ class ServicePaletteEditor extends StatefulWidget {
 
   final Uint8List? logoBytes;
   final String logoRevision;
+  final Future<List<ServicePaletteSuggestion>> Function(Uint8List bytes)
+      extractPalette;
   final String? initialPrimary;
   final String? initialSecondary;
   final String? initialAccent;
@@ -175,7 +178,7 @@ class _ServicePaletteEditorState extends State<ServicePaletteEditor> {
       _extractionError = null;
     });
     try {
-      final suggestions = await LogoPaletteExtractor.extract(bytes);
+      final suggestions = await widget.extractPalette(bytes);
       if (!mounted) return;
       setState(() {
         _suggestions = suggestions;
