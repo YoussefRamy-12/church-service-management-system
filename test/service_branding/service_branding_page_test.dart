@@ -219,7 +219,11 @@ class _FakeServiceRepository implements ServiceRepository {
 
 class _FakeRemoteRepository extends SupabaseServiceRepository {
   _FakeRemoteRepository(this.repository)
-    : super(SupabaseClient('https://example.supabase.co', 'test-key'));
+    : super(SupabaseClient(
+        'https://example.supabase.co',
+        'test-key',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      ));
 
   final _FakeServiceRepository repository;
   int updateServiceCalls = 0;

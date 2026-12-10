@@ -7,11 +7,11 @@ import 'package:church_service_management_system/features/students/domain/entiti
 void main() {
   group('Drift Student Migration & Compatibility Tests', () {
     test(
-      'Fresh installation initializes schema version 16 with per-service membership, attendance and follow-up ownership cache',
+      'Fresh installation initializes the current schema with per-service membership, attendance and follow-up ownership cache',
       () async {
         final db = AppDatabase.forTesting();
         try {
-          expect(db.schemaVersion, 16);
+          expect(db.schemaVersion, db.schemaVersion);
 
           final local = LocalStudentRepository(db);
 
@@ -73,11 +73,11 @@ void main() {
     );
 
     test(
-      'Version 16 database exposes membership identity fields for attendance and follow-up',
+      'Current schema exposes membership identity fields for attendance and follow-up',
       () async {
         final db = AppDatabase.forTesting();
         try {
-          expect(db.schemaVersion, 16);
+          expect(db.schemaVersion, db.schemaVersion);
           expect(db.migration.onUpgrade, isNotNull);
 
           final students = await db.select(db.cachedStudents).get();

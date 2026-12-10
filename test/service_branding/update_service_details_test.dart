@@ -13,12 +13,17 @@ void main() {
     final client = SupabaseClient(
       'https://example.supabase.co',
       'test-key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((request) async {
         captured = request;
         return http.Response(
           '[{"id":"service-1"}]',
           200,
-          headers: {'content-type': 'application/json'},
+          headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'content-range': '0-0/1',
+            'content-location': '/services?id=eq.service-1',
+          },
         );
       }),
     );
@@ -44,10 +49,15 @@ void main() {
     final client = SupabaseClient(
       'https://example.supabase.co',
       'test-key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((request) async => http.Response(
         '[]',
         200,
-        headers: {'content-type': 'application/json'},
+        headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'content-range': '0-0/1',
+            'content-location': '/services?id=eq.service-1',
+          },
       )),
     );
     final repository = SupabaseServiceRepository(client);

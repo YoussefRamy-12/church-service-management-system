@@ -18,7 +18,11 @@ import 'package:church_service_management_system/core/network/supabase_client_pr
 
 class _RecordingServiceRepository extends SupabaseServiceRepository {
   _RecordingServiceRepository()
-      : super(SupabaseClient('https://example.supabase.co', 'test-key'));
+      : super(SupabaseClient(
+          'https://example.supabase.co',
+          'test-key',
+          authOptions: const AuthClientOptions(autoRefreshToken: false),
+        ));
 
   String? serviceId;
   String? name;
@@ -42,6 +46,7 @@ void main() {
     final client = SupabaseClient(
       'https://example.supabase.co',
       'test-key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((request) async {
         if (request.url.path.endsWith('/services')) {
           return http.Response(
@@ -54,13 +59,21 @@ void main() {
               },
             ]),
             200,
-            headers: {'content-type': 'application/json'},
+            headers: {
+              'content-type': 'application/json; charset=utf-8',
+              'content-range': '0-0/1',
+              'content-location': '/services',
+            },
           );
         }
         return http.Response(
           '[]',
           200,
-          headers: {'content-type': 'application/json'},
+          headers: {
+              'content-type': 'application/json; charset=utf-8',
+              'content-range': '0-0/1',
+              'content-location': '/services',
+            },
         );
       }),
     );

@@ -172,6 +172,7 @@ GoRouter _router() => GoRouter(
     ),
     GoRoute(
       path: '/service/:serviceId',
+      builder: (context, state) => const Scaffold(body: Text('service')),
       routes: [
         ShellRoute(
           builder: (context, state, child) =>
