@@ -294,8 +294,10 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting() : super(testingDatabaseConnection());
   AppDatabase.forTestingWithConnection(super.connection);
 
+  static const currentSchemaVersion = 18;
+
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

@@ -11,7 +11,7 @@ void main() {
       () async {
         final db = AppDatabase.forTesting();
         try {
-          expect(db.schemaVersion, db.schemaVersion);
+          expect(db.schemaVersion, AppDatabase.currentSchemaVersion);
 
           final local = LocalStudentRepository(db);
 
@@ -77,7 +77,7 @@ void main() {
       () async {
         final db = AppDatabase.forTesting();
         try {
-          expect(db.schemaVersion, db.schemaVersion);
+          expect(db.schemaVersion, AppDatabase.currentSchemaVersion);
           expect(db.migration.onUpgrade, isNotNull);
 
           final students = await db.select(db.cachedStudents).get();

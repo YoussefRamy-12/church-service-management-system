@@ -24,6 +24,7 @@ void main() {
             'content-range': '0-0/1',
             'content-location': '/services?id=eq.service-1',
           },
+          request: request,
         );
       }),
     );
@@ -58,6 +59,7 @@ void main() {
             'content-range': '0-0/1',
             'content-location': '/services?id=eq.service-1',
           },
+        request: request,
       )),
     );
     final repository = SupabaseServiceRepository(client);
