@@ -33,6 +33,7 @@ Future<Uint8List> _solidPng(Color color) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('ServiceThemeFactory', () {
     test('computes WCAG contrast ratio', () {
       expect(
@@ -106,7 +107,9 @@ void main() {
   group('LogoPaletteExtractor pixel filtering', () {
     test('extract decodes logo bytes through Flutter Material 3', () async {
       final bytes = await _solidPng(const Color(0xFF173A72));
-      final suggestions = await LogoPaletteExtractor.extract(bytes);
+      final suggestions = await LogoPaletteExtractor.extract(bytes).timeout(
+        const Duration(seconds: 30),
+      );
       expect(suggestions, hasLength(3));
       expect(suggestions.any((s) => s.label == 'اقتراح Material 3'), isTrue);
       for (final suggestion in suggestions) {

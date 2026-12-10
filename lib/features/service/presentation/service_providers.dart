@@ -29,6 +29,20 @@ final remoteServiceRepositoryProvider = Provider<SupabaseServiceRepository>((
   return SupabaseServiceRepository(ref.watch(supabaseClientProvider));
 });
 
+typedef ServiceDetailsUpdater = Future<void> Function({
+  required String serviceId,
+  required String name,
+  required String churchName,
+});
+
+final serviceDetailsUpdaterProvider = Provider<ServiceDetailsUpdater>((ref) {
+  return ref.watch(remoteServiceRepositoryProvider).updateServiceDetails;
+});
+
+final serviceLogoCleanupFailedProvider = Provider<bool>((ref) {
+  return ref.watch(remoteServiceRepositoryProvider).lastLogoCleanupFailed;
+});
+
 final serviceRepositoryProvider = Provider<ServiceRepository>((ref) {
   final offlineEnabled = ref.watch(offlineSyncEnabledProvider);
   if (!offlineEnabled) {

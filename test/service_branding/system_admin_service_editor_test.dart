@@ -12,24 +12,15 @@ import 'package:church_service_management_system/features/auth/domain/entities/s
 import 'package:church_service_management_system/features/auth/domain/entities/system_admin_profile.dart';
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
 import 'package:church_service_management_system/features/auth/presentation/system_admin_home_page.dart';
-import 'package:church_service_management_system/features/service/data/supabase_service_repository.dart';
 import 'package:church_service_management_system/features/service/presentation/service_providers.dart';
 import 'package:church_service_management_system/core/network/supabase_client_provider.dart';
 
-class _RecordingServiceRepository extends SupabaseServiceRepository {
-  _RecordingServiceRepository()
-      : super(SupabaseClient(
-          'https://example.supabase.co',
-          'test-key',
-          authOptions: const AuthClientOptions(autoRefreshToken: false),
-        ));
-
+class _RecordingServiceDetailsUpdater {
   String? serviceId;
   String? name;
   String? churchName;
 
-  @override
-  Future<void> updateServiceDetails({
+  Future<void> call({
     required String serviceId,
     required String name,
     required String churchName,
@@ -39,10 +30,9 @@ class _RecordingServiceRepository extends SupabaseServiceRepository {
     this.churchName = churchName;
   }
 }
-
 void main() {
   testWidgets('system-admin editor delegates service changes to updateServiceDetails', (tester) async {
-    final remote = _RecordingServiceRepository();
+    final remote = _RecordingServiceDetailsUpdater();
     final client = SupabaseClient(
       'https://example.supabase.co',
       'test-key',
@@ -84,7 +74,7 @@ void main() {
       ProviderScope(
         overrides: [
           supabaseClientProvider.overrideWithValue(client),
-          remoteServiceRepositoryProvider.overrideWithValue(remote),
+          serviceDetailsUpdaterProvider.overrideWithValue(remote.call),
           currentSessionIdentityProvider.overrideWith(
             (ref) async => const SuperAdminIdentity(
               SystemAdminProfile(

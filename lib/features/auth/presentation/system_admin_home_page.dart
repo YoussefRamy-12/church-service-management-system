@@ -100,7 +100,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     );
     if (result == null || !mounted) return;
     try {
-      await ref.read(remoteServiceRepositoryProvider).updateServiceDetails(
+      await ref.read(serviceDetailsUpdaterProvider)(
         serviceId: service['id'] as String,
         name: result.$1,
         churchName: result.$2,
@@ -382,7 +382,10 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                   },
                 ),
                 const SizedBox(height: 24),
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     Text(
                       'قائمة الخدمات المسجلة',
@@ -390,12 +393,10 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(width: 8),
                     GlassBadge(
                       label: '${services.length} خدمة',
                       color: Theme.of(context).colorScheme.primary,
                     ),
-                    const Spacer(),
                     FilledButton.icon(
                       key: const Key('admin_add_service_btn'),
                       onPressed: _createService,
@@ -423,7 +424,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                         crossAxisCount: columns,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        mainAxisExtent: 150,
+                        mainAxisExtent: 168,
                       ),
                       itemBuilder: (context, index) {
                         final service = services[index];

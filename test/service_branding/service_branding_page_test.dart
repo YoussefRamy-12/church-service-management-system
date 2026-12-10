@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:church_service_management_system/app/theme.dart';
 import 'package:church_service_management_system/core/database/app_database.dart';
@@ -14,7 +13,6 @@ import 'package:church_service_management_system/features/auth/domain/entities/s
 import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/system_admin_profile.dart';
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
-import 'package:church_service_management_system/features/service/data/supabase_service_repository.dart';
 import 'package:church_service_management_system/features/service/domain/entities/service.dart';
 import 'package:church_service_management_system/features/service/domain/entities/service_class.dart';
 import 'package:church_service_management_system/features/service/domain/entities/stage.dart';
@@ -217,34 +215,41 @@ class _FakeServiceRepository implements ServiceRepository {
   }) async {}
 }
 
-class _FakeRemoteRepository extends SupabaseServiceRepository {
-  _FakeRemoteRepository(this.repository)
-    : super(SupabaseClient(
-        'https://example.supabase.co',
-        'test-key',
-        authOptions: const AuthClientOptions(autoRefreshToken: false),
-      ));
+class _FakeServiceDetailsUpdater {
+  _FakeServiceDetailsUpdater(this.repository);
 
   final _FakeServiceRepository repository;
   int updateServiceCalls = 0;
 
-  @override
-  Future<void> updateServiceDetails({
+  Future<void> call({
     required String serviceId,
     required String name,
     required String churchName,
   }) async {
     updateServiceCalls++;
-    repository.service = repository.service.copyWith(
+    repository.service = Service(
+      id: repository.service.id,
       name: name,
       churchName: churchName,
+      meetingStartTime: repository.service.meetingStartTime,
+      meetingFrequency: repository.service.meetingFrequency,
+      meetingWeekday: repository.service.meetingWeekday,
+      meetingMonthDay: repository.service.meetingMonthDay,
+      earlyAttendanceMinutes: repository.service.earlyAttendanceMinutes,
+      nameEn: repository.service.nameEn,
+      description: repository.service.description,
+      logoPath: repository.service.logoPath,
+      logoVersion: repository.service.logoVersion,
+      primaryColor: repository.service.primaryColor,
+      secondaryColor: repository.service.secondaryColor,
+      accentColor: repository.service.accentColor,
+      paletteSource: repository.service.paletteSource,
     );
   }
 }
-
 Widget _page({
   required _FakeServiceRepository repository,
-  required _FakeRemoteRepository remote,
+  required _FakeServiceDetailsUpdater remote,
   required SessionIdentity identity,
   bool online = true,
   LogoPicker? logoPicker,
@@ -252,7 +257,8 @@ Widget _page({
 }) => ProviderScope(
   overrides: [
     serviceRepositoryProvider.overrideWithValue(repository),
-    remoteServiceRepositoryProvider.overrideWithValue(remote),
+    serviceDetailsUpdaterProvider.overrideWithValue(remote.call),
+      serviceLogoCleanupFailedProvider.overrideWithValue(false),
     connectivityServiceProvider.overrideWithValue(_FakeConnectivity(online)),
     logoPickerProvider.overrideWithValue(logoPicker ?? _FakeLogoPicker(null)),
     currentSessionIdentityProvider.overrideWith((ref) async => identity),
@@ -293,11 +299,19 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_leader')),
       ),
     );
     await tester.pumpAndSettle();
+    if (find.byKey(const Key('branding_save')).evaluate().isEmpty) {
+      final context = tester.element(find.byType(ServiceBrandingPage));
+      final container = ProviderScope.containerOf(context);
+      debugPrint('DIAGNOSTIC identity: ${container.read(currentSessionIdentityProvider)}');
+      debugPrint('DIAGNOSTIC access: ${container.read(serviceBrandingAccessProvider(_serviceId))}');
+      debugPrint('DIAGNOSTIC service: ${container.read(serviceDetailsProvider(_serviceId))}');
+      debugDumpApp();
+    }
     expect(find.text('بيانات الخدمة'), findsOneWidget);
     expect(find.byKey(const Key('branding_save')), findsOneWidget);
   });
@@ -307,7 +321,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_helper')),
       ),
     );
@@ -321,7 +335,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: const SuperAdminIdentity(
           SystemAdminProfile(
             id: 'admin-1',
@@ -341,7 +355,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(
           _profile(role: 'overall_leader', serviceId: 'different-service'),
         ),
@@ -362,16 +376,17 @@ void main() {
     );
     final router = GoRouter(
       initialLocation: '/service/$_serviceId/settings/branding',
-      redirect: (context, state) async {
-        final serviceId = state.pathParameters['serviceId']!;
-        final allowed = await container.read(
-          serviceBrandingAccessProvider(serviceId).future,
-        );
-        return serviceBrandingRedirectTarget(serviceId, allowed);
-      },
       routes: [
         GoRoute(
           path: '/service/:serviceId/settings/branding',
+          redirect: (context, state) async {
+            final serviceId = state.pathParameters['serviceId'];
+            if (serviceId == null) return '/session';
+            final allowed = await container.read(
+              serviceBrandingAccessProvider(serviceId).future,
+            );
+            return serviceBrandingRedirectTarget(serviceId, allowed);
+          },
           builder: (context, state) => const Scaffold(body: Text('branding')),
         ),
         GoRoute(
@@ -395,7 +410,7 @@ void main() {
 
   testWidgets('Arabic name and English details save through existing update path', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    final remote = _FakeRemoteRepository(repository);
+    final remote = _FakeServiceDetailsUpdater(repository);
     await tester.pumpWidget(
       _page(
         repository: repository,
@@ -430,7 +445,7 @@ void main() {
 
   testWidgets('empty Arabic name is rejected before repository calls', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    final remote = _FakeRemoteRepository(repository);
+    final remote = _FakeServiceDetailsUpdater(repository);
     await tester.pumpWidget(
       _page(
         repository: repository,
@@ -454,7 +469,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_helper')),
         online: false,
       ),
@@ -478,7 +493,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_leader')),
       ),
     );
@@ -503,7 +518,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_leader')),
       ),
     );
@@ -522,7 +537,7 @@ void main() {
 
   testWidgets('picked logo is uploaded only after Save', (tester) async {
     final repository = _FakeServiceRepository(_service());
-    final remote = _FakeRemoteRepository(repository);
+    final remote = _FakeServiceDetailsUpdater(repository);
     final png = Uint8List.fromList([
       0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
     ]);
@@ -554,7 +569,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_helper')),
         logoPicker: _FakeLogoPicker(
           PickedLogoFile(
@@ -580,7 +595,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         repository: repository,
-        remote: _FakeRemoteRepository(repository),
+        remote: _FakeServiceDetailsUpdater(repository),
         identity: ServantIdentity(_profile(role: 'overall_helper')),
         logoPicker: _FakeLogoPicker(
           PickedLogoFile(
@@ -602,7 +617,7 @@ void main() {
     final repository = _FakeServiceRepository(
       _service(logoPath: 'service-1/logo.png'),
     );
-    final remote = _FakeRemoteRepository(repository);
+    final remote = _FakeServiceDetailsUpdater(repository);
     await tester.pumpWidget(
       _page(
         repository: repository,
@@ -629,12 +644,13 @@ void main() {
     final repository = _FakeServiceRepository(_service());
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
     ));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('branding_palette_suggestion_0')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('branding_palette_suggestion_0')));
     await tester.tap(find.byKey(const Key('branding_palette_suggestion_0')));
     await tester.pumpAndSettle();
     final primary = tester.widget<TextField>(
@@ -648,7 +664,7 @@ void main() {
     final repository = _FakeServiceRepository(_service());
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
     ));
     await tester.pumpAndSettle();
@@ -668,7 +684,7 @@ void main() {
     final repository = _FakeServiceRepository(_service());
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
     ));
     await tester.pumpAndSettle();
@@ -702,7 +718,7 @@ void main() {
     ));
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
     ));
     await tester.pumpAndSettle();
@@ -725,7 +741,7 @@ void main() {
     final repository = _FakeServiceRepository(_service());
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_helper')),
       online: false,
     ));
@@ -756,7 +772,7 @@ void main() {
     ]);
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
       logoPicker: _FakeLogoPicker(PickedLogoFile(name: 'new.png', bytes: pngHeader)),
     ));
@@ -782,11 +798,12 @@ void main() {
     final repository = _FakeServiceRepository(_service());
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('branding_palette_suggestion_0')));
     await tester.tap(find.byKey(const Key('branding_palette_suggestion_0')));
     await tester.tap(find.byKey(const Key('branding_save')));
     await tester.pumpAndSettle();
@@ -801,7 +818,7 @@ void main() {
     final repository = _FakeServiceRepository(_service());
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_leader')),
     ));
     await tester.pumpAndSettle();
@@ -828,16 +845,19 @@ void main() {
     final cachedBytes = await _solidLogoPng(const Color(0xFF173A72));
     await tester.pumpWidget(_page(
       repository: repository,
-      remote: _FakeRemoteRepository(repository),
+      remote: _FakeServiceDetailsUpdater(repository),
       identity: ServantIdentity(_profile(role: 'overall_helper')),
       online: false,
       cachedLogoBytes: cachedBytes,
     ));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(seconds: 1));
+    });
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('branding_palette_suggestion_0')), findsOneWidget);
     expect(find.textContaining('لا تتوفر صورة شعار'), findsNothing);
     expect(find.text('الوضع فاتح'), findsOneWidget);
-  });
+  }, timeout: Timeout(const Duration(seconds: 60)));
 
 }

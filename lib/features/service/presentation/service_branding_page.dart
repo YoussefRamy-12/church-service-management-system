@@ -259,7 +259,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
       // Reuse the same service-details update path used by the system-admin
       // service editor. church_name is passed through unchanged.
       if (arabicName != service.name) {
-        await ref.read(remoteServiceRepositoryProvider).updateServiceDetails(
+        await ref.read(serviceDetailsUpdaterProvider)(
           serviceId: widget.serviceId,
           name: arabicName,
           churchName: service.churchName,
@@ -288,7 +288,7 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
           _pickedLogoMimeType!,
         );
         _showCleanupWarning =
-            ref.read(remoteServiceRepositoryProvider).lastLogoCleanupFailed;
+            ref.read(serviceLogoCleanupFailedProvider);
       } else if (_removeLogo && service.logoPath != null) {
         await ref.read(serviceRepositoryProvider).removeLogo(widget.serviceId);
       }
