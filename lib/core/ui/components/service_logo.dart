@@ -24,7 +24,7 @@ class ServiceLogo extends ConsumerWidget {
   final String? logoPath;
   final int? logoVersion;
   final double size;
-  final Widget? fallback;
+  final Widget fallback;
   final Uint8List? previewBytes;
 
   @override
