@@ -861,6 +861,6 @@ void main() {
     expect(find.byKey(const Key('branding_palette_suggestion_0')), findsOneWidget);
     expect(find.textContaining('لا تتوفر صورة شعار'), findsNothing);
     expect(find.text('الوضع فاتح'), findsOneWidget);
-  }, timeout: Timeout(const Duration(seconds: 60)));
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
 }
