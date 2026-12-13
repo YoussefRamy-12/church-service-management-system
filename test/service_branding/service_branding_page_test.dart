@@ -284,8 +284,8 @@ Widget _page({
 );
 
 Future<void> _pumpPage(WidgetTester tester, Widget child) async {
-  if (tester.view.physicalSize != const Size(1200, 1800)) {
-    tester.view.physicalSize = const Size(1200, 1800);
+  if (tester.view.physicalSize != const Size(1200, 4200)) {
+    tester.view.physicalSize = const Size(1200, 4200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -318,15 +318,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    if (find.byKey(const Key('branding_save')).evaluate().isEmpty) {
-      final pageContext = tester.element(find.byType(ServiceBrandingPage));
-      final container = ProviderScope.containerOf(pageContext);
-      debugPrint('BRANDING_DIAGNOSTIC access: ${container.read(serviceBrandingAccessProvider(_serviceId))}');
-      debugPrint('BRANDING_DIAGNOSTIC details: ${container.read(serviceDetailsProvider(_serviceId))}');
-      debugPrint('BRANDING_DIAGNOSTIC repository: ${container.read(serviceRepositoryProvider).runtimeType}');
-      debugPrint('BRANDING_DIAGNOSTIC load error visible: ${find.text('تعذر تحميل بيانات الخدمة').evaluate().length}');
-      debugDumpApp();
-    }
     expect(find.text('بيانات الخدمة'), findsOneWidget);
     expect(find.byKey(const Key('branding_save')), findsOneWidget);
   });
