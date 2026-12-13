@@ -29,72 +29,6 @@ class _FailingServiceBrandingReader implements ServiceBrandingReader {
     required String logoPath,
     required int? logoVersion,
   }) async => Uint8List(0);
-  testWidgets('service picker keeps the original church icon when no logo exists', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          offlineSyncEnabledProvider.overrideWithValue(false),
-          serviceBrandingReaderProvider.overrideWithValue(
-            _TestBrandingReader(logoPath: null),
-          ),
-          currentSessionIdentityProvider.overrideWith(
-            (ref) async => const MultiServiceServantIdentity([
-              ServantProfile(
-                id: 'profile-1',
-                authUserId: 'user-1',
-                serviceId: 'service-1',
-                name: 'خادم اختبار',
-                role: 'class_servant',
-                accountStatus: 'active',
-              ),
-            ]),
-          ),
-        ],
-        child: const MaterialApp(home: SessionGate()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final icon = tester.widget<Icon>(find.byIcon(Icons.church_rounded));
-    expect(icon.size, 28);
-    expect(icon.color, Theme.of(tester.element(find.byType(Icon))).colorScheme.primary);
-    expect(find.text('خ'), findsNothing);
-  });
-
-  testWidgets('service picker displays the service logo when one exists', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          offlineSyncEnabledProvider.overrideWithValue(false),
-          serviceBrandingReaderProvider.overrideWithValue(
-            _TestBrandingReader(logoPath: 'service-1/logo.png'),
-          ),
-          currentSessionIdentityProvider.overrideWith(
-            (ref) async => const MultiServiceServantIdentity([
-              ServantProfile(
-                id: 'profile-1',
-                authUserId: 'user-1',
-                serviceId: 'service-1',
-                name: 'خادم اختبار',
-                role: 'class_servant',
-                accountStatus: 'active',
-              ),
-            ]),
-          ),
-        ],
-        child: const MaterialApp(home: SessionGate()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(Image), findsOneWidget);
-    expect(find.byIcon(Icons.church_rounded), findsNothing);
-  });
-
 }
 
 class _TestBrandingReader implements ServiceBrandingReader {
@@ -234,4 +168,70 @@ void main() {
     expect(brandingReader.requestCount, greaterThan(requestsBeforeRetry));
     expect(find.text('تعذر تحميل الخدمات'), findsOneWidget);
   });
+  testWidgets('service picker keeps the original church icon when no logo exists', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          offlineSyncEnabledProvider.overrideWithValue(false),
+          serviceBrandingReaderProvider.overrideWithValue(
+            _TestBrandingReader(logoPath: null),
+          ),
+          currentSessionIdentityProvider.overrideWith(
+            (ref) async => const MultiServiceServantIdentity([
+              ServantProfile(
+                id: 'profile-1',
+                authUserId: 'user-1',
+                serviceId: 'service-1',
+                name: 'خادم اختبار',
+                role: 'class_servant',
+                accountStatus: 'active',
+              ),
+            ]),
+          ),
+        ],
+        child: const MaterialApp(home: SessionGate()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final icon = tester.widget<Icon>(find.byIcon(Icons.church_rounded));
+    expect(icon.size, 28);
+    expect(icon.color, Theme.of(tester.element(find.byIcon(Icons.church_rounded))).colorScheme.primary);
+    expect(find.text('خ'), findsNothing);
+  });
+
+  testWidgets('service picker displays the service logo when one exists', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          offlineSyncEnabledProvider.overrideWithValue(false),
+          serviceBrandingReaderProvider.overrideWithValue(
+            _TestBrandingReader(logoPath: 'service-1/logo.png'),
+          ),
+          currentSessionIdentityProvider.overrideWith(
+            (ref) async => const MultiServiceServantIdentity([
+              ServantProfile(
+                id: 'profile-1',
+                authUserId: 'user-1',
+                serviceId: 'service-1',
+                name: 'خادم اختبار',
+                role: 'class_servant',
+                accountStatus: 'active',
+              ),
+            ]),
+          ),
+        ],
+        child: const MaterialApp(home: SessionGate()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.church_rounded), findsNothing);
+  });
+
 }

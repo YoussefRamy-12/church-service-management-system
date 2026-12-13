@@ -26,7 +26,7 @@ class _FakeServiceRepository implements ServiceRepository {
   _FakeServiceRepository({this.logoPath});
   final String? logoPath;
   @override
-  Future<Service?> getService(String serviceId) async => const Service(
+  Future<Service?> getService(String serviceId) async => Service(
         id: 'service-1',
         name: 'خدمة الفتيان',
         churchName: 'كنيسة العذراء',
@@ -122,42 +122,6 @@ class _FakeServiceRepository implements ServiceRepository {
     required String startDate,
     required String endDate,
   }) async {}
-  testWidgets('dashboard keeps the original rounded-square church fallback', (
-    tester,
-  ) async {
-    await tester.pumpWidget(createWidget(role: 'overall_leader'));
-    await tester.pumpAndSettle();
-
-    final icon = tester.widget<Icon>(find.byIcon(Icons.church_rounded));
-    expect(icon.size, 26);
-    final containerFinder = find.ancestor(
-      of: find.byIcon(Icons.church_rounded),
-      matching: find.byType(Container),
-    ).first;
-    final fallback = tester.widget<Container>(containerFinder);
-    expect(fallback.width, 48);
-    expect(fallback.height, 48);
-    final decoration = fallback.decoration! as BoxDecoration;
-    expect(decoration.borderRadius, BorderRadius.circular(12));
-    expect(find.text('خ'), findsNothing);
-
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('dashboard displays the service logo when one exists', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      createWidget(role: 'overall_leader', logoPath: 'service-1/logo.png'),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(Image), findsOneWidget);
-    expect(find.byIcon(Icons.church_rounded), findsNothing);
-
-    await tester.pumpWidget(const SizedBox());
-  });
-
 }
 
 class _FakeStudentRepository implements StudentRepository {
@@ -414,4 +378,40 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('dashboard keeps the original rounded-square church fallback', (
+    tester,
+  ) async {
+    await tester.pumpWidget(createWidget(role: 'overall_leader'));
+    await tester.pumpAndSettle();
+
+    final icon = tester.widget<Icon>(find.byIcon(Icons.church_rounded));
+    expect(icon.size, 26);
+    final containerFinder = find.ancestor(
+      of: find.byIcon(Icons.church_rounded),
+      matching: find.byType(Container),
+    ).first;
+    final fallback = tester.widget<Container>(containerFinder);
+    expect(fallback.width, 48);
+    expect(fallback.height, 48);
+    final decoration = fallback.decoration! as BoxDecoration;
+    expect(decoration.borderRadius, BorderRadius.circular(12));
+    expect(find.text('خ'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('dashboard displays the service logo when one exists', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      createWidget(role: 'overall_leader', logoPath: 'service-1/logo.png'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.church_rounded), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
 }
