@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,7 +28,7 @@ class _BrandingReader implements ServiceBrandingReader {
   ));
 }
 
-Widget _buildAdminPage(WidgetTester tester, {String? logoPath}) {
+Widget _buildAdminPage({String? logoPath}) {
   final client = SupabaseClient(
     'http://localhost:54321',
     'test-anon-key',
@@ -67,7 +68,7 @@ void main() {
   testWidgets('system admin card keeps the original 24px church icon without a logo', (
     tester,
   ) async {
-    await tester.pumpWidget(_buildAdminPage(tester));
+    await tester.pumpWidget(_buildAdminPage());
     await tester.pumpAndSettle();
 
     final card = find.byKey(const Key('admin_service_service-1'));
@@ -88,7 +89,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _buildAdminPage(tester, logoPath: 'service-1/logo.png'),
+      _buildAdminPage(logoPath: 'service-1/logo.png'),
     );
     await tester.pumpAndSettle();
 
