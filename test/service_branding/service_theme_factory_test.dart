@@ -58,6 +58,28 @@ void main() {
       );
     });
 
+    test('auto-fix reaches WCAG AA at both lightness extremes', () {
+      final darkened = ServiceThemeFactory.ensureContrast(
+        Colors.white,
+        Colors.white,
+      );
+      final lightened = ServiceThemeFactory.ensureContrast(
+        Colors.black,
+        Colors.white,
+      );
+
+      expect(
+        ServiceThemeFactory.contrastRatio(Colors.white, darkened),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        ServiceThemeFactory.contrastRatio(Colors.white, lightened),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(darkened.computeLuminance(), lessThan(1));
+      expect(lightened.computeLuminance(), greaterThan(0));
+    });
+
     test('builds light and dark schemes with contrast-safe foregrounds', () {
       for (final brightness in Brightness.values) {
         final scheme = ServiceThemeFactory.buildColorScheme(

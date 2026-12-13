@@ -94,7 +94,7 @@ abstract final class ServiceThemeFactory {
     final hsl = HSLColor.fromColor(background);
     Color? best;
     var bestDelta = double.infinity;
-    for (var step = 1; step <= 500; step++) {
+    for (var step = 1; step <= 1000; step++) {
       final delta = step / 1000;
       for (final direction in const [-1.0, 1.0]) {
         final lightness = (hsl.lightness + delta * direction).clamp(0.0, 1.0).toDouble();
