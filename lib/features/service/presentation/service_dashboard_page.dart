@@ -208,6 +208,21 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                                 logoPath: service.logoPath,
                                 logoVersion: service.logoVersion,
                                 size: 48,
+                                fallback: Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme.primary
+                                        .withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    Icons.church_rounded,
+                                    color: Theme.of(context).colorScheme.primary,
+                                    size: 26,
+                                  ),
+                                ),
                               ),
                               const SizedBox(width: 16),
                               Expanded(

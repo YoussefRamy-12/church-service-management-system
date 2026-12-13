@@ -444,6 +444,11 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                                       logoPath: service['logo_path'] as String?,
                                       logoVersion: service['logo_version'] as int?,
                                       size: 44,
+                                      fallback: Icon(
+                                        Icons.church_rounded,
+                                        color: Theme.of(context).colorScheme.primary,
+                                        size: 24,
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(

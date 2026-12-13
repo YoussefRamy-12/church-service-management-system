@@ -15,7 +15,7 @@ class ServiceLogo extends ConsumerWidget {
     required this.logoPath,
     this.logoVersion,
     required this.size,
-    this.fallback,
+    this.fallback = const SizedBox.shrink(),
     this.previewBytes,
   });
 
@@ -29,70 +29,40 @@ class ServiceLogo extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    final initial = serviceName.trim().isEmpty
-        ? '؟'
-        : String.fromCharCode(serviceName.trim().runes.first);
-    final fallbackWidget = fallback ??
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Text(
-              initial,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
+    Widget imageOrFallback(Uint8List? bytes) {
+      if (bytes == null || bytes.isEmpty) return fallback;
+      final imageSize = size > 44 ? 44.0 : size;
+      return Semantics(
+        identifier: 'service-logo-$serviceId',
+        label: 'شعار $serviceName',
+        image: true,
+        child: SizedBox(
+          width: imageSize,
+          height: imageSize,
+          child: ClipOval(
+            child: Image.memory(
+              bytes,
+              width: imageSize,
+              height: imageSize,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (context, error, stackTrace) => fallback,
             ),
           ),
-        );
-
-    Widget imageOrFallback(Uint8List? bytes) {
-      if (bytes == null || bytes.isEmpty) return fallbackWidget;
-      return Image.memory(
-        bytes,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (context, error, stackTrace) => fallbackWidget,
-      );
-    }
-
-    final Widget content;
-    if (previewBytes != null) {
-      content = imageOrFallback(previewBytes);
-    } else if (logoPath == null || logoPath!.isEmpty) {
-      content = fallbackWidget;
-    } else {
-      final logo = ref.watch(
-        serviceLogoBytesProvider((serviceId, logoPath!, logoVersion)),
-      );
-      content = logo.when(
-        data: imageOrFallback,
-        loading: () => Center(
-          child: SizedBox(
-            width: size * 0.28,
-            height: size * 0.28,
-            child: const CircularProgressIndicator(strokeWidth: 2),
-          ),
         ),
-        error: (error, stackTrace) => fallbackWidget,
       );
     }
 
-    return Semantics(
-      identifier: 'service-logo-$serviceId',
-      label: 'شعار $serviceName',
-      image: true,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: ClipOval(child: content),
-      ),
+    if (previewBytes != null) return imageOrFallback(previewBytes);
+    if (logoPath == null || logoPath!.isEmpty) return fallback;
+
+    final logo = ref.watch(
+      serviceLogoBytesProvider((serviceId, logoPath!, logoVersion)),
+    );
+    return logo.when(
+      data: imageOrFallback,
+      loading: () => fallback,
+      error: (error, stackTrace) => fallback,
     );
   }
 }

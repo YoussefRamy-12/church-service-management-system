@@ -261,6 +261,11 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
                                     logoPath: service?.logoPath,
                                     logoVersion: service?.logoVersion,
                                     size: 44,
+                                    fallback: Icon(
+                                      Icons.church_rounded,
+                                      size: 28,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
