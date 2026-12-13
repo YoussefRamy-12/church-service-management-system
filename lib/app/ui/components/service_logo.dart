@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../service_providers.dart';
+import '../../providers/service_branding_providers.dart';
 
 /// Generic service logo presentation. It reads bytes through the repository,
 /// which transparently serves the Drift cache when the app is offline.

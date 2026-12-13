@@ -81,9 +81,11 @@ void main() {
   testWidgets('service picker shows retry when service names cannot load', (
     tester,
   ) async {
-    final httpClient = MockClient(
-      (_) async => http.Response('{"message":"unavailable"}', 503),
-    );
+    var requestCount = 0;
+    final httpClient = MockClient((_) async {
+      requestCount++;
+      return http.Response('{"message":"unavailable"}', 503);
+    });
     addTearDown(httpClient.close);
     final client = SupabaseClient(
       'http://127.0.0.1:1',
@@ -123,5 +125,14 @@ void main() {
     expect(find.text('تعذر تحميل الخدمات'), findsOneWidget);
     expect(find.text('تحقق من الاتصال ثم أعد المحاولة.'), findsOneWidget);
     expect(find.text('إعادة المحاولة'), findsOneWidget);
+
+    final requestsBeforeRetry = requestCount;
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+
+    expect(requestCount, greaterThan(requestsBeforeRetry));
+    expect(find.text('تعذر تحميل الخدمات'), findsOneWidget);
   });
 }

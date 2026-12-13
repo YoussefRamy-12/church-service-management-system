@@ -12,8 +12,8 @@ import '../../../core/config/config_provider.dart';
 import '../../../core/sync/sync_engine_provider.dart';
 import '../../../core/network/supabase_client_provider.dart';
 import '../../attendance/presentation/meeting_providers.dart';
-import '../../service/presentation/service_providers.dart';
-import '../../service/presentation/widgets/service_logo.dart';
+import '../../../app/providers/service_branding_providers.dart';
+import '../../../app/ui/components/service_logo.dart';
 
 class SessionGate extends ConsumerWidget {
   const SessionGate({super.key});
@@ -142,126 +142,166 @@ class _ServiceChooser extends ConsumerStatefulWidget {
 
 class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('اختر الخدمة'),
-      actions: [
-        IconButton(
-          tooltip: 'تسجيل الخروج',
-          onPressed: () async {
-            await signOutAndGoToLogin(ref, context);
-          },
-          icon: const Icon(Icons.logout_rounded),
+  Widget build(BuildContext context) {
+    final serviceStates = <String, AsyncValue<ServiceThemeBranding?>>{
+      for (final profile in widget.profiles)
+        profile.serviceId: ref.watch(
+          serviceThemeBrandingProvider(profile.serviceId),
         ),
-      ],
-    ),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          shrinkWrap: true,
-          children: [
-            Text(
-              'حسابك مرتبط بأكثر من خدمة',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
+    };
+    final hasServiceNameError = serviceStates.values.any(
+      (state) => state.hasError && !state.hasValue,
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('اختر الخدمة'),
+        actions: [
+          IconButton(
+            tooltip: 'تسجيل الخروج',
+            onPressed: () async {
+              await signOutAndGoToLogin(ref, context);
+            },
+            icon: const Icon(Icons.logout_rounded),
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            shrinkWrap: true,
+            children: [
+              Text(
+                'حسابك مرتبط بأكثر من خدمة',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text('اختر الخدمة التي تريد فتحها الآن.'),
-            const SizedBox(height: 20),
-            if (widget.profiles.isEmpty)
-              const EmptyState(
-                icon: Icons.church_outlined,
-                title: 'لا توجد خدمات مرتبطة',
-                message: 'تواصل مع مسؤول النظام لربط حسابك بخدمة.',
-              )
-            else
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 768 ? 2 : 1;
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: widget.profiles.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      mainAxisExtent: 112,
-                    ),
-                    itemBuilder: (context, index) {
-                      final profile = widget.profiles[index];
-                      return Consumer(
-                        builder: (context, itemRef, _) {
-                          final serviceState = itemRef.watch(
-                            serviceThemeBrandingProvider(profile.serviceId),
-                          );
-                          final service = serviceState.hasValue
-                              ? serviceState.value
-                              : null;
-                          final name = service?.name ?? 'الخدمة';
-                          return Card(
-                            key: Key('session_service_${profile.serviceId}'),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () async {
-                                ref.read(selectedServantProfileProvider.notifier).state = profile;
-                                try {
-                                  await ref.read(meetingRepositoryProvider).refresh(profile.serviceId);
-                                } catch (_) {}
-                                if (!context.mounted) return;
-                                context.go('/service/${profile.serviceId}/dashboard');
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Row(
-                                  children: [
-                                    ServiceLogo(
-                                      serviceId: profile.serviceId,
-                                      serviceName: name,
-                                      logoPath: service?.logoPath,
-                                      logoVersion: service?.logoVersion,
-                                      size: 44,
+              const SizedBox(height: 8),
+              const Text('اختر الخدمة التي تريد فتحها الآن.'),
+              const SizedBox(height: 20),
+              if (hasServiceNameError) ...[
+                const StatusBanner(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'تعذر تحميل الخدمات',
+                  message: 'تحقق من الاتصال ثم أعد المحاولة.',
+                  tone: StatusTone.error,
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      for (final profile in widget.profiles) {
+                        ref.invalidate(
+                          serviceThemeBrandingProvider(profile.serviceId),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('إعادة المحاولة'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (widget.profiles.isEmpty)
+                const EmptyState(
+                  icon: Icons.church_outlined,
+                  title: 'لا توجد خدمات مرتبطة',
+                  message: 'تواصل مع مسؤول النظام لربط حسابك بخدمة.',
+                )
+              else
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 768 ? 2 : 1;
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: widget.profiles.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent: 112,
+                      ),
+                      itemBuilder: (context, index) {
+                        final profile = widget.profiles[index];
+                        final serviceState = serviceStates[profile.serviceId]!;
+                        final service = serviceState.hasValue
+                            ? serviceState.value
+                            : null;
+                        final name = service?.name ?? 'الخدمة';
+                        return Card(
+                          key: Key('session_service_${profile.serviceId}'),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () async {
+                              ref
+                                  .read(selectedServantProfileProvider.notifier)
+                                  .state = profile;
+                              try {
+                                await ref
+                                    .read(meetingRepositoryProvider)
+                                    .refresh(profile.serviceId);
+                              } catch (_) {}
+                              if (!context.mounted) return;
+                              context.go(
+                                '/service/${profile.serviceId}/dashboard',
+                              );
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  ServiceLogo(
+                                    serviceId: profile.serviceId,
+                                    serviceName: name,
+                                    logoPath: service?.logoPath,
+                                    logoVersion: service?.logoVersion,
+                                    size: 44,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleMedium,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Chip(
+                                          visualDensity: VisualDensity.compact,
+                                          label: Text(_roleLabel(profile.role)),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(context).textTheme.titleMedium,
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Chip(
-                                            visualDensity: VisualDensity.compact,
-                                            label: Text(_roleLabel(profile.role)),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Icon(Icons.chevron_left_rounded),
-                                  ],
-                                ),
+                                  ),
+                                  const Icon(Icons.chevron_left_rounded),
+                                ],
                               ),
                             ),
-                          );
-                        },
-                      );
-                    },
-                  );
-                },
-              ),
-          ],
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   String _roleLabel(String role) => formatRoleLabel(role);
 }
