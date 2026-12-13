@@ -31,25 +31,12 @@ class ServiceLogo extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     Widget imageOrFallback(Uint8List? bytes) {
       if (bytes == null || bytes.isEmpty) return fallback;
-      final imageSize = size > 44 ? 44.0 : size;
-      return Semantics(
-        identifier: 'service-logo-$serviceId',
-        label: 'شعار $serviceName',
-        image: true,
-        child: SizedBox(
-          width: imageSize,
-          height: imageSize,
-          child: ClipOval(
-            child: Image.memory(
-              bytes,
-              width: imageSize,
-              height: imageSize,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              errorBuilder: (context, error, stackTrace) => fallback,
-            ),
-          ),
-        ),
+      return _ServiceLogoImage(
+        bytes: bytes,
+        serviceId: serviceId,
+        serviceName: serviceName,
+        size: size > 44 ? 44 : size,
+        fallback: fallback,
       );
     }
 
@@ -63,6 +50,67 @@ class ServiceLogo extends ConsumerWidget {
       data: imageOrFallback,
       loading: () => fallback,
       error: (error, stackTrace) => fallback,
+    );
+  }
+}
+
+class _ServiceLogoImage extends StatefulWidget {
+  const _ServiceLogoImage({
+    required this.bytes,
+    required this.serviceId,
+    required this.serviceName,
+    required this.size,
+    required this.fallback,
+  });
+
+  final Uint8List bytes;
+  final String serviceId;
+  final String serviceName;
+  final double size;
+  final Widget fallback;
+
+  @override
+  State<_ServiceLogoImage> createState() => _ServiceLogoImageState();
+}
+
+class _ServiceLogoImageState extends State<_ServiceLogoImage> {
+  bool _decodeFailed = false;
+
+  @override
+  void didUpdateWidget(covariant _ServiceLogoImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.bytes, widget.bytes)) {
+      _decodeFailed = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_decodeFailed) return widget.fallback;
+
+    return Semantics(
+      identifier: 'service-logo-${widget.serviceId}',
+      label: 'شعار ${widget.serviceName}',
+      image: true,
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: ClipOval(
+          child: Image.memory(
+            widget.bytes,
+            width: widget.size,
+            height: widget.size,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (context, error, stackTrace) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() => _decodeFailed = true);
+              });
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
     );
   }
 }
