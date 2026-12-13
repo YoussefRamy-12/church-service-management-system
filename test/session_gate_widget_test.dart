@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,99 @@ class _FailingServiceBrandingReader implements ServiceBrandingReader {
     required String logoPath,
     required int? logoVersion,
   }) async => Uint8List(0);
+  testWidgets('service picker keeps the original church icon when no logo exists', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          offlineSyncEnabledProvider.overrideWithValue(false),
+          serviceBrandingReaderProvider.overrideWithValue(
+            _TestBrandingReader(logoPath: null),
+          ),
+          currentSessionIdentityProvider.overrideWith(
+            (ref) async => const MultiServiceServantIdentity([
+              ServantProfile(
+                id: 'profile-1',
+                authUserId: 'user-1',
+                serviceId: 'service-1',
+                name: 'خادم اختبار',
+                role: 'class_servant',
+                accountStatus: 'active',
+              ),
+            ]),
+          ),
+        ],
+        child: const MaterialApp(home: SessionGate()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final icon = tester.widget<Icon>(find.byIcon(Icons.church_rounded));
+    expect(icon.size, 28);
+    expect(icon.color, Theme.of(tester.element(find.byType(Icon))).colorScheme.primary);
+    expect(find.text('خ'), findsNothing);
+  });
+
+  testWidgets('service picker displays the service logo when one exists', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          offlineSyncEnabledProvider.overrideWithValue(false),
+          serviceBrandingReaderProvider.overrideWithValue(
+            _TestBrandingReader(logoPath: 'service-1/logo.png'),
+          ),
+          currentSessionIdentityProvider.overrideWith(
+            (ref) async => const MultiServiceServantIdentity([
+              ServantProfile(
+                id: 'profile-1',
+                authUserId: 'user-1',
+                serviceId: 'service-1',
+                name: 'خادم اختبار',
+                role: 'class_servant',
+                accountStatus: 'active',
+              ),
+            ]),
+          ),
+        ],
+        child: const MaterialApp(home: SessionGate()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.church_rounded), findsNothing);
+  });
+
+}
+
+class _TestBrandingReader implements ServiceBrandingReader {
+  _TestBrandingReader({required this.logoPath});
+  final String? logoPath;
+
+  @override
+  Stream<ServiceThemeBranding?> watchBranding(String serviceId) async* {
+    yield (
+      serviceId: serviceId,
+      name: 'خدمة الاختبار',
+      logoPath: logoPath,
+      logoVersion: 1,
+      primaryColor: null,
+      secondaryColor: null,
+      accentColor: null,
+    );
+  }
+
+  @override
+  Future<Uint8List> readLogoBytes({
+    required String serviceId,
+    required String logoPath,
+    required int? logoVersion,
+  }) async => Uint8List.fromList(base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/XioAAAAASUVORK5CYII=',
+  ));
 }
 
 void main() {
