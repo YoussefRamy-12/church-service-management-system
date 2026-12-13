@@ -150,7 +150,7 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
         ),
     };
     final hasServiceNameError = serviceStates.values.any(
-      (state) => state.hasError && !state.hasValue,
+      (state) => state.hasError && state.value == null,
     );
 
     return Scaffold(

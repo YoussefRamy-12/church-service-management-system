@@ -70,6 +70,9 @@ void main() {
         localServiceRepositoryProvider.overrideWithValue(local),
         serviceRepositoryProvider.overrideWithValue(repository),
         connectivityServiceProvider.overrideWithValue(_OfflineConnectivity()),
+        serviceBrandingReaderProvider.overrideWith(
+          (ref) => ref.watch(serviceBrandingReaderImplementationProvider),
+        ),
       ],
     );
     addTearDown(container.dispose);

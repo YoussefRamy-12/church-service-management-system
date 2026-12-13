@@ -53,6 +53,9 @@ void main() {
       overrides: [
         localServiceRepositoryProvider.overrideWithValue(local),
         serviceRepositoryProvider.overrideWithValue(repository),
+        serviceBrandingReaderProvider.overrideWith(
+          (ref) => ref.watch(serviceBrandingReaderImplementationProvider),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -101,6 +104,9 @@ void main() {
       overrides: [
         localServiceRepositoryProvider.overrideWithValue(local),
         serviceRepositoryProvider.overrideWithValue(repository),
+        serviceBrandingReaderProvider.overrideWith(
+          (ref) => ref.watch(serviceBrandingReaderImplementationProvider),
+        ),
       ],
     );
     addTearDown(container.dispose);
