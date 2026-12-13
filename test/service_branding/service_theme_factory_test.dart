@@ -65,7 +65,7 @@ void main() {
       );
       final lightened = ServiceThemeFactory.ensureContrast(
         Colors.black,
-        Colors.white,
+        Colors.black,
       );
 
       expect(
@@ -73,7 +73,7 @@ void main() {
         greaterThanOrEqualTo(4.5),
       );
       expect(
-        ServiceThemeFactory.contrastRatio(Colors.white, lightened),
+        ServiceThemeFactory.contrastRatio(Colors.black, lightened),
         greaterThanOrEqualTo(4.5),
       );
       expect(darkened.computeLuminance(), lessThan(1));
