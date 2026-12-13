@@ -1,18 +1,34 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthClientOptions, SupabaseClient;
 
 import 'package:church_service_management_system/core/config/config_provider.dart';
-import 'package:church_service_management_system/core/network/supabase_client_provider.dart';
+import 'package:church_service_management_system/core/providers/service_branding_provider.dart';
 
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
 import 'package:church_service_management_system/features/auth/presentation/session_gate.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/session_identity.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
+
+class _FailingServiceBrandingReader implements ServiceBrandingReader {
+  int requestCount = 0;
+
+  @override
+  Stream<ServiceThemeBranding?> watchBranding(String serviceId) async* {
+    requestCount++;
+    yield null;
+    throw Exception('service lookup failed');
+  }
+
+  @override
+  Future<Uint8List> readLogoBytes({
+    required String serviceId,
+    required String logoPath,
+    required int? logoVersion,
+  }) async => Uint8List(0);
+}
 
 void main() {
   testWidgets('session gate rejects an account without an active identity', (
@@ -81,25 +97,14 @@ void main() {
   testWidgets('service picker shows retry when service names cannot load', (
     tester,
   ) async {
-    var requestCount = 0;
-    final httpClient = MockClient((_) async {
-      requestCount++;
-      return http.Response('{"message":"unavailable"}', 503);
-    });
-    addTearDown(httpClient.close);
-    final client = SupabaseClient(
-      'http://127.0.0.1:1',
-      'test-key',
-      authOptions: const AuthClientOptions(autoRefreshToken: false),
-      httpClient: httpClient,
-    );
+    final brandingReader = _FailingServiceBrandingReader();
 
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
         overrides: [
           offlineSyncEnabledProvider.overrideWithValue(false),
-          supabaseClientProvider.overrideWithValue(client),
+          serviceBrandingReaderProvider.overrideWithValue(brandingReader),
           currentSessionIdentityProvider.overrideWith(
             (ref) async => const MultiServiceServantIdentity([
               ServantProfile(
@@ -126,13 +131,13 @@ void main() {
     expect(find.text('تحقق من الاتصال ثم أعد المحاولة.'), findsOneWidget);
     expect(find.text('إعادة المحاولة'), findsOneWidget);
 
-    final requestsBeforeRetry = requestCount;
+    final requestsBeforeRetry = brandingReader.requestCount;
     await tester.tap(find.text('إعادة المحاولة'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 10));
     await tester.pump();
 
-    expect(requestCount, greaterThan(requestsBeforeRetry));
+    expect(brandingReader.requestCount, greaterThan(requestsBeforeRetry));
     expect(find.text('تعذر تحميل الخدمات'), findsOneWidget);
   });
 }

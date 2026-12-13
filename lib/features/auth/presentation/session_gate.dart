@@ -12,8 +12,8 @@ import '../../../core/config/config_provider.dart';
 import '../../../core/sync/sync_engine_provider.dart';
 import '../../../core/network/supabase_client_provider.dart';
 import '../../attendance/presentation/meeting_providers.dart';
-import '../../../app/providers/service_branding_providers.dart';
-import '../../../app/ui/components/service_logo.dart';
+import '../../../core/providers/service_branding_provider.dart';
+import '../../../core/ui/components/service_logo.dart';
 
 class SessionGate extends ConsumerWidget {
   const SessionGate({super.key});

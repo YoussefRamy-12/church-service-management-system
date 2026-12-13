@@ -5,8 +5,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/supabase_client_provider.dart';
-import '../../../app/providers/service_branding_providers.dart';
-import '../../../app/ui/components/service_logo.dart';
+import '../../../core/providers/service_branding_provider.dart';
+import '../../../core/ui/components/service_logo.dart';
 import 'auth_providers.dart';
 import '../domain/entities/session_identity.dart';
 

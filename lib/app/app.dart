@@ -30,7 +30,7 @@ import '../features/auth/presentation/servant_registration_requests_page.dart';
 import '../features/auth/presentation/password_recovery_pages.dart';
 import '../features/service/presentation/service_settings_page.dart';
 import '../features/service/presentation/service_branding_page.dart';
-import '../features/service/presentation/service_providers.dart';
+import '../features/service/service.dart';
 import '../features/settings/presentation/global_settings_page.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/students/presentation/students_page.dart';
