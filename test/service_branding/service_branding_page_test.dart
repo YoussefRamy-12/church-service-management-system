@@ -845,13 +845,18 @@ void main() {
     final repository = _FakeServiceRepository(
       _service(logoPath: 'service-1/logo.png'),
     );
-    final cachedBytes = await _solidLogoPng(const Color(0xFF173A72));
-    final extractedSuggestions = await tester.runAsync(
-      () => LogoPaletteExtractor.extract(cachedBytes).timeout(
+    final imageAndSuggestions = await tester.runAsync(() async {
+      final bytes = await _solidLogoPng(
+        const Color(0xFF173A72),
+      ).timeout(const Duration(seconds: 15));
+      final suggestions = await LogoPaletteExtractor.extract(bytes).timeout(
         const Duration(seconds: 30),
-      ),
-    );
-    expect(extractedSuggestions, isNotNull);
+      );
+      return (bytes, suggestions);
+    });
+    expect(imageAndSuggestions, isNotNull);
+    final cachedBytes = imageAndSuggestions!.$1;
+    final extractedSuggestions = imageAndSuggestions.$2;
     expect(extractedSuggestions, isNotEmpty);
 
     await _pumpPage(tester, _page(
@@ -862,7 +867,7 @@ void main() {
       cachedLogoBytes: cachedBytes,
       paletteExtractor: (bytes) async {
         expect(bytes, orderedEquals(cachedBytes));
-        return extractedSuggestions!;
+        return extractedSuggestions;
       },
     ));
     await tester.pumpAndSettle();
