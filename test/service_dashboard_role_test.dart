@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:church_service_management_system/core/database/app_database.dart';
-import 'package:church_service_management_system/core/providers/service_branding_provider.dart';
 import 'package:church_service_management_system/core/sync/sync_engine_provider.dart';
 import 'package:church_service_management_system/core/sync/sync_queue_repository.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
@@ -391,8 +390,7 @@ void main() {
       matching: find.byType(Container),
     ).first;
     final fallback = tester.widget<Container>(containerFinder);
-    expect(fallback.width, 48);
-    expect(fallback.height, 48);
+    expect(tester.getSize(containerFinder), const Size(48, 48));
     final decoration = fallback.decoration! as BoxDecoration;
     expect(decoration.borderRadius, BorderRadius.circular(12));
     expect(find.text('خ'), findsNothing);
