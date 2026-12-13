@@ -1,7 +1,5 @@
 import 'dart:typed_data';
 
-import 'dart:typed_data';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/config_provider.dart';
