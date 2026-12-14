@@ -697,6 +697,26 @@ END;
 $my_history$;
 RESET ROLE;
 
+-- Another operator sees no history for transactions they did not perform.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT cashier_b::text FROM points_pos_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT cashier_b::text FROM points_pos_test_ids),
+                     'role', 'authenticated')::text, true);
+DO $other_cashier_history$
+DECLARE v_count bigint;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_my_pos_transactions(
+    (SELECT service_a FROM points_pos_test_ids), 50
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'POS history exposed another cashier transactions';
+  END IF;
+END;
+$other_cashier_history$;
+RESET ROLE;
+
 -- Prepare an unrefunded spend, close its season as service_role, and verify that
 -- neither cashier nor service admin can undo a spend from a closed season.
 SET LOCAL ROLE authenticated;
