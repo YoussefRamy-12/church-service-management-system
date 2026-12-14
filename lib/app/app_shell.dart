@@ -8,6 +8,7 @@ import '../features/auth/domain/entities/session_identity.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
+import '../features/points_store/points_store.dart';
 import 'design/app_radii.dart';
 import 'design/app_spacing.dart';
 import 'ui/app_ui.dart';
@@ -38,6 +39,7 @@ class AppShell extends ConsumerWidget {
     _NavItem('التخرج', Icons.school_outlined, 'graduation'),
     _NavItem('إعدادات الخدمة', Icons.settings_rounded, 'settings'),
     _NavItem('بيانات الخدمة', Icons.badge_outlined, 'settings/branding'),
+    _NavItem('متجر النقاط', Icons.point_of_sale_rounded, 'settings/points-store/operators'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
   ];
 
@@ -75,6 +77,10 @@ class AppShell extends ConsumerWidget {
     final brandingAccess = ref.watch(serviceBrandingAccessProvider(serviceId));
     final canEditBranding =
         brandingAccess.hasValue && brandingAccess.value == true;
+    final pointsStoreAccess =
+        ref.watch(pointsStoreOperatorsAccessProvider(serviceId));
+    final canManagePointsStore =
+        pointsStoreAccess.hasValue && pointsStoreAccess.value == true;
     final displayName = profile?.name ?? (isSuperAdmin ? 'مسؤول النظام' : null);
     final pageTitle = _pageTitle(location);
     final visibleItems = _visibleItems(
@@ -82,6 +88,7 @@ class AppShell extends ConsumerWidget {
       isSuperAdmin: isSuperAdmin,
       canManage: canManage,
       canEditBranding: canEditBranding,
+      canManagePointsStore: canManagePointsStore,
     );
     final primaryItems = _primaryItems(visibleItems);
     final selectedSegment = _selectedSegment(location);
@@ -188,9 +195,13 @@ class AppShell extends ConsumerWidget {
     required bool isSuperAdmin,
     required bool canManage,
     required bool canEditBranding,
+    required bool canManagePointsStore,
   }) {
     return _items.where((item) {
       if (item.segment == 'settings/branding') return canEditBranding;
+      if (item.segment == 'settings/points-store/operators') {
+        return canManagePointsStore;
+      }
       if (item.segment == 'settings') {
         return isSuperAdmin ||
             role == 'overall_leader' ||
@@ -225,6 +236,9 @@ class AppShell extends ConsumerWidget {
     if (segments.length < 3 || segments[0] != 'service') return 'more';
     final section = segments[2];
     if (path.endsWith('/settings/branding')) return 'settings/branding';
+    if (path.endsWith('/settings/points-store/operators')) {
+      return 'settings/points-store/operators';
+    }
     return switch (section) {
       'dashboard' || 'stage' => 'dashboard',
       'attendance' => 'attendance',
@@ -246,6 +260,7 @@ class AppShell extends ConsumerWidget {
     final segments = path.split('/').where((part) => part.isNotEmpty).toList();
     if (path.contains('/attendance/session/')) return 'تسجيل الحضور';
     if (path.endsWith('/settings/branding')) return 'بيانات الخدمة';
+    if (path.endsWith('/settings/points-store/operators')) return 'متجر النقاط';
     if (path.endsWith('/settings/structure')) return 'المراحل والفصول';
     if (path.endsWith('/settings/system')) return 'إعدادات النظام';
     if (path.endsWith('/settings/meetings')) return 'مواعيد الاجتماعات';
@@ -794,6 +809,7 @@ class _DesktopSidebar extends StatelessWidget {
   bool _isSelected(String path, String segment) {
     final parts = path.split('/').where((part) => part.isNotEmpty).toList();
     final current = parts.length > 2 ? parts[2] : '';
+    if (segment.startsWith('settings/')) return path.endsWith('/$segment');
     if (segment == 'dashboard') {
       return current == 'dashboard' || current == 'stage';
     }
