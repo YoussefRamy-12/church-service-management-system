@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:church_service_management_system/app/ui/role_labels.dart';
 import 'package:church_service_management_system/features/auth/domain/servant_role_normalization.dart';
 import 'package:church_service_management_system/features/help/help_content.dart';
-import 'package:church_service_management_system/features/help/content/help_feature_registry.dart';
 import 'package:church_service_management_system/features/help/content/tour_copy.dart';
 import 'package:church_service_management_system/features/onboarding/tour_controller.dart';
 

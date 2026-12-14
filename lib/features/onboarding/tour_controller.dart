@@ -14,6 +14,9 @@ import 'tours/overall_leader_tour.dart';
 import 'tours/overall_helper_tour.dart';
 import 'tours/stage_leader_tour.dart';
 
+final onboardingTourControllerProvider =
+    Provider<OnboardingTourController>((ref) => OnboardingTourController(ref));
+
 bool hasOnboardingTourForRole(String role) => const {
   ClassServantTour.role,
   ClassLeaderTour.role,

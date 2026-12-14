@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../auth/presentation/auth_providers.dart';
-import '../onboarding/tour_controller.dart';
+import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
+import 'package:church_service_management_system/features/onboarding/tour_controller.dart';
 import 'help_content.dart';
 
 class HelpPage extends ConsumerStatefulWidget {
