@@ -111,7 +111,7 @@ void main() {
       for (final entry in workflows.entries) {
         var finder = find.byKey(Key(entry.key));
         if (finder.evaluate().isEmpty) {
-          await tester.drag(find.byType(ListView), const Offset(0, -300));
+          await tester.drag(find.byType(ListView), const Offset(0, -120));
           await tester.pumpAndSettle();
           finder = find.byKey(Key(entry.key));
         }

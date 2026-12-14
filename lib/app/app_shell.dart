@@ -486,8 +486,11 @@ class _MobileNavigationBar extends StatelessWidget {
           label: AppShell._primaryLabels[item.segment] ?? item.label,
         ),
       NavigationDestination(
-        key: ServiceShellTourKeys.moreMenu,
-        icon: const Icon(Icons.more_horiz_rounded),
+        key: const Key('nav_tab_more'),
+        icon: KeyedSubtree(
+          key: ServiceShellTourKeys.moreMenu,
+          child: const Icon(Icons.more_horiz_rounded),
+        ),
         selectedIcon: const Icon(Icons.more_horiz_rounded),
         label: 'المزيد',
       ),
@@ -904,16 +907,19 @@ class _DesktopNavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tourKey = switch (item.segment) {
+      'settings' => ServiceShellTourKeys.serviceSettings,
+      'settings/branding' => ServiceShellTourKeys.serviceBranding,
+      _ => null,
+    };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Material(
-        color: Colors.transparent,
-        child: ListTile(
-          key: switch (item.segment) {
-            'settings' => ServiceShellTourKeys.serviceSettings,
-            'settings/branding' => ServiceShellTourKeys.serviceBranding,
-            _ => Key('nav_${item.segment}'),
-          },
+      child: KeyedSubtree(
+        key: tourKey,
+        child: Material(
+          color: Colors.transparent,
+          child: ListTile(
+            key: Key('nav_${item.segment}'),
           minVerticalPadding: AppSpacing.sm,
           contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           selected: selected,
@@ -926,6 +932,7 @@ class _DesktopNavTile extends StatelessWidget {
           title: Text(item.label),
           onTap: onTap,
         ),
+      ),
       ),
     );
   }
