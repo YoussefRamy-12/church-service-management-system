@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth/presentation/auth_providers.dart';
+import '../onboarding/tour_controller.dart';
 import 'help_content.dart';
 
 class HelpPage extends ConsumerStatefulWidget {
@@ -36,6 +38,9 @@ class _HelpPageState extends ConsumerState<HelpPage> {
   @override
   Widget build(BuildContext context) {
     final items = ref.watch(helpFaqsProvider);
+    final servantProfile = ref.watch(currentServantProfileProvider);
+    final role = servantProfile.hasValue ? servantProfile.value?.role : null;
+    final canReplayTour = role != null && hasOnboardingTourForRole(role);
     final scheme = Theme.of(context).colorScheme;
     final normalizedQuery = normalizeHelpSearch(_query);
     final filtered = items.where((faq) {
@@ -73,6 +78,27 @@ class _HelpPageState extends ConsumerState<HelpPage> {
           child: ListView(
             padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 32),
             children: [
+              if (canReplayTour) ...[
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OutlinedButton.icon(
+                    key: const Key('help_replay_tour_button'),
+                    onPressed: () async {
+                      final replayRole = await ref
+                          .read(onboardingTourControllerProvider)
+                          .clearSeenForCurrentRole();
+                      if (!context.mounted || replayRole == null) return;
+                      final serviceId = servantProfile.value?.serviceId;
+                      context.go(serviceId == null
+                          ? '/session'
+                          : '/service/$serviceId/dashboard');
+                    },
+                    icon: const Icon(Icons.replay_rounded),
+                    label: const Text('إعادة الجولة التعريفية'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Card(
                 elevation: 0,
                 color: scheme.secondaryContainer,

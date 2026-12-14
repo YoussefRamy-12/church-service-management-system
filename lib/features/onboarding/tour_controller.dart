@@ -8,14 +8,42 @@ import '../../auth/presentation/auth_providers.dart';
 import 'tour_step.dart';
 import 'seen_tracking.dart';
 import 'tours/class_servant_tour.dart';
+import 'tours/overall_leader_tour.dart';
+import 'tours/overall_helper_tour.dart';
+import 'tours/stage_leader_tour.dart';
+
+bool hasOnboardingTourForRole(String role) => const {
+  ClassServantTour.role,
+  OverallLeaderTour.role,
+  OverallHelperTour.role,
+  StageLeaderTour.role,
+}.contains(role);
 
 List<TourStep> tourStepsForRole(String? role, {required bool isMobile}) {
-  if (role != ClassServantTour.role) return const [];
-  return isMobile
-      ? ClassServantTour.mobileSteps()
-      : ClassServantTour.desktopSteps();
+  return switch (role) {
+    ClassServantTour.role => isMobile
+        ? ClassServantTour.mobileSteps()
+        : ClassServantTour.desktopSteps(),
+    OverallLeaderTour.role => isMobile
+        ? OverallLeaderTour.mobileSteps()
+        : OverallLeaderTour.desktopSteps(),
+    OverallHelperTour.role => isMobile
+        ? OverallHelperTour.mobileSteps()
+        : OverallHelperTour.desktopSteps(),
+    StageLeaderTour.role => isMobile
+        ? StageLeaderTour.mobileSteps()
+        : StageLeaderTour.desktopSteps(),
+    _ => const [],
+  };
 }
 
+bool shouldStartTourForRole({
+  required String? role,
+  required bool hasSeen,
+}) =>
+    role != null && hasOnboardingTourForRole(role) && !hasSeen;
+
+/// Kept for existing class-servant callers and tests.
 bool shouldStartClassServantTour({
   required String? role,
   required bool hasSeen,
@@ -32,20 +60,52 @@ class OnboardingTourController {
     required bool isMobile,
   }) async {
     final profile = await _ref.read(currentServantProfileProvider.future);
+    final role = profile?.role;
+    if (role == null || !hasOnboardingTourForRole(role)) return;
     final tracking = _ref.read(onboardingSeenTrackingProvider);
-    final hasSeen = await tracking.hasSeen(onboardingSeenClassServantV1Key);
+    final seenKey = onboardingSeenKeyForRole(role);
+    final hasSeen = await tracking.hasSeen(seenKey);
     if (!context.mounted ||
-        !shouldStartClassServantTour(role: profile?.role, hasSeen: hasSeen)) {
+        !shouldStartTourForRole(role: role, hasSeen: hasSeen)) {
       return;
     }
+    await _showTour(context, role: role, isMobile: isMobile, seenKey: seenKey);
+  }
 
-    final steps = tourStepsForRole(profile?.role, isMobile: isMobile)
+  Future<String?> clearSeenForCurrentRole() async {
+    final profile = await _ref.read(currentServantProfileProvider.future);
+    final role = profile?.role;
+    if (role == null || !hasOnboardingTourForRole(role)) return null;
+    await _ref
+        .read(onboardingSeenTrackingProvider)
+        .clearSeen(onboardingSeenKeyForRole(role));
+    return role;
+  }
+
+  Future<void> replayForCurrentRole(
+    BuildContext context, {
+    required bool isMobile,
+  }) async {
+    final role = await clearSeenForCurrentRole();
+    if (role == null || !context.mounted) return;
+    await Future<void>.delayed(Duration.zero);
+    if (!context.mounted) return;
+    await startForCurrentRole(context, isMobile: isMobile);
+  }
+
+  Future<void> _showTour(
+    BuildContext context, {
+    required String role,
+    required bool isMobile,
+    required String seenKey,
+  }) async {
+    final tracking = _ref.read(onboardingSeenTrackingProvider);
+    final steps = tourStepsForRole(role, isMobile: isMobile)
         .where((step) => step.targetKey.currentContext != null)
         .toList(growable: false);
     if (steps.isEmpty) return;
 
-    Future<void> markSeen() =>
-        tracking.markSeen(onboardingSeenClassServantV1Key);
+    Future<void> markSeen() => tracking.markSeen(seenKey);
 
     final coachMark = TutorialCoachMark(
       targets: [

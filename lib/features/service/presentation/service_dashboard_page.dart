@@ -8,6 +8,7 @@ import '../../../app/ui/components/empty_state.dart' as comp;
 import '../../../core/sync/sync_engine_provider.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../onboarding/tour_controller.dart';
+import '../../onboarding/tours/tour_targets.dart';
 import '../../onboarding/tours/class_servant_tour.dart';
 import '../../students/domain/entities/student.dart';
 import '../../students/presentation/add_student_page.dart';
@@ -29,7 +30,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   String? _assignedStageId;
   String? _assignedClassLabel;
   bool _scopeLoaded = false;
-  bool _onboardingTourScheduled = false;
+  String? _onboardingTourScheduledForRole;
 
   Future<void> _addStudent() async {
     final repository = ref.read(serviceRepositoryProvider);
@@ -171,11 +172,12 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
               final wide = constraints.maxWidth >= 900;
               final isMobile = constraints.maxWidth < 600;
 
-              if (isClassServant &&
-                  _scopeLoaded &&
-                  assignedClassId != null &&
-                  !_onboardingTourScheduled) {
-                _onboardingTourScheduled = true;
+              if (_scopeLoaded &&
+                  role != null &&
+                  (role != 'class_servant' || assignedClassId != null) &&
+                  _onboardingTourScheduledForRole != role &&
+                  hasOnboardingTourForRole(role)) {
+                _onboardingTourScheduledForRole = role;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (!mounted) return;
                   ref.read(onboardingTourControllerProvider).startForCurrentRole(
@@ -207,6 +209,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
                   // Service Identity & Single Primary Button CTA
                   Card(
+                    key: ServiceDashboardTourKeys.serviceIdentity,
                     elevation: 0,
                     margin: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(
@@ -444,6 +447,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
                               // Responsive metric cards (2+1 full-width on mobile, 3-up on wider screens)
                               Builder(
+                                key: ServiceDashboardTourKeys.studentMetrics,
                                 builder: (context) {
                                   final cards = [
                                     _metricCard(
@@ -682,6 +686,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                         ),
                         _QuickAction(
                           icon: Icons.history_edu_rounded,
+                          key: ServiceDashboardTourKeys.followUpShortcut,
                           label: 'المتابعة',
                           onTap: () => context.go(
                             '/service/${widget.serviceId}/follow-up',
@@ -689,7 +694,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                         ),
                         if (canManage)
                           _QuickAction(
-                            key: const Key('dashboard_reports'),
+                            key: ServiceDashboardTourKeys.reportsShortcut,
                             icon: Icons.bar_chart_rounded,
                             label: 'التقارير',
                             onTap: () => context.go(
@@ -716,7 +721,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                         if (canManage)
                           _QuickAction(
-                            key: const Key('dashboard_servants'),
+                            key: ServiceDashboardTourKeys.servantsShortcut,
                             icon: Icons.groups_rounded,
                             label: 'الخدام',
                             onTap: () => context.go(
@@ -727,6 +732,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
                       assert(quickActions.length.isEven);
                       return GridView.builder(
+                        key: ServiceDashboardTourKeys.quickActions,
                         itemCount: quickActions.length,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -745,6 +751,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                   if (!isClassServant) ...[
                     const SizedBox(height: 28),
                     Text(
+                      key: ServiceDashboardTourKeys.stagesOverview,
                       'المراحل والفصول',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,

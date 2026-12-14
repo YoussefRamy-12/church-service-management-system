@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../core/sync/sync_engine_provider.dart';
 import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
+import '../features/onboarding/tour_controller.dart';
+import '../features/onboarding/tours/tour_targets.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
@@ -40,6 +42,7 @@ class AppShell extends ConsumerWidget {
     _NavItem('بيانات الخدمة', Icons.badge_outlined, 'settings/branding'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
     _NavItem('المساعدة', Icons.help_outline_rounded, 'help'),
+    _NavItem('إعادة الجولة التعريفية', Icons.replay_rounded, 'replay-tour'),
   ];
 
   static const _primarySegments = <String>[
@@ -101,7 +104,16 @@ class AppShell extends ConsumerWidget {
     final isTablet = context.isTablet;
     final isDesktop = context.isDesktop;
 
-    void go(String segment) => context.go('/service/$serviceId/$segment');
+    void go(String segment) {
+      if (segment == 'replay-tour') {
+        ref.read(onboardingTourControllerProvider).replayForCurrentRole(
+          context,
+          isMobile: isMobile,
+        );
+        return;
+      }
+      context.go('/service/$serviceId/$segment');
+    }
     void switchService() => context.go(isSuperAdmin ? '/admin' : '/session');
     Future<void> logout() async {
       await signOutAndGoToLogin(ref, context);
@@ -309,6 +321,7 @@ class AppShell extends ConsumerWidget {
     ].whereType<_NavItem>().toList();
     final accountItems = [
       visible['my-settings'],
+      visible['replay-tour'],
     ].whereType<_NavItem>().toList();
     final scheme = Theme.of(context).colorScheme;
 
@@ -470,10 +483,10 @@ class _MobileNavigationBar extends StatelessWidget {
           ),
           label: AppShell._primaryLabels[item.segment] ?? item.label,
         ),
-      const NavigationDestination(
-        key: Key('nav_tab_more'),
-        icon: Icon(Icons.more_horiz_rounded),
-        selectedIcon: Icon(Icons.more_horiz_rounded),
+      NavigationDestination(
+        key: ServiceShellTourKeys.moreMenu,
+        icon: const Icon(Icons.more_horiz_rounded),
+        selectedIcon: const Icon(Icons.more_horiz_rounded),
         label: 'المزيد',
       ),
     ];
@@ -894,7 +907,11 @@ class _DesktopNavTile extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: ListTile(
-          key: Key('nav_${item.segment}'),
+          key: switch (item.segment) {
+            'settings' => ServiceShellTourKeys.serviceSettings,
+            'settings/branding' => ServiceShellTourKeys.serviceBranding,
+            _ => Key('nav_${item.segment}'),
+          },
           minVerticalPadding: AppSpacing.sm,
           contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           selected: selected,

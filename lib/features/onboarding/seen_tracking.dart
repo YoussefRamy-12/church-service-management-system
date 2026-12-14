@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const onboardingSeenClassServantV1Key = 'onboarding_seen_class_servant_v1';
 
+String onboardingSeenKeyForRole(String role) => 'onboarding_seen_${role}_v1';
+
 final onboardingSeenTrackingProvider = Provider<OnboardingSeenTracking>(
   (ref) => OnboardingSeenTracking(),
 );
@@ -17,5 +19,10 @@ class OnboardingSeenTracking {
   Future<void> markSeen(String key) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(key, true);
+  }
+
+  Future<void> clearSeen(String key) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(key);
   }
 }
