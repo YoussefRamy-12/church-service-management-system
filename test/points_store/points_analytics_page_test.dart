@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:church_service_management_system/core/network/connectivity_service.dart';
 import 'package:church_service_management_system/features/auth/auth.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/system_admin_profile.dart';
@@ -7,6 +5,7 @@ import 'package:church_service_management_system/features/points_store/domain/en
 import 'package:church_service_management_system/features/points_store/domain/repositories/points_analytics_repository.dart';
 import 'package:church_service_management_system/features/points_store/presentation/points_analytics_page.dart';
 import 'package:church_service_management_system/features/points_store/presentation/points_analytics_providers.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

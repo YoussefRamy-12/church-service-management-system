@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/ui/app_ui.dart';
-import '../../../app/ui/responsive.dart';
 import '../domain/entities/points_analytics.dart';
 import 'points_analytics_error_messages.dart';
 import 'points_analytics_providers.dart';
@@ -456,7 +455,7 @@ class _PointsAnalyticsPageState extends ConsumerState<PointsAnalyticsPage> {
           ).toDouble();
           final maxCount = buckets.fold<int>(
             0,
-            (current, item) => math.max(current, item.count),
+            (current, item) => current > item.count ? current : item.count,
           );
           return SingleChildScrollView(
             key: const Key('points_analytics_histogram_scroll'),
