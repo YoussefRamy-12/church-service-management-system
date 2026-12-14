@@ -12,6 +12,7 @@ void main() {
       expect(leaderFaqs.any((faq) => faq.id == 'login'), isTrue);
       expect(leaderFaqs.any((faq) => faq.id == 'ol-dashboard'), isTrue);
       expect(leaderFaqs.any((faq) => faq.id == 'cs-class'), isFalse);
+      expect(leaderFaqs.where((faq) => faq.roles.isNotEmpty).length, 8);
       expect(helpFaqsForRole('class_servant').any((faq) => faq.id == 'ol-dashboard'), isFalse);
       expect(helpFaqsForRole('overall_helper').where((faq) => faq.roles.isNotEmpty).length, 8);
       expect(helpFaqsForRole('stage_leader').where((faq) => faq.roles.isNotEmpty).length, 8);
@@ -22,6 +23,11 @@ void main() {
       final visible = helpFaqsForRole(null);
       expect(visible.every((faq) => faq.roles.isEmpty), isTrue);
     });
+  });
+
+  test('Arabic normalization handles yaa and taa marbuta variants', () {
+    expect(normalizeHelpSearch('مدرسة'), normalizeHelpSearch('مدرسه'));
+    expect(normalizeHelpSearch('على'), normalizeHelpSearch('علي'));
   });
 
   group('Help page widgets', () {
