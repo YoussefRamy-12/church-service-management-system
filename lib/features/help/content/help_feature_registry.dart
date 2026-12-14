@@ -2,7 +2,7 @@ const sharedFeatureIds = <String>{'login','switch_service','offline','sync','lan
 const roleFeatureRegistry = <String, Set<String>>{
 'overall_leader': {'dashboard','stage_dashboard','class_dashboard','structure','students','attendance','meeting_management','follow_up','spiritual_notebook','reports','weekly_prep','servants','export','graduation','service_settings','branding',...sharedFeatureIds},
 'overall_helper': {'dashboard','stage_dashboard','class_dashboard','structure','students','attendance','follow_up','spiritual_notebook','reports','weekly_prep','servants','export','graduation','branding',...sharedFeatureIds},
-'stage_leader': {'dashboard','stage_dashboard','class_dashboard','students','attendance','follow_up','spiritual_notebook','reports','weekly_prep','export','graduation','stage_scope',...sharedFeatureIds},
+'stage_leader': {'dashboard','stage_dashboard','class_dashboard','servants','students','attendance','follow_up','spiritual_notebook','reports','weekly_prep','export','graduation','stage_scope',...sharedFeatureIds},
 'class_servant': {'dashboard','class_dashboard','students','attendance','follow_up','spiritual_notebook','reports','weekly_prep','export','graduation','class_scope',...sharedFeatureIds},
 };
 
