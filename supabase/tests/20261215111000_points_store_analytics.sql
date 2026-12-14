@@ -11,10 +11,12 @@ CREATE TEMP TABLE points_analytics_test_ids AS
 SELECT
   gen_random_uuid() AS service_a,
   gen_random_uuid() AS service_b,
+  gen_random_uuid() AS service_c,
   gen_random_uuid() AS student_a,
   gen_random_uuid() AS student_b,
   gen_random_uuid() AS student_c,
   gen_random_uuid() AS student_d,
+  gen_random_uuid() AS student_e,
   gen_random_uuid() AS admin_a,
   gen_random_uuid() AS admin_b,
   gen_random_uuid() AS class_servant,
@@ -25,6 +27,7 @@ SELECT
   gen_random_uuid() AS membership_b,
   gen_random_uuid() AS membership_c,
   gen_random_uuid() AS membership_d,
+  gen_random_uuid() AS membership_e,
   gen_random_uuid() AS initial_season,
   gen_random_uuid() AS earn_source_a,
   gen_random_uuid() AS earn_source_b,
@@ -36,12 +39,15 @@ SELECT
   gen_random_uuid() AS operation_c,
   gen_random_uuid() AS operation_d,
   gen_random_uuid() AS operation_e,
-  gen_random_uuid() AS operation_f;
+  gen_random_uuid() AS operation_f,
+  gen_random_uuid() AS operation_g;
 
 INSERT INTO public.services (id, name, church_name, meeting_start_time)
 SELECT service_a, 'Analytics Service A', 'Test Church', '15:00'::time FROM points_analytics_test_ids
 UNION ALL
-SELECT service_b, 'Analytics Service B', 'Test Church', '16:00'::time FROM points_analytics_test_ids;
+SELECT service_b, 'Analytics Service B', 'Test Church', '16:00'::time FROM points_analytics_test_ids
+UNION ALL
+SELECT service_c, 'Analytics Service C', 'Test Church', '17:00'::time FROM points_analytics_test_ids;
 
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -109,6 +115,11 @@ UNION ALL
 SELECT student_d, service_b, 'Analytics Student D', NULL,
        'approved'::public.student_approval_status,
        DATE '2012-04-01', 'Test School', '6', pg_catalog.now(), false
+FROM points_analytics_test_ids
+UNION ALL
+SELECT student_e, service_c, 'Analytics Student E', NULL,
+       'approved'::public.student_approval_status,
+       DATE '2012-05-01', 'Test School', '6', pg_catalog.now(), false
 FROM points_analytics_test_ids;
 
 INSERT INTO public.service_students (
@@ -125,6 +136,9 @@ SELECT membership_c, student_c, service_a, class_a, 'active', pg_catalog.now(),
        'Test School', '5', false FROM points_analytics_test_ids
 UNION ALL
 SELECT membership_d, student_d, service_b, NULL, 'active', pg_catalog.now(),
+       'Test School', '6', false FROM points_analytics_test_ids
+UNION ALL
+SELECT membership_e, student_e, service_c, NULL, 'active', pg_catalog.now(),
        'Test School', '6', false FROM points_analytics_test_ids;
 
 -- Student A: earned 100 - 10 adjustment; spent 20 - 5 refund.
@@ -224,6 +238,35 @@ BEGIN
     RAISE EXCEPTION 'histogram count %, expected all 3 active memberships', v_histogram_count;
   END IF;
 
+  v_result := public.get_points_analytics(
+    (SELECT service_a FROM points_analytics_test_ids), 'spent', NULL, false
+  );
+  v_summary := v_result -> 'summary';
+  IF (v_summary ->> 'total')::numeric <> 25
+     OR (v_summary ->> 'mean')::numeric <> 8.3
+     OR (v_summary ->> 'median')::numeric <> 10
+     OR (v_summary ->> 'min')::numeric <> 0
+     OR (v_summary ->> 'max')::numeric <> 15
+     OR (v_summary ->> 'range')::numeric <> 15 THEN
+    RAISE EXCEPTION 'unexpected spent analytics summary: %', v_summary;
+  END IF;
+
+  v_result := public.get_points_analytics(
+    (SELECT service_a FROM points_analytics_test_ids), 'balance', NULL, false
+  );
+  v_summary := v_result -> 'summary';
+  IF (v_summary ->> 'total')::numeric <> 105
+     OR (v_summary ->> 'mean')::numeric <> 35
+     OR (v_summary ->> 'median')::numeric <> 30
+     OR (v_summary ->> 'min')::numeric <> 0
+     OR (v_summary ->> 'max')::numeric <> 75
+     OR (v_summary ->> 'range')::numeric <> 75 THEN
+    RAISE EXCEPTION 'unexpected balance analytics summary: %', v_summary;
+  END IF;
+
+  v_result := public.get_points_analytics(
+    (SELECT service_a FROM points_analytics_test_ids), 'earned', NULL, false
+  );
   IF pg_catalog.jsonb_array_length(v_result -> 'weekly_series') = 0
      OR pg_catalog.jsonb_array_length(v_result -> 'top_students') <> 2 THEN
     RAISE EXCEPTION 'weekly series or top students missing: %', v_result;
@@ -236,8 +279,39 @@ BEGIN
 END;
 $authorized_analytics$;
 
--- A one-member, all-zero service yields a single histogram bucket without division.
-DO $single_zero_population$
+-- A one-member non-zero population uses one bucket without division.
+DO $single_value_population$
+DECLARE
+  v_result jsonb;
+  v_buckets jsonb;
+BEGIN
+  INSERT INTO public.points_transactions (
+    service_id, service_student_id, season_id, transaction_type, points,
+    source_type, source_id, operation_id, description, performed_by
+  )
+  SELECT service_c, membership_e, ps.id, 'earn', 25,
+         'analytics_test_single', gen_random_uuid(), operation_g,
+         'Single value population', admin_a
+  FROM points_analytics_test_ids p
+  JOIN public.points_seasons ps
+    ON ps.service_id = p.service_c AND ps.ended_at IS NULL;
+
+  v_result := public.get_points_analytics(
+    (SELECT service_c FROM points_analytics_test_ids), 'earned', NULL, false
+  );
+  v_buckets := v_result -> 'histogram' -> 'buckets';
+  IF (v_result -> 'summary' ->> 'members_count')::integer <> 1
+     OR (v_result -> 'summary' ->> 'min')::numeric <> 25
+     OR (v_result -> 'summary' ->> 'max')::numeric <> 25
+     OR pg_catalog.jsonb_array_length(v_buckets) <> 1
+     OR (v_buckets -> 0 ->> 'count')::integer <> 1 THEN
+    RAISE EXCEPTION 'single-value population was not handled: %', v_result;
+  END IF;
+END;
+$single_value_population$;
+
+-- A one-member, all-zero service is a valid population and produces one bucket.
+DO $all_zero_population$
 DECLARE
   v_result jsonb;
   v_buckets jsonb;
@@ -251,10 +325,10 @@ BEGIN
      OR (v_result -> 'summary' ->> 'median')::numeric <> 0
      OR pg_catalog.jsonb_array_length(v_buckets) <> 1
      OR (v_buckets -> 0 ->> 'count')::integer <> 1 THEN
-    RAISE EXCEPTION 'single zero-point population was not handled: %', v_result;
+    RAISE EXCEPTION 'all-zero population was not handled: %', v_result;
   END IF;
 END;
-$single_zero_population$;
+$all_zero_population$;
 
 DO $balance_all_seasons$
 BEGIN

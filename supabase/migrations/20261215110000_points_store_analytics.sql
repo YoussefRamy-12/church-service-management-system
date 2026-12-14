@@ -114,7 +114,7 @@ BEGIN
     FROM public.service_students ss
     JOIN public.students s ON s.id = ss.student_id
     LEFT JOIN public.classes c
-      ON c.id = ss.class_id
+      ON c.id = COALESCE(ss.class_id, ss.proposed_class_id)
      AND c.service_id = ss.service_id
     WHERE ss.service_id = p_service_id
       AND ss.status = 'active'
