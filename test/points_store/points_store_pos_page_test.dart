@@ -206,7 +206,10 @@ Widget _page({
 }
 
 Future<void> _enterAmountAndScan(WidgetTester tester, String amount) async {
-  await tester.enterText(find.byKey(const Key('pos_amount_input')), amount);
+  for (final digit in amount.split('')) {
+    await tester.tap(find.byKey(Key('pos_key_$digit')));
+    await tester.pump();
+  }
   await tester.tap(find.byKey(const Key('pos_continue_to_scan')));
   await tester.pumpAndSettle();
 }
