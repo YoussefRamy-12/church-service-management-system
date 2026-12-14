@@ -14,9 +14,13 @@ import 'package:church_service_management_system/features/points_store/presentat
 
 class _FakePointsStoreOperatorRepository
     implements PointsStoreOperatorRepository {
-  _FakePointsStoreOperatorRepository(this.operators);
+  _FakePointsStoreOperatorRepository(
+    this.operators, {
+    this.accountStatuses = const {},
+  });
 
   List<PointsStoreOperator> operators;
+  final Map<String, String> accountStatuses;
   int listCalls = 0;
   int grantCalls = 0;
   int revokeCalls = 0;
@@ -26,7 +30,12 @@ class _FakePointsStoreOperatorRepository
   @override
   Future<List<PointsStoreOperator>> listOperators(String serviceId) async {
     listCalls++;
-    return List.unmodifiable(operators);
+    return List.unmodifiable(
+      operators.where(
+        (operator) =>
+            (accountStatuses[operator.userId] ?? 'active') == 'active',
+      ),
+    );
   }
 
   @override
@@ -114,13 +123,20 @@ void main() {
         _operator('leader', 'أمين الخدمة', 'overall_leader'),
         _operator('helper', 'مساعد أمين الخدمة', 'overall_helper'),
         _operator('class-servant', 'خادم الفصل', 'class_servant'),
-      ]);
+        _operator('pending', 'خادم معلق', 'class_servant'),
+        _operator('inactive', 'خادم غير نشط', 'class_servant'),
+      ], accountStatuses: {
+        'pending': 'pending',
+        'inactive': 'inactive',
+      });
 
       await tester.pumpWidget(_page(repository: repository));
       await tester.pumpAndSettle();
 
       expect(find.text('صلاحية نقطة البيع'), findsOneWidget);
       expect(find.text('أمين الخدمة'), findsOneWidget);
+      expect(find.text('خادم معلق'), findsNothing);
+      expect(find.text('خادم غير نشط'), findsNothing);
       expect(find.text('يملك الصلاحية تلقائياً'), findsNWidgets(2));
       expect(
         find.byKey(const Key('points_store_switch_leader')),
