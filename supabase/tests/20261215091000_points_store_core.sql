@@ -28,6 +28,12 @@ SELECT service_a, 'Points Test A', 'Test Church', '15:00'::time FROM points_test
 UNION ALL
 SELECT service_b, 'Points Test B', 'Test Church', '16:00'::time FROM points_test_ids;
 
+-- Exercise the real submit RPC's allow_zero_submissions path.
+INSERT INTO public.spiritual_notebook_settings (service_id, allow_zero_submissions)
+SELECT service_a, true FROM points_test_ids
+UNION ALL
+SELECT service_b, true FROM points_test_ids;
+
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at
@@ -214,17 +220,23 @@ SELECT gen_random_uuid(), service_a, student_id, membership_a, class_a,
        7, 3, 'test bonus', 10
 FROM points_test_ids;
 
--- Zero-point live submissions are valid and intentionally create no earn row.
-INSERT INTO public.spiritual_notebook_submissions (
-  id, service_id, student_id, service_student_id, class_id_at_submission,
-  period_start, period_end, period_id, submitted_by,
-  activity_points, bonus_points, bonus_reason, total_points
-)
-SELECT submission_zero_live, service_a, student_id, membership_a, class_a,
-       DATE '2027-01-01', DATE '2027-01-07', '2027-01-01_2027-01-07',
-       (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
-       0, 0, NULL, 0
-FROM points_test_ids;
+-- A real live submission with an empty activity list is accepted when
+-- allow_zero_submissions=true; its insert trigger silently skips the earn row.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT leader_a::text FROM points_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT leader_a::text FROM points_test_ids),
+                     'role', 'authenticated')::text, true);
+SELECT public.submit_spiritual_notebook(
+  (SELECT membership_a FROM points_test_ids),
+  (now() AT TIME ZONE 'Africa/Cairo')::date
+    - ((extract(isodow FROM (now() AT TIME ZONE 'Africa/Cairo'))::integer + 2) % 7),
+  ARRAY[]::uuid[],
+  0,
+  NULL,
+  (SELECT submission_zero_live FROM points_test_ids)
+);
+RESET ROLE;
 
 DO $zero_live_submission$
 BEGIN
@@ -553,6 +565,15 @@ BEGIN
      OR has_table_privilege('authenticated',
        'public.spiritual_notebook_submissions', 'DELETE') THEN
     RAISE EXCEPTION 'authenticated can mutate notebook submissions';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public' AND tablename = 'points_seasons'
+      AND policyname = 'points_seasons_read'
+      AND qual ILIKE '%is_super_admin%'
+  ) THEN
+    RAISE EXCEPTION 'points seasons permissive policy omits super-admin access';
   END IF;
 
   IF has_function_privilege('authenticated',
