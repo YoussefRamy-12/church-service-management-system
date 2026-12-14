@@ -286,8 +286,20 @@ BEGIN
 END;
 $authorized_analytics$;
 
--- Use the administrator belonging to service C for its single-value fixture.
+-- Seed a one-member non-zero population as the database owner.
 RESET ROLE;
+INSERT INTO public.points_transactions (
+  service_id, service_student_id, season_id, transaction_type, points,
+  source_type, source_id, operation_id, description, performed_by
+)
+SELECT service_c, membership_e, ps.id, 'earn', 25,
+       'analytics_test_single', gen_random_uuid(), operation_g,
+       'Single value population', admin_c
+FROM points_analytics_test_ids p
+JOIN public.points_seasons ps
+  ON ps.service_id = p.service_c AND ps.ended_at IS NULL;
+
+-- Use the administrator belonging to service C to read its analytics.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', (SELECT admin_c::text FROM points_analytics_test_ids), true);
 SELECT set_config('request.jwt.claims',
@@ -300,17 +312,6 @@ DECLARE
   v_result jsonb;
   v_buckets jsonb;
 BEGIN
-  INSERT INTO public.points_transactions (
-    service_id, service_student_id, season_id, transaction_type, points,
-    source_type, source_id, operation_id, description, performed_by
-  )
-  SELECT service_c, membership_e, ps.id, 'earn', 25,
-         'analytics_test_single', gen_random_uuid(), operation_g,
-         'Single value population', admin_c
-  FROM points_analytics_test_ids p
-  JOIN public.points_seasons ps
-    ON ps.service_id = p.service_c AND ps.ended_at IS NULL;
-
   v_result := public.get_points_analytics(
     (SELECT service_c FROM points_analytics_test_ids), 'earned', NULL, false
   );
