@@ -301,6 +301,33 @@ void main() {
       );
     });
 
+    test('inactive overall servant is denied', () async {
+      final inactive = servant('overall_leader').copyWith(
+        accountStatus: 'inactive',
+      );
+      expect(await accessFor(ServantIdentity(inactive)), isFalse);
+    });
+
+    test('multi-service identity is allowed only through its matching service profile', () async {
+      expect(
+        await accessFor(
+          MultiServiceServantIdentity([
+            servant('class_servant', serviceId: 'service-2'),
+            servant('overall_helper'),
+          ]),
+        ),
+        isTrue,
+      );
+      expect(
+        await accessFor(
+          MultiServiceServantIdentity([
+            servant('overall_leader', serviceId: 'service-2'),
+          ]),
+        ),
+        isFalse,
+      );
+    });
+
     test('active super admin is allowed; unknown identity fails closed', () async {
       expect(
         await accessFor(
