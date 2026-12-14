@@ -61,8 +61,8 @@ SELECT leader_b, service_b, 'Points Leader B', '01000001002', '1980-01-02',
 FROM points_test_ids;
 
 -- One global identity participates in two independent service memberships.
-INSERT INTO public.students (id, service_id, name, approval_status)
-SELECT student_id, service_a, 'Shared Points Student',
+INSERT INTO public.students (id, service_id, name, current_class_id, approval_status)
+SELECT student_id, service_a, 'Shared Points Student', class_a,
        'approved'::public.student_approval_status
 FROM points_test_ids;
 
