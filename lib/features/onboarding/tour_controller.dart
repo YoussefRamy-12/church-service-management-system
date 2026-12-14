@@ -88,7 +88,7 @@ class OnboardingTourController {
   }) async {
     final role = await clearSeenForCurrentRole();
     if (role == null || !context.mounted) return;
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!context.mounted) return;
     await startForCurrentRole(context, isMobile: isMobile);
   }

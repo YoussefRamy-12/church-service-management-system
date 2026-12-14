@@ -170,7 +170,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
           body: LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 900;
-              final isMobile = constraints.maxWidth < 900;
+              final isMobile = constraints.maxWidth < 600;
+              final isCompactTour = constraints.maxWidth < 1100;
 
               if (_scopeLoaded &&
                   role != null &&
@@ -182,7 +183,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                   if (!mounted) return;
                   ref.read(onboardingTourControllerProvider).startForCurrentRole(
                     context,
-                    isMobile: isMobile,
+                    isMobile: isCompactTour,
                   );
                 });
               }
