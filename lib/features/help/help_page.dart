@@ -127,6 +127,15 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                   padding: EdgeInsets.all(32),
                   child: Center(child: Text('لا توجد نتائج مطابقة للبحث.')),
                 ),
+              Text(
+                'أدلة الميزات',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text('إرشادات مرتبة حسب الشاشات والميزات المتاحة لدورك.'),
+              const SizedBox(height: 12),
               for (final entry in categories.entries) ...[
                 Padding(
                   padding: const EdgeInsetsDirectional.only(
