@@ -5,13 +5,13 @@ CREATE TABLE public.points_store_operators (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   service_id uuid NOT NULL REFERENCES public.services(id) ON DELETE RESTRICT,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
-  granted_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  granted_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   granted_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   revoked_at timestamptz,
   revoked_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   CONSTRAINT points_store_operators_revocation_consistency CHECK (
     (revoked_at IS NULL AND revoked_by IS NULL)
-    OR revoked_at IS NOT NULL
+    OR (revoked_at IS NOT NULL AND revoked_by IS NOT NULL)
   )
 );
 
