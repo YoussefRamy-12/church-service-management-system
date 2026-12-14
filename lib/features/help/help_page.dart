@@ -37,20 +37,22 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('مركز المساعدة'),
-        leading: IconButton(
-          tooltip: 'رجوع',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/session');
-            }
-          },
-        ),
-      ),
+      appBar: GoRouterState.of(context).pathParameters.containsKey('serviceId')
+          ? null
+          : AppBar(
+              title: const Text('مركز المساعدة'),
+              leading: IconButton(
+                tooltip: 'رجوع',
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/session');
+                  }
+                },
+              ),
+            ),
       body: faqs.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
@@ -73,9 +75,6 @@ class _HelpPageState extends ConsumerState<HelpPage> {
         data: (items) {
           final normalizedQuery = normalizeHelpSearch(_query);
           final filtered = items.where((faq) {
-            if (widget.initialFaqId != null && _query.isEmpty) {
-              // A deep link opens its target; it does not hide other FAQs.
-            }
             final searchable = normalizeHelpSearch(
               '${faq.category} ${faq.question} ${faq.answer}',
             );
