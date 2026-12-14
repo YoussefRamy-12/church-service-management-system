@@ -602,7 +602,9 @@ RETURNS TABLE (
   points integer,
   student_display_name text,
   note text,
-  created_at timestamptz
+  created_at timestamptz,
+  source_id uuid,
+  is_refunded boolean
 )
 LANGUAGE plpgsql
 STABLE
@@ -620,7 +622,19 @@ BEGIN
   SELECT pt.id, pt.transaction_type, pt.points,
          s.name,
          NULLIF(pt.metadata ->> 'note', ''),
-         pt.created_at
+         pt.created_at,
+         pt.source_id,
+         CASE
+           WHEN pt.transaction_type = 'spend' THEN EXISTS (
+             SELECT 1
+             FROM public.points_transactions refund
+             WHERE refund.service_id = pt.service_id
+               AND refund.transaction_type = 'refund'
+               AND refund.source_type = 'points_spend_refund'
+               AND refund.source_id = pt.id
+           )
+           ELSE false
+         END
   FROM public.points_transactions pt
   JOIN public.service_students ss
     ON ss.id = pt.service_student_id AND ss.service_id = pt.service_id
