@@ -199,6 +199,24 @@ class _PointsStoreOperatorsPageState
 
   @override
   Widget build(BuildContext context) {
+    final access = ref.watch(
+      pointsStoreOperatorsAccessProvider(widget.serviceId),
+    );
+    if (access.isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (access.hasError || access.value != true) {
+      return const Scaffold(
+        body: EmptyState(
+          icon: Icons.lock_outline_rounded,
+          title: 'لا تملك صلاحية إدارة إذن نقطة البيع',
+          message: 'يقتصر هذا القسم على مسؤول النظام وأمناء الخدمة النشطين.',
+        ),
+      );
+    }
+
     final operatorsValue = ref.watch(
       pointsStoreOperatorsProvider(widget.serviceId),
     );
