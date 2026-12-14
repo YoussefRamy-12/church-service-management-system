@@ -167,7 +167,7 @@ BEGIN
     service_id, service_student_id, season_id, transaction_type, points,
     source_type, source_id, operation_id
   ) VALUES (
-    v_service, v_membership, v_season, 'adjustment', 1,
+    v_service, v_membership, v_season, 'reset_marker', 0,
     'test_operation', gen_random_uuid(), v_operation
   );
 
@@ -176,7 +176,7 @@ BEGIN
       service_id, service_student_id, season_id, transaction_type, points,
       source_type, source_id, operation_id
     ) VALUES (
-      v_service, v_membership, v_season, 'adjustment', 1,
+      v_service, v_membership, v_season, 'reset_marker', 0,
       'test_operation', gen_random_uuid(), v_operation
     );
     RAISE EXCEPTION 'duplicate operation_id was accepted';
@@ -197,6 +197,52 @@ SELECT gen_random_uuid(), service_a, student_id, membership_a, class_a,
        (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
        7, 3, 'test bonus', 10
 FROM points_test_ids;
+
+-- Privileged edits/deletes to a notebook total are compensated by append-only
+-- adjustment rows; the original earn row is never rewritten or removed.
+DO $notebook_mutation_adjustments$
+DECLARE
+  v_submission_id uuid := gen_random_uuid();
+  v_net bigint;
+  v_adjustments bigint;
+BEGIN
+  INSERT INTO public.spiritual_notebook_submissions (
+    id, service_id, student_id, service_student_id, class_id_at_submission,
+    period_start, period_end, period_id, submitted_by,
+    activity_points, bonus_points, bonus_reason, total_points
+  )
+  SELECT v_submission_id, service_a, student_id, membership_a, class_a,
+         DATE '2026-12-25', DATE '2026-12-31', '2026-12-25_2026-12-31',
+         (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
+         3, 0, NULL, 3
+  FROM points_test_ids;
+
+  UPDATE public.spiritual_notebook_submissions
+  SET total_points = 5
+  WHERE id = v_submission_id;
+
+  DELETE FROM public.spiritual_notebook_submissions
+  WHERE id = v_submission_id;
+
+  SELECT COALESCE(SUM(
+    CASE
+      WHEN pt.transaction_type = 'earn' THEN pt.points::bigint
+      WHEN pt.transaction_type = 'adjustment' THEN pt.points::bigint
+      ELSE 0::bigint
+    END
+  ), 0),
+  count(*) FILTER (WHERE pt.transaction_type = 'adjustment')
+  INTO v_net, v_adjustments
+  FROM public.points_transactions pt
+  WHERE (pt.source_type = 'spiritual_notebook_submission' AND pt.source_id = v_submission_id)
+     OR pt.metadata ->> 'submission_id' = v_submission_id::text;
+
+  IF v_net <> 0 OR v_adjustments <> 2 THEN
+    RAISE EXCEPTION 'notebook update/delete adjustments incorrect: net %, adjustments %',
+      v_net, v_adjustments;
+  END IF;
+END;
+$notebook_mutation_adjustments$;
 
 -- Authenticate as service A's leader: balances must be isolated by membership.
 SET LOCAL ROLE authenticated;
