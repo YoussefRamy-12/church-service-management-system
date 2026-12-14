@@ -150,10 +150,16 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
     WidgetsBinding.instance.removeObserver(this);
     if (!_disposed) {
       _disposed = true;
-      unawaited(_controller.stop());
-      unawaited(_controller.dispose());
+      unawaited(_disposeController());
     }
     super.dispose();
+  }
+
+  Future<void> _disposeController() async {
+    await _stopCamera();
+    try {
+      await _controller.dispose();
+    } catch (_) {}
   }
 
   @override
