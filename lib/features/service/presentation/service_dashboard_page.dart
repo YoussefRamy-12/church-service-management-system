@@ -3,14 +3,15 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/empty_state.dart' as comp;
 import '../../../core/sync/sync_engine_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/presentation/auth_providers.dart';
-import '../../onboarding/tour_controller.dart';
-import '../../onboarding/tours/tour_targets.dart';
-import '../../onboarding/tours/class_servant_tour.dart';
+import 'tours/dashboard_tours.dart';
 import '../../students/domain/entities/student.dart';
 import '../../students/presentation/add_student_page.dart';
 import '../../students/presentation/student_details_page.dart';
@@ -177,22 +178,24 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
               final isMobile = constraints.maxWidth < 600;
               final isCompactTour = constraints.maxWidth < 1100;
 
+              final tour = role != null ? dashboardTourForRole(role) : null;
               if (_scopeLoaded &&
                   role != null &&
                   (!isClassScoped || assignedClassId != null) &&
                   _onboardingTourScheduledForRole != role &&
-                  hasOnboardingTourForRole(role)) {
+                  tour != null) {
                 _onboardingTourScheduledForRole = role;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
+                WidgetsBinding.instance.addPostFrameCallback((_) async {
                   if (!mounted) return;
-                  ref.read(onboardingTourControllerProvider).startForCurrentRole(
-                    context,
-                    isMobile: isCompactTour,
-                  );
+                  final prefs = await SharedPreferences.getInstance();
+                  if (!mounted) return;
+                  final runner = TourRunner(preferences: TourPreferences(prefs));
+                  await runner.enqueue(context, tour, role: role);
                 });
               }
 
-              return ListView(
+              return TourRegistryScope(
+                child: ListView(
                 // Keep the small set of onboarding targets mounted so the tour
                 // can scroll each one into view before highlighting it.
                 scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
@@ -214,7 +217,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
                   // Service Identity & Single Primary Button CTA
                   Card(
-                    key: ServiceDashboardTourKeys.serviceIdentity,
                     elevation: 0,
                     margin: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(
@@ -284,7 +286,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                           const SizedBox(height: 16),
                           KeyedSubtree(
-                            key: ClassServantTourKeys.attendance,
                             child: FilledButton.icon(
                               key: const Key('dashboard_attendance'),
                             onPressed: () => context.go(
@@ -455,7 +456,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
                               // Responsive metric cards (2+1 full-width on mobile, 3-up on wider screens)
                               Builder(
-                                key: ServiceDashboardTourKeys.studentMetrics,
                                 builder: (context) {
                                   final cards = [
                                     _metricCard(
@@ -563,7 +563,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                   // Role-scoped: class servant / class leader scope card
                   if (isClassScoped)
                     KeyedSubtree(
-                      key: ClassServantTourKeys.assignedClass,
                       child: Card(
                         key: const Key('class_servant_dashboard_scope'),
                       child: ListTile(
@@ -610,7 +609,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                             )
                             .toList();
                         return KeyedSubtree(
-                          key: ClassServantTourKeys.studentsOverview,
                           child: Card(
                             key: const Key('class_servant_students_overview'),
                           child: Padding(
@@ -686,7 +684,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                     builder: (context) {
                       final quickActions = <Widget>[
                         KeyedSubtree(
-                          key: ClassServantTourKeys.studentsShortcut,
                           child: _QuickAction(
                             key: const Key('dashboard_students'),
                             icon: Icons.school_rounded,
@@ -703,7 +700,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                         ),
                         _QuickAction(
                           icon: Icons.history_edu_rounded,
-                          key: ServiceDashboardTourKeys.followUpShortcut,
                           label: 'المتابعة',
                           onTap: () => context.go(
                             '/service/${widget.serviceId}/follow-up',
@@ -711,7 +707,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                         ),
                         if (canManage)
                           KeyedSubtree(
-                            key: ServiceDashboardTourKeys.reportsShortcut,
                             child: _QuickAction(
                               key: const Key('dashboard_reports'),
                               icon: Icons.bar_chart_rounded,
@@ -732,7 +727,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           )
                         else
                           _QuickAction(
-                            key: ClassServantTourKeys.notebookShortcut,
                             icon: Icons.menu_book_rounded,
                             label: 'النوتة الروحية',
                             onTap: () => context.go(
@@ -741,7 +735,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                         if (canManage)
                           KeyedSubtree(
-                            key: ServiceDashboardTourKeys.servantsShortcut,
                             child: _QuickAction(
                               key: const Key('dashboard_servants'),
                               icon: Icons.groups_rounded,
@@ -755,7 +748,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
                       assert(quickActions.length.isEven);
                       return GridView.builder(
-                        key: ServiceDashboardTourKeys.quickActions,
                         itemCount: quickActions.length,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -774,7 +766,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                   if (!isClassScoped) ...[
                     const SizedBox(height: 28),
                     Text(
-                      key: ServiceDashboardTourKeys.stagesOverview,
                       'المراحل والفصول',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
@@ -939,7 +930,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                     ),
                   ],
                 ],
-              );
+              ),
+            );
             },
           ),
         );

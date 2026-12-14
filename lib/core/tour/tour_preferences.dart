@@ -1,0 +1,46 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Persists tour completion and auto-tour preferences in [SharedPreferences].
+class TourPreferences {
+  TourPreferences(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static const String autoToursEnabledKey = 'onboarding_auto_tours_enabled';
+  static const String _seenPrefix = 'onboarding_seen_';
+  static const String _seenSuffix = '_v1';
+
+  /// Builds the preference key for [screenId] and [role].
+  static String seenKey(String screenId, String role) =>
+      '$_seenPrefix${screenId}_$role$_seenSuffix';
+
+  /// Whether automatic tours are enabled (defaults to `true`).
+  bool get autoToursEnabled => _prefs.getBool(autoToursEnabledKey) ?? true;
+
+  /// Sets whether automatic tours are enabled.
+  Future<bool> setAutoToursEnabled(bool enabled) =>
+      _prefs.setBool(autoToursEnabledKey, enabled);
+
+  /// Returns `true` if the tour for [screenId] and [role] has been seen.
+  bool isSeen(String screenId, String role) =>
+      _prefs.getBool(seenKey(screenId, role)) ?? false;
+
+  /// Marks the tour for [screenId] and [role] as seen.
+  Future<bool> markSeen(String screenId, String role) =>
+      _prefs.setBool(seenKey(screenId, role), true);
+
+  /// Clears the seen flag for [screenId] and [role] (used on Replay).
+  Future<bool> clearSeen(String screenId, String role) =>
+      _prefs.remove(seenKey(screenId, role));
+
+  /// Clears all `onboarding_seen_*_v1` keys.
+  Future<void> clearAllSeenTours() async {
+    final keys = _prefs
+        .getKeys()
+        .where((k) => k.startsWith(_seenPrefix) && k.endsWith(_seenSuffix))
+        .toList();
+    for (final key in keys) {
+      await _prefs.remove(key);
+    }
+  }
+}

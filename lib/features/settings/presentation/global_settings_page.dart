@@ -2,9 +2,12 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../app/theme.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/config/app_metadata.dart';
+import '../../../core/tour/tour.dart';
 import '../../../core/utils/web_app_install.dart';
 import '../../auth/domain/entities/session_identity.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -35,6 +38,8 @@ class GlobalSettingsPage extends ConsumerWidget {
             const _SectionHeader(icon: Icons.palette_rounded, title: 'المظهر'),
             const SizedBox(height: 8),
             const _AppearanceSection(),
+            const SizedBox(height: 12),
+            const _AutoToursSwitch(),
 
             const SizedBox(height: 32),
 
@@ -85,6 +90,54 @@ class GlobalSettingsPage extends ConsumerWidget {
 // ════════════════════════════════════════════════════════════════
 //  Section Header
 // ════════════════════════════════════════════════════════════════
+
+class _AutoToursSwitch extends StatefulWidget {
+  const _AutoToursSwitch();
+
+  @override
+  State<_AutoToursSwitch> createState() => _AutoToursSwitchState();
+}
+
+class _AutoToursSwitchState extends State<_AutoToursSwitch> {
+  bool _enabled = true;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _enabled = TourPreferences(prefs).autoToursEnabled;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _toggle(bool value) async {
+    setState(() => _enabled = value);
+    final prefs = await SharedPreferences.getInstance();
+    await TourPreferences(prefs).setAutoToursEnabled(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: SwitchListTile(
+        key: const Key('settings_auto_tours_switch'),
+        title: const Text('الجولات التعريفية التلقائية'),
+        subtitle: const Text('عرض جولة سريعة تلقائياً عند فتح شاشة لأول مرة'),
+        secondary: const Icon(Icons.explore_outlined),
+        value: _enabled,
+        onChanged: _loaded ? _toggle : null,
+      ),
+    );
+  }
+}
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.icon, required this.title});

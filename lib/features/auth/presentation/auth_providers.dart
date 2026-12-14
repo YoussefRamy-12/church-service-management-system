@@ -10,7 +10,7 @@ import '../data/supabase_auth_repository.dart';
 import '../domain/entities/auth_user.dart';
 import '../domain/entities/session_identity.dart';
 import '../domain/entities/servant_profile.dart';
-import '../domain/servant_role_normalization.dart';
+import '../../../core/auth/servant_role_normalization.dart';
 import '../domain/repositories/auth_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

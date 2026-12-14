@@ -1,4 +1,4 @@
-import '../../features/auth/domain/servant_role_normalization.dart';
+import '../../core/auth/servant_role_normalization.dart';
 
 /// The canonical Arabic display name for each servant role.
 /// Keep this as the single source used by account and servant screens,

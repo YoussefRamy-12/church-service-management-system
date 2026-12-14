@@ -1,0 +1,530 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
+
+import 'tour_models.dart';
+import 'tour_preferences.dart';
+import 'tour_registry.dart';
+
+class _QueuedTour {
+  const _QueuedTour({
+    required this.context,
+    required this.tour,
+    required this.role,
+    required this.forceReplay,
+  });
+
+  final BuildContext context;
+  final ScreenTour tour;
+  final String role;
+  final bool forceReplay;
+}
+
+/// Runs [ScreenTour]s using [TutorialCoachMark] with a single active tour,
+/// FIFO queue, and all 6 escape guarantees.
+class TourRunner with WidgetsBindingObserver {
+  TourRunner({
+    required this.preferences,
+    this.watchdogDuration = const Duration(seconds: 2),
+    this.onStepError,
+  }) {
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  final TourPreferences preferences;
+  final Duration watchdogDuration;
+  final void Function(Object error, StackTrace stackTrace)? onStepError;
+
+  final Queue<_QueuedTour> _queue = Queue<_QueuedTour>();
+  bool _isRunning = false;
+  bool _isDisposed = false;
+
+  TutorialCoachMark? _activeCoachMark;
+  OverlayEntry? _escapeOverlayEntry;
+  Timer? _watchdogTimer;
+  bool _controlsVisible = false;
+  Size? _activeScreenSize;
+  BuildContext? _activeContext;
+  String? _activeScreenId;
+  String? _activeRole;
+
+  bool get isRunning => _isRunning;
+
+  /// Enqueues [tour] to run on [context] for [role].
+  ///
+  /// If [forceReplay] is `true`, the seen flag is cleared first and the tour
+  /// runs even if `autoToursEnabled` is `false`.
+  Future<void> enqueue(
+    BuildContext context,
+    ScreenTour tour, {
+    required String role,
+    bool forceReplay = false,
+  }) async {
+    if (_isDisposed) return;
+
+    if (forceReplay) {
+      await preferences.clearSeen(tour.screenId, role);
+    } else {
+      if (!preferences.autoToursEnabled) return;
+      if (preferences.isSeen(tour.screenId, role)) return;
+    }
+
+    if (tour.rolePredicate != null && !tour.rolePredicate!(role)) {
+      return;
+    }
+
+    final alreadyQueued = _queue.any(
+      (item) => item.tour.screenId == tour.screenId && item.role == role,
+    );
+    if (alreadyQueued) return;
+
+    _queue.add(_QueuedTour(
+      context: context,
+      tour: tour,
+      role: role,
+      forceReplay: forceReplay,
+    ));
+
+    if (!_isRunning) {
+      await _processQueue();
+    }
+  }
+
+  /// Dismisses the currently active tour (if any) and clears pending tours.
+  void cancelAll() {
+    _queue.clear();
+    _finishActiveTour();
+  }
+
+  /// Disposes the runner, cancelling any active tour and removing observers.
+  void dispose() {
+    _isDisposed = true;
+    WidgetsBinding.instance.removeObserver(this);
+    cancelAll();
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!_isRunning || _activeContext == null) return;
+    final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+    if (view == null) return;
+    final newSize = view.physicalSize / view.devicePixelRatio;
+    if (_activeScreenSize != null && _activeScreenSize != newSize) {
+      _finishActiveTour();
+    }
+  }
+
+  Future<void> _processQueue() async {
+    if (_isDisposed || _isRunning) return;
+
+    while (_queue.isNotEmpty && !_isDisposed) {
+      final next = _queue.removeFirst();
+      if (!next.context.mounted) continue;
+
+      _isRunning = true;
+      await _runTour(next);
+    }
+  }
+
+  Future<void> _runTour(_QueuedTour item) async {
+    final context = item.context;
+    final tour = item.tour;
+    final registry = TourRegistryScope.maybeOf(context);
+    if (registry == null || !context.mounted) {
+      _isRunning = false;
+      return;
+    }
+
+    final resolvedSteps = <_ResolvedStep>[];
+    for (final step in tour.steps) {
+      if (_isDisposed || !context.mounted) break;
+      if (step.permissionPredicate != null && !step.permissionPredicate!()) {
+        continue;
+      }
+
+      if (step.beforeStep != null) {
+        try {
+          await step.beforeStep!();
+        } catch (e, st) {
+          onStepError?.call(e, st);
+          continue;
+        }
+      }
+
+      if (!context.mounted) break;
+      final key = registry.getKey(step.targetId);
+      final targetContext = key?.currentContext;
+      if (key == null || targetContext == null) {
+        continue;
+      }
+
+      final renderObj = targetContext.findRenderObject();
+      if (renderObj is! RenderBox || !renderObj.attached || renderObj.size.isEmpty) {
+        continue;
+      }
+
+      try {
+        await Scrollable.ensureVisible(
+          targetContext,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.5,
+        );
+      } catch (_) {
+        // Target may not be inside a Scrollable; safe to ignore.
+      }
+
+      if (!context.mounted || key.currentContext == null) continue;
+      resolvedSteps.add(_ResolvedStep(step: step, key: key));
+    }
+
+    if (resolvedSteps.isEmpty || _isDisposed || !context.mounted) {
+      _isRunning = false;
+      return;
+    }
+
+    // Guarantee 4: Seen flag written when tour STARTS.
+    await preferences.markSeen(tour.screenId, item.role);
+    if (_isDisposed || !context.mounted) {
+      _isRunning = false;
+      return;
+    }
+
+    _activeContext = context;
+    _activeScreenId = tour.screenId;
+    _activeRole = item.role;
+    _activeScreenSize = MediaQuery.sizeOf(context);
+
+    final completer = Completer<void>();
+
+    void completeTour() {
+      _cleanupActiveResources();
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    }
+
+    final targets = <TargetFocus>[];
+    for (var i = 0; i < resolvedSteps.length; i++) {
+      final resolved = resolvedSteps[i];
+      targets.add(
+        _buildTargetFocus(
+          context: context,
+          resolved: resolved,
+          index: i,
+          total: resolvedSteps.length,
+          onSkip: () {
+            _activeCoachMark?.skip();
+            completeTour();
+          },
+        ),
+      );
+    }
+
+    _installEscapeOverlay(
+      context: context,
+      onSkip: () {
+        _activeCoachMark?.skip();
+        completeTour();
+      },
+    );
+
+    _startWatchdog(onTimeout: () {
+      _activeCoachMark?.skip();
+      completeTour();
+    });
+
+    _activeCoachMark = TutorialCoachMark(
+      targets: targets,
+      hideSkip: true,
+      pulseEnable: false,
+      colorShadow: Colors.black,
+      opacityShadow: 0.72,
+      onFinish: completeTour,
+      onSkip: () {
+        completeTour();
+        return true;
+      },
+    )..show(context: context);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_isDisposed && _isRunning && context.mounted) {
+        _installEscapeOverlay(context: context, onSkip: completeTour);
+      }
+    });
+
+    await completer.future;
+    _isRunning = false;
+    if (!_isDisposed && _queue.isNotEmpty) {
+      await _processQueue();
+    }
+  }
+
+  TargetFocus _buildTargetFocus({
+    required BuildContext context,
+    required _ResolvedStep resolved,
+    required int index,
+    required int total,
+    required VoidCallback onSkip,
+  }) {
+    final step = resolved.step;
+    final media = MediaQuery.of(context);
+    final screenSize = media.size;
+    final padding = media.padding;
+
+    final box = resolved.key.currentContext?.findRenderObject() as RenderBox?;
+    final targetPos = box?.localToGlobal(Offset.zero) ?? Offset.zero;
+    final targetSize = box?.size ?? Size.zero;
+
+    final spaceAbove = targetPos.dy - padding.top;
+    final spaceBelow =
+        screenSize.height - padding.bottom - (targetPos.dy + targetSize.height);
+
+    final ContentAlign effectiveAlign;
+    final double availableHeight;
+    if (step.align == ContentAlign.top && spaceAbove >= 140) {
+      effectiveAlign = ContentAlign.top;
+      availableHeight = spaceAbove;
+    } else if (step.align == ContentAlign.bottom && spaceBelow >= 140) {
+      effectiveAlign = ContentAlign.bottom;
+      availableHeight = spaceBelow;
+    } else if (spaceBelow >= spaceAbove) {
+      effectiveAlign = ContentAlign.bottom;
+      availableHeight = math.max(spaceBelow, 140);
+    } else {
+      effectiveAlign = ContentAlign.top;
+      availableHeight = math.max(spaceAbove, 140);
+    }
+
+    final maxCardHeight = math.min(
+      math.max(120.0, availableHeight - 24.0),
+      screenSize.height * 0.55,
+    );
+    final maxCardWidth = math.min(360.0, screenSize.width - 32.0);
+
+    return TargetFocus(
+      identify: step.targetId,
+      keyTarget: resolved.key,
+      shape: step.shape,
+      enableTargetTab: false,
+      enableOverlayTab: false,
+      contents: [
+        TargetContent(
+          align: effectiveAlign,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          builder: (ctx, controller) {
+            _markControlsVisible();
+            return Directionality(
+              textDirection: TextDirection.rtl,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: maxCardWidth,
+                  maxHeight: maxCardHeight,
+                ),
+                child: Material(
+                  color: Theme.of(ctx).colorScheme.surface,
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Flexible(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  step.titleAr,
+                                  style: Theme.of(ctx)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  step.bodyAr,
+                                  style: Theme.of(ctx).textTheme.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            TextButton(
+                              onPressed: onSkip,
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                              ),
+                              child: const Text('تخطي'),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (index > 0)
+                                  TextButton(
+                                    onPressed: () {
+                                      _resetWatchdog(onTimeout: onSkip);
+                                      controller.previous();
+                                    },
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    child: const Text('السابق'),
+                                  ),
+                                const SizedBox(width: 4),
+                                FilledButton(
+                                  onPressed: () {
+                                    _resetWatchdog(onTimeout: onSkip);
+                                    controller.next();
+                                  },
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                  child: Text(
+                                    index == total - 1 ? 'إنهاء' : 'التالي',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  void _installEscapeOverlay({
+    required BuildContext context,
+    required VoidCallback onSkip,
+  }) {
+    _escapeOverlayEntry?.remove();
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+
+    _escapeOverlayEntry = OverlayEntry(
+      builder: (ctx) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) onSkip();
+        },
+        child: Focus(
+          autofocus: true,
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.escape) {
+              onSkip();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: SafeArea(
+            child: Align(
+              alignment: AlignmentDirectional.topEnd,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Material(
+                  color: Theme.of(ctx).colorScheme.surface.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(24),
+                  elevation: 4,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: onSkip,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: Text(
+                            'تخطي الجولة',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(_escapeOverlayEntry!);
+  }
+
+  void _startWatchdog({required VoidCallback onTimeout}) {
+    _controlsVisible = false;
+    _watchdogTimer?.cancel();
+    _watchdogTimer = Timer(watchdogDuration, () {
+      if (!_controlsVisible && _isRunning) {
+        if (_activeScreenId != null && _activeRole != null) {
+          preferences.markSeen(_activeScreenId!, _activeRole!);
+        }
+        onTimeout();
+      }
+    });
+  }
+
+  void _resetWatchdog({required VoidCallback onTimeout}) {
+    _startWatchdog(onTimeout: onTimeout);
+  }
+
+  void _markControlsVisible() {
+    _controlsVisible = true;
+    _watchdogTimer?.cancel();
+  }
+
+  void _finishActiveTour() {
+    _activeCoachMark?.skip();
+    _cleanupActiveResources();
+    _isRunning = false;
+  }
+
+  void _cleanupActiveResources() {
+    _watchdogTimer?.cancel();
+    _watchdogTimer = null;
+    _escapeOverlayEntry?.remove();
+    _escapeOverlayEntry = null;
+    _activeCoachMark = null;
+    _activeContext = null;
+    _activeScreenSize = null;
+    _activeScreenId = null;
+    _activeRole = null;
+  }
+}
+
+class _ResolvedStep {
+  const _ResolvedStep({required this.step, required this.key});
+
+  final TourStepDef step;
+  final GlobalKey key;
+}

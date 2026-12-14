@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../auth/domain/servant_role_normalization.dart';
+import '../../core/auth/servant_role_normalization.dart';
 import '../auth/presentation/auth_providers.dart';
 import 'content/role_content.dart';
 import 'content/shared.dart';

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:church_service_management_system/core/tour/tour.dart';
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
-import 'package:church_service_management_system/features/onboarding/tour_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'help_content.dart';
 
 class HelpPage extends ConsumerStatefulWidget {
@@ -40,7 +41,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     final items = ref.watch(helpFaqsProvider);
     final servantProfile = ref.watch(currentServantProfileProvider);
     final role = servantProfile.hasValue ? servantProfile.value?.role : null;
-    final canReplayTour = role != null && hasOnboardingTourForRole(role);
+    final canReplayTour = role != null;
     final normalizedQuery = normalizeHelpSearch(_query);
     final filtered = items.where((faq) {
       final searchable = normalizeHelpSearch(
@@ -84,10 +85,9 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                   child: OutlinedButton.icon(
                     key: const Key('help_replay_tour_button'),
                     onPressed: () async {
-                      final replayRole = await ref
-                          .read(onboardingTourControllerProvider)
-                          .clearSeenForCurrentRole();
-                      if (!context.mounted || replayRole == null) return;
+                      final prefs = await SharedPreferences.getInstance();
+                      await TourPreferences(prefs).clearAllSeenTours();
+                      if (!context.mounted) return;
                       final serviceId = servantProfile.value?.serviceId;
                       context.go(serviceId == null
                           ? '/session'

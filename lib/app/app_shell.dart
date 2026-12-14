@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../core/sync/sync_engine_provider.dart';
 import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
-import '../features/auth/domain/servant_role_normalization.dart';
-import '../features/onboarding/tour_controller.dart';
-import '../features/onboarding/tours/tour_targets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/auth/servant_role_normalization.dart';
+import '../core/tour/tour.dart';
+import '../features/service/presentation/tours/dashboard_tours.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
@@ -104,13 +106,6 @@ class AppShell extends ConsumerWidget {
     final isDesktop = context.isDesktop;
 
     void go(String segment) {
-      if (segment == 'replay-tour') {
-        ref.read(onboardingTourControllerProvider).replayForCurrentRole(
-          context,
-          isMobile: isMobile || isTablet,
-        );
-        return;
-      }
       context.go('/service/$serviceId/$segment');
     }
     void switchService() => context.go(isSuperAdmin ? '/admin' : '/session');
@@ -203,9 +198,7 @@ class AppShell extends ConsumerWidget {
     required bool canEditBranding,
   }) {
     return _items.where((item) {
-      if (item.segment == 'replay-tour') {
-        return role != null && hasOnboardingTourForRole(role);
-      }
+      if (item.segment == 'replay-tour') return false;
       if (item.segment == 'settings/branding') return canEditBranding;
       if (item.segment == 'settings') {
         return isSuperAdmin ||
@@ -487,10 +480,7 @@ class _MobileNavigationBar extends StatelessWidget {
         ),
       NavigationDestination(
         key: const Key('nav_tab_more'),
-        icon: KeyedSubtree(
-          key: ServiceShellTourKeys.moreMenu,
-          child: const Icon(Icons.more_horiz_rounded),
-        ),
+        icon: const Icon(Icons.more_horiz_rounded),
         selectedIcon: const Icon(Icons.more_horiz_rounded),
         label: 'المزيد',
       ),
@@ -545,10 +535,10 @@ class _TabletNavigationRail extends StatelessWidget {
             selectedIcon: Icon(item.icon),
             label: Text(AppShell._primaryLabels[item.segment] ?? item.label),
           ),
-        NavigationRailDestination(
-          icon: Icon(Icons.more_horiz_rounded, key: ServiceShellTourKeys.moreMenu),
-          selectedIcon: const Icon(Icons.more_horiz_rounded),
-          label: const Text('المزيد'),
+        const NavigationRailDestination(
+          icon: Icon(Icons.more_horiz_rounded),
+          selectedIcon: Icon(Icons.more_horiz_rounded),
+          label: Text('المزيد'),
         ),
       ],
     );
@@ -611,11 +601,59 @@ class _ShellTopBar extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          IconButton(
+          PopupMenuButton<String>(
             key: const Key('app_shell_help_button'),
             tooltip: 'المساعدة',
-            onPressed: onHelpTap,
             icon: const Icon(Icons.help_outline_rounded),
+            onSelected: (value) async {
+              if (value == 'help') {
+                onHelpTap();
+              } else if (value == 'tour') {
+                final scope = TourRegistryScope.maybeOf(context);
+                if (scope == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('لا توجد جولة متاحة لهذه الشاشة حالياً.'),
+                    ),
+                  );
+                  return;
+                }
+                final prefs = await SharedPreferences.getInstance();
+                if (!context.mounted) return;
+                final runner = TourRunner(preferences: TourPreferences(prefs));
+                final tour = dashboardTourForRole('overall_leader');
+                if (tour != null) {
+                  await runner.enqueue(
+                    context,
+                    tour,
+                    role: 'overall_leader',
+                    forceReplay: true,
+                  );
+                }
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem<String>(
+                value: 'tour',
+                child: Row(
+                  children: [
+                    Icon(Icons.explore_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text('جولة هذه الشاشة'),
+                  ],
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'help',
+                child: Row(
+                  children: [
+                    Icon(Icons.help_outline_rounded, size: 20),
+                    SizedBox(width: 8),
+                    Text('مركز المساعدة'),
+                  ],
+                ),
+              ),
+            ],
           ),
           if (showSyncBadge) ...[
             const SizedBox(width: AppSpacing.sm),
@@ -907,19 +945,12 @@ class _DesktopNavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final tourKey = switch (item.segment) {
-      'settings' => ServiceShellTourKeys.serviceSettings,
-      'settings/branding' => ServiceShellTourKeys.serviceBranding,
-      _ => null,
-    };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: KeyedSubtree(
-        key: tourKey,
-        child: Material(
-          color: Colors.transparent,
-          child: ListTile(
-            key: Key('nav_${item.segment}'),
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
+          key: Key('nav_${item.segment}'),
           minVerticalPadding: AppSpacing.sm,
           contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           selected: selected,
@@ -932,7 +963,6 @@ class _DesktopNavTile extends StatelessWidget {
           title: Text(item.label),
           onTap: onTap,
         ),
-      ),
       ),
     );
   }

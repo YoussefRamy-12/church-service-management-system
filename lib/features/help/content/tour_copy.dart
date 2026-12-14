@@ -1,7 +1,7 @@
 import 'tour_copy_model.dart';
 import 'class_servant.dart';
 import 'class_leader.dart';
-import '../../auth/domain/servant_role_normalization.dart';
+import '../../../core/auth/servant_role_normalization.dart';
 import '../../../app/ui/role_labels.dart';
 import 'overall_helper.dart';
 import 'overall_leader.dart';

@@ -1,5 +1,4 @@
 import 'package:church_service_management_system/app/design/app_theme.dart';
-import 'package:church_service_management_system/core/database/app_database.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
 import 'package:church_service_management_system/features/servants/domain/repositories/servant_repository.dart';

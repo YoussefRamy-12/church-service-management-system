@@ -1,0 +1,179 @@
+import 'package:church_service_management_system/core/auth/servant_role_normalization.dart';
+import 'package:church_service_management_system/core/tour/tour.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
+
+/// Target IDs for [TourTarget] widgets on the service dashboard and shell.
+abstract final class DashboardTourIds {
+  static const serviceIdentity = 'dashboard-service-identity';
+  static const studentMetrics = 'dashboard-student-metrics';
+  static const quickActions = 'dashboard-quick-actions';
+  static const stagesOverview = 'dashboard-stages-overview';
+  static const reportsShortcut = 'dashboard-reports-shortcut';
+  static const servantsShortcut = 'dashboard-servants-shortcut';
+  static const followUpShortcut = 'dashboard-follow-up-shortcut';
+  static const assignedClass = 'dashboard-assigned-class';
+  static const studentsOverview = 'dashboard-students-overview';
+  static const moreMenu = 'shell-more-menu';
+  static const serviceSettings = 'shell-service-settings';
+  static const serviceBranding = 'shell-service-branding';
+}
+
+/// Returns `true` if [role] has a dashboard tour.
+bool hasDashboardTourForRole(String role) =>
+    dashboardTourForRole(role) != null;
+
+/// Returns the [ScreenTour] definition for the service dashboard for [role].
+ScreenTour? dashboardTourForRole(String role) {
+  final normalized = normalizeServantRole(role);
+  return switch (normalized) {
+    'overall_leader' => _overallLeaderTour,
+    'overall_helper' => _overallHelperTour,
+    'stage_leader' => _stageLeaderTour,
+    'class_leader' => _classLeaderTour,
+    'class_servant' => _classServantTour,
+    _ => null,
+  };
+}
+
+final _overallLeaderTour = ScreenTour(
+  screenId: 'dashboard',
+  rolePredicate: (r) => normalizeServantRole(r) == 'overall_leader',
+  steps: const [
+    TourStepDef(
+      targetId: DashboardTourIds.serviceIdentity,
+      titleAr: 'هوية الخدمة',
+      bodyAr: 'هنا يظهر اسم الخدمة الحالية ودورك كأمين عام للخدمة.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.studentMetrics,
+      titleAr: 'ملخص الأرقام',
+      bodyAr: 'إجمالي المخدومين والفصول والخدام ونسبة الحضور في لمحة سريعة.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.quickActions,
+      titleAr: 'إجراءات سريعة',
+      bodyAr: 'ابدأ تسجيل الحضور أو أضف مخدوماً أو راجع المتابعة مباشرة.',
+      align: ContentAlign.top,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.stagesOverview,
+      titleAr: 'المراحل والفصول',
+      bodyAr: 'تصفح المراحل والفصول التابعة للخدمة وادخل إلى تفاصيل أي فصل.',
+      align: ContentAlign.top,
+    ),
+  ],
+);
+
+final _overallHelperTour = ScreenTour(
+  screenId: 'dashboard',
+  rolePredicate: (r) => normalizeServantRole(r) == 'overall_helper',
+  steps: const [
+    TourStepDef(
+      targetId: DashboardTourIds.serviceIdentity,
+      titleAr: 'هوية الخدمة',
+      bodyAr: 'هنا يظهر اسم الخدمة الحالية ودورك كمساعد أمين الخدمة.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.studentMetrics,
+      titleAr: 'ملخص الأرقام',
+      bodyAr: 'متابعة أعداد المخدومين والفصول ونسب الحضور.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.quickActions,
+      titleAr: 'إجراءات سريعة',
+      bodyAr: 'وصول سريع لتسجيل الحضور والمتابعة والتقارير.',
+      align: ContentAlign.top,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.stagesOverview,
+      titleAr: 'المراحل والفصول',
+      bodyAr: 'استعرض المراحل والفصول وتابع حالة كل فصل.',
+      align: ContentAlign.top,
+    ),
+  ],
+);
+
+final _stageLeaderTour = ScreenTour(
+  screenId: 'dashboard',
+  rolePredicate: (r) => normalizeServantRole(r) == 'stage_leader',
+  steps: const [
+    TourStepDef(
+      targetId: DashboardTourIds.serviceIdentity,
+      titleAr: 'المرحلة الحالية',
+      bodyAr: 'هنا يظهر اسم الخدمة ودورك كأمين مرحلة.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.studentMetrics,
+      titleAr: 'أرقام المرحلة',
+      bodyAr: 'ملخص المخدومين والفصول ونسبة الحضور في مرحلتك.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.quickActions,
+      titleAr: 'إجراءات سريعة',
+      bodyAr: 'ابدأ الحضور أو راجع المتابعة أو تقارير المرحلة.',
+      align: ContentAlign.top,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.stagesOverview,
+      titleAr: 'فصول المرحلة',
+      bodyAr: 'ادخل إلى أي فصل في مرحلتك لمتابعة مخدوميه.',
+      align: ContentAlign.top,
+    ),
+  ],
+);
+
+final _classLeaderTour = ScreenTour(
+  screenId: 'dashboard',
+  rolePredicate: (r) => normalizeServantRole(r) == 'class_leader',
+  steps: const [
+    TourStepDef(
+      targetId: DashboardTourIds.assignedClass,
+      titleAr: 'فصلك المخصص',
+      bodyAr: 'هنا يظهر الفصل المسؤول عنه وملخص حضوره.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.studentsOverview,
+      titleAr: 'مخدومو الفصل',
+      bodyAr: 'نظرة سريعة على أعداد المخدومين وحالات المتابعة في فصلك.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.quickActions,
+      titleAr: 'إجراءات سريعة',
+      bodyAr: 'سجّل الحضور أو افتح المتابعة أو الدفتر الروحي.',
+      align: ContentAlign.top,
+    ),
+  ],
+);
+
+final _classServantTour = ScreenTour(
+  screenId: 'dashboard',
+  rolePredicate: (r) => normalizeServantRole(r) == 'class_servant',
+  steps: const [
+    TourStepDef(
+      targetId: DashboardTourIds.assignedClass,
+      titleAr: 'فصلك',
+      bodyAr: 'هنا يظهر الفصل الذي تخدم فيه وملخص حضوره.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.studentsOverview,
+      titleAr: 'مخدومو فصلك',
+      bodyAr: 'تابع أعداد المخدومين والغياب المتكرر في فصلك.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.quickActions,
+      titleAr: 'إجراءات سريعة',
+      bodyAr: 'وصول سريع لتسجيل الحضور والمتابعة والدفتر الروحي.',
+      align: ContentAlign.top,
+    ),
+  ],
+);
