@@ -47,8 +47,7 @@ class OnboardingTourController {
     Future<void> markSeen() =>
         tracking.markSeen(onboardingSeenClassServantV1Key);
 
-    late final TutorialCoachMark coachMark;
-    coachMark = TutorialCoachMark(
+    final coachMark = TutorialCoachMark(
       targets: [
         for (var index = 0; index < steps.length; index++)
           TargetFocus(
@@ -59,19 +58,13 @@ class OnboardingTourController {
             contents: [
               TargetContent(
                 align: ContentAlign.bottom,
-                child: _TourStepContent(
+                builder: (contentContext, controller) => _TourStepContent(
                   step: steps[index],
                   index: index,
                   total: steps.length,
-                  onBack: index == 0 ? null : coachMarkPrevious,
-                  onNext: () {
-                    if (index == steps.length - 1) {
-                      coachMark.finish();
-                    } else {
-                      coachMark.next();
-                    }
-                  },
-                  onSkip: coachMarkSkip,
+                  onBack: index == 0 ? null : controller.previous,
+                  onNext: controller.next,
+                  onSkip: controller.skip,
                 ),
               ),
             ],
@@ -103,9 +96,6 @@ class OnboardingTourController {
       },
       onFinish: () => unawaited(markSeen()),
     );
-
-    void coachMarkPrevious() => coachMark.previous();
-    void coachMarkSkip() => coachMark.skip();
 
     if (!context.mounted) return;
     coachMark.show(context: context);
