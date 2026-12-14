@@ -168,7 +168,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       });
     } catch (error) {
       if (!mounted || !_isOnline ||
-          requestGeneration != _lookupGeneration) return;
+          requestGeneration != _lookupGeneration) {
+        return;
+      }
       setState(() {
         _spendError = pointsStorePosErrorMessage(error);
         _lookupBusy = false;
@@ -233,7 +235,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       final student = await ref.read(pointsStorePosRepositoryProvider)
           .lookupStudent(serviceId: widget.serviceId, studentId: studentId);
       if (!mounted || !_isOnline ||
-          requestGeneration != _lookupGeneration) return;
+          requestGeneration != _lookupGeneration) {
+        return;
+      }
       setState(() {
         _studentId = studentId;
         _student = student;
@@ -242,7 +246,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       });
     } catch (error) {
       if (!mounted || !_isOnline ||
-          requestGeneration != _lookupGeneration) return;
+          requestGeneration != _lookupGeneration) {
+        return;
+      }
       setState(() {
         _lookupError = pointsStorePosErrorMessage(error);
         _lookupBusy = false;
@@ -391,7 +397,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       final rows = await ref.read(pointsStorePosRepositoryProvider)
           .getMyTransactions(serviceId: widget.serviceId, limit: 50);
       if (!mounted || !_isOnline ||
-          requestGeneration != _historyGeneration) return;
+          requestGeneration != _historyGeneration) {
+        return;
+      }
       setState(() {
         _history = rows;
         _historyLoaded = true;
@@ -399,7 +407,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         _now = DateTime.now();
       });
     } catch (error) {
-      if (!mounted || requestGeneration != _historyGeneration) return;
+      if (!mounted || requestGeneration != _historyGeneration) {
+        return;
+      }
       setState(() {
         _history = const [];
         _historyLoaded = false;
