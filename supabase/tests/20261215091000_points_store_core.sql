@@ -247,6 +247,59 @@ END;
 $wallet_b$;
 RESET ROLE;
 
+-- Reset closes the current season, opens exactly one replacement, and
+-- leaves the old immutable ledger rows available for history.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT leader_a::text FROM points_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT leader_a::text FROM points_test_ids),
+                     'role', 'authenticated')::text, true);
+DO $season_reset$
+DECLARE
+  v_old_season uuid;
+  v_new_season uuid;
+  v_old_rows bigint;
+  v_open_count bigint;
+  v_balance bigint;
+BEGIN
+  SELECT id INTO v_old_season
+  FROM public.points_seasons
+  WHERE service_id = (SELECT service_a FROM points_test_ids)
+    AND ended_at IS NULL;
+
+  SELECT count(*) INTO v_old_rows
+  FROM public.points_transactions
+  WHERE season_id = v_old_season;
+
+  v_new_season := public.reset_points_season(
+    (SELECT service_a FROM points_test_ids)
+  );
+
+  SELECT count(*) INTO v_open_count
+  FROM public.points_seasons
+  WHERE service_id = (SELECT service_a FROM points_test_ids)
+    AND ended_at IS NULL;
+
+  SELECT count(*) INTO v_old_rows
+  FROM public.points_transactions
+  WHERE season_id = v_old_season;
+
+  SELECT public.get_student_points_balance(service_a, student_id)
+    INTO v_balance FROM points_test_ids;
+
+  IF v_open_count <> 1
+     OR NOT EXISTS (SELECT 1 FROM public.points_seasons
+                    WHERE id = v_old_season AND ended_at IS NOT NULL)
+     OR NOT EXISTS (SELECT 1 FROM public.points_seasons
+                    WHERE id = v_new_season AND ended_at IS NULL)
+     OR v_old_rows <> 2
+     OR v_balance <> 0 THEN
+    RAISE EXCEPTION 'season reset did not preserve history and reset the current balance';
+  END IF;
+END;
+$season_reset$;
+RESET ROLE;
+
 -- Authenticated clients have no direct ledger/season write privileges.
 SET LOCAL ROLE authenticated;
 DO $write_denied$
