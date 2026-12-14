@@ -9,6 +9,7 @@ import 'package:church_service_management_system/features/auth/domain/entities/s
 import 'package:church_service_management_system/features/auth/domain/repositories/auth_repository.dart';
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
 import 'package:church_service_management_system/features/follow_up/presentation/follow_up_case_providers.dart';
+import 'package:church_service_management_system/features/points_store/points_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,6 +132,10 @@ void main() {
           currentServantProfileProvider.overrideWith((ref) async =>
               systemAdmin ? null : profile),
           currentSessionIdentityProvider.overrideWith((ref) async => identity),
+          pointsStoreAnalyticsAccessProvider.overrideWith(
+            (ref, serviceId) async =>
+                pointsStoreAnalyticsCanAccess(identity, serviceId),
+          ),
           followUpStudentItemsProvider.overrideWith(
             (ref, serviceId) async => const [],
           ),
@@ -293,6 +298,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_graduation')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings/branding')), findsOneWidget);
+      expect(find.byKey(const Key('nav_more_points-store/analytics')), findsOneWidget);
       expect(find.byKey(const Key('nav_switch_service')), findsOneWidget);
     });
 
@@ -312,6 +318,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_graduation')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings/branding')), findsOneWidget);
+      expect(find.byKey(const Key('nav_more_points-store/analytics')), findsOneWidget);
       expect(find.byKey(const Key('nav_switch_service')), findsNothing);
     });
 
@@ -328,6 +335,7 @@ void main() {
         find.byKey(const Key('nav_more_settings/branding')),
         findsOneWidget,
       );
+      expect(find.byKey(const Key('nav_more_points-store/analytics')), findsOneWidget);
     });
 
     testShell('class leader sees reports but not management settings',
@@ -346,6 +354,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_graduation')), findsNothing);
       expect(find.byKey(const Key('nav_more_settings')), findsNothing);
       expect(find.byKey(const Key('nav_more_settings/branding')), findsNothing);
+      expect(find.byKey(const Key('nav_more_points-store/analytics')), findsNothing);
     });
 
     testShell('class servant sees only universally available More items',
@@ -364,7 +373,19 @@ void main() {
       expect(find.byKey(const Key('nav_more_servants')), findsNothing);
       expect(find.byKey(const Key('nav_more_settings')), findsNothing);
       expect(find.byKey(const Key('nav_more_settings/branding')), findsNothing);
+      expect(find.byKey(const Key('nav_more_points-store/analytics')), findsNothing);
       expect(find.byKey(const Key('nav_more_my-settings')), findsOneWidget);
+    });
+    testShell('stage leader cannot see points analytics', (tester) async {
+      await pumpShell(
+        tester,
+        width: 390,
+        location: '/service/service-1/dashboard',
+        role: 'stage_leader',
+      );
+      await openMore(tester);
+
+      expect(find.byKey(const Key('nav_more_points-store/analytics')), findsNothing);
     });
   });
 
