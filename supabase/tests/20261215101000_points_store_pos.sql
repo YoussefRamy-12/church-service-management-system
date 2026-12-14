@@ -43,6 +43,7 @@ SELECT
   gen_random_uuid() AS membership_a,
   gen_random_uuid() AS membership_b,
   gen_random_uuid() AS spend_operation_a,
+  gen_random_uuid() AS spend_operation_b,
   gen_random_uuid() AS spend_operation_exact,
   gen_random_uuid() AS spend_operation_admin,
   gen_random_uuid() AS spend_operation_reset,
@@ -51,6 +52,7 @@ SELECT
   gen_random_uuid() AS old_spend_admin_id,
   NULL::uuid AS seed_transaction_a,
   NULL::uuid AS spend_transaction_a,
+  NULL::uuid AS spend_transaction_b,
   NULL::uuid AS spend_transaction_exact,
   NULL::uuid AS spend_transaction_admin,
   NULL::uuid AS spend_transaction_reset,
@@ -605,6 +607,25 @@ END;
 $cashier_undo$;
 RESET ROLE;
 
+-- Seed a real transaction by cashier B so cashier A's history isolation check
+-- proves that another operator's rows are excluded rather than merely absent.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT cashier_b::text FROM points_pos_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT cashier_b::text FROM points_pos_test_ids),
+                     'role', 'authenticated')::text, true);
+DO $other_cashier_spend$
+DECLARE v_result jsonb;
+BEGIN
+  SELECT public.pos_spend_points(
+    service_a, student_a, 1, spend_operation_b, 'Cashier B history isolation'
+  ) INTO v_result FROM points_pos_test_ids;
+  UPDATE points_pos_test_ids
+  SET spend_transaction_b = (v_result ->> 'transaction_id')::uuid;
+END;
+$other_cashier_spend$;
+RESET ROLE;
+
 -- Admin may undo any cashier's spend. Seed an old spend row to prove that admin
 -- bypasses the cashier's ten-minute window; its ledger row remains append-only.
 INSERT INTO public.points_transactions (
@@ -735,6 +756,18 @@ BEGIN
   IF v_unreturned_spend_refunded IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'unrefunded spend must be marked is_refunded=false';
   END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.get_my_pos_transactions(
+      (SELECT service_a FROM points_pos_test_ids), 50
+    ) history
+    WHERE history.transaction_id = (
+      SELECT spend_transaction_b FROM points_pos_test_ids
+    )
+  ) THEN
+    RAISE EXCEPTION 'cashier A history exposed cashier B transaction';
+  END IF;
 END;
 $my_history$;
 RESET ROLE;
@@ -746,14 +779,20 @@ SELECT set_config('request.jwt.claims',
   jsonb_build_object('sub', (SELECT cashier_b::text FROM points_pos_test_ids),
                      'role', 'authenticated')::text, true);
 DO $other_cashier_history$
-DECLARE v_count bigint;
+DECLARE
+  v_count bigint;
+  v_transaction_id uuid;
 BEGIN
-  SELECT count(*) INTO v_count
+  SELECT count(*), min(history.transaction_id)
+  INTO v_count, v_transaction_id
   FROM public.get_my_pos_transactions(
     (SELECT service_a FROM points_pos_test_ids), 50
-  );
-  IF v_count <> 0 THEN
-    RAISE EXCEPTION 'POS history exposed another cashier transactions';
+  ) history;
+  IF v_count <> 1
+     OR v_transaction_id IS DISTINCT FROM (
+       SELECT spend_transaction_b FROM points_pos_test_ids
+     ) THEN
+    RAISE EXCEPTION 'cashier B history did not contain only its own transaction';
   END IF;
 END;
 $other_cashier_history$;
