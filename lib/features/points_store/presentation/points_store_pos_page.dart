@@ -27,6 +27,7 @@ enum _PosStep { amount, scan, confirm, receipt }
 
 class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     with WidgetsBindingObserver {
+  static const Duration _undoWindow = Duration(minutes: 10);
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   final _uuid = const Uuid();
@@ -472,7 +473,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   }
 
   Duration _undoRemaining(DateTime createdAt) {
-    final remaining = createdAt.add(const Duration(minutes: 10)).difference(_now);
+    final remaining = createdAt.add(_undoWindow).difference(_now);
     return remaining.isNegative ? Duration.zero : remaining;
   }
 
@@ -1025,7 +1026,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
               : 'تم الخصم';
           final canUndo = transaction.isSpend &&
               !locallyRefunded &&
-              _now.difference(transaction.createdAt) < const Duration(minutes: 10);
+              _now.difference(transaction.createdAt) < _undoWindow;
           final busy = _historyUndoBusyIds.contains(transaction.transactionId);
           return AppCard(
             padding: const EdgeInsets.all(14),
