@@ -211,6 +211,16 @@ BEGIN
   END IF;
 END;
 $revocation_audit$;
+DO $admin_operator_visibility$
+BEGIN
+  IF (
+    SELECT count(*) FROM public.points_store_operators
+    WHERE service_id = (SELECT service_a FROM points_pos_test_ids)
+  ) <> 3 THEN
+    RAISE EXCEPTION 'overall service admin cannot read all operator audit rows';
+  END IF;
+END;
+$admin_operator_visibility$;
 RESET ROLE;
 
 -- A non-operator cannot use lookup or spend.
@@ -453,6 +463,19 @@ BEGIN
     RAISE EXCEPTION 'TEST_ASSERTION_FAILED_non_member_lookup_succeeded';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM = 'TEST_ASSERTION_FAILED_non_member_lookup_succeeded'
+       OR SQLERRM <> 'student_not_member_of_service' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.pos_spend_points(
+      (SELECT service_a FROM points_pos_test_ids),
+      gen_random_uuid(),
+      1,
+      gen_random_uuid(),
+      'Non-member'
+    );
+    RAISE EXCEPTION 'TEST_ASSERTION_FAILED_non_member_spend_succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'TEST_ASSERTION_FAILED_non_member_spend_succeeded'
        OR SQLERRM <> 'student_not_member_of_service' THEN RAISE; END IF;
   END;
 END;
