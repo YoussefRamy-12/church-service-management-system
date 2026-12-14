@@ -20,6 +20,7 @@ SELECT
   gen_random_uuid() AS submission_b,
   gen_random_uuid() AS submission_zero_backfill,
   gen_random_uuid() AS submission_zero_live,
+  gen_random_uuid() AS submission_zero_delete,
   gen_random_uuid() AS operation_id;
 
 INSERT INTO public.services (id, name, church_name, meeting_start_time)
@@ -236,6 +237,34 @@ BEGIN
   END IF;
 END;
 $zero_live_submission$;
+
+-- Deleting a zero-point submission is also a no-op for the ledger.
+INSERT INTO public.spiritual_notebook_submissions (
+  id, service_id, student_id, service_student_id, class_id_at_submission,
+  period_start, period_end, period_id, submitted_by,
+  activity_points, bonus_points, bonus_reason, total_points
+)
+SELECT submission_zero_delete, service_a, student_id, membership_a, class_a,
+       DATE '2027-01-08', DATE '2027-01-14', '2027-01-08_2027-01-14',
+       (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
+       0, 0, NULL, 0
+FROM points_test_ids;
+
+DELETE FROM public.spiritual_notebook_submissions
+WHERE id = (SELECT submission_zero_delete FROM points_test_ids);
+
+DO $zero_delete$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.points_transactions
+    WHERE metadata ->> 'submission_id' =
+      (SELECT submission_zero_delete::text FROM points_test_ids)
+       OR source_id = (SELECT submission_zero_delete FROM points_test_ids)
+  ) THEN
+    RAISE EXCEPTION 'deleting a zero-point submission created a ledger row';
+  END IF;
+END;
+$zero_delete$;
 
 -- Reconciliation invariant before later edit/delete compensation.
 DO $reconciliation_assertion$
