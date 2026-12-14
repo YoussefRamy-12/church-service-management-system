@@ -110,6 +110,14 @@ class _PointsStoreOperatorsPageState
       ),
     );
     if (confirmed != true || !mounted) return;
+    if (!_connectivityLoaded || !_isOnline) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('هذه الشاشة تحتاج اتصالاً بالإنترنت'),
+        ),
+      );
+      return;
+    }
 
     setState(() => _busyUserIds.add(servant.userId));
     final repository = ref.read(pointsStoreOperatorRepositoryProvider);
