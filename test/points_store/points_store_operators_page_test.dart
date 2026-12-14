@@ -123,6 +123,8 @@ void main() {
         _operator('leader', 'أمين الخدمة', 'overall_leader'),
         _operator('helper', 'مساعد أمين الخدمة', 'overall_helper'),
         _operator('class-servant', 'خادم الفصل', 'class_servant'),
+        _operator('stage-leader', 'أمين المرحلة', 'stage_leader'),
+        _operator('class-leader', 'أمين الفصل', 'class_leader'),
         _operator('pending', 'خادم معلق', 'class_servant'),
         _operator('inactive', 'خادم غير نشط', 'class_servant'),
       ], accountStatuses: {
@@ -137,6 +139,8 @@ void main() {
       expect(find.text('أمين الخدمة'), findsOneWidget);
       expect(find.text('خادم معلق'), findsNothing);
       expect(find.text('خادم غير نشط'), findsNothing);
+      expect(find.text('أمين المرحلة'), findsOneWidget);
+      expect(find.text('أمين الفصل'), findsOneWidget);
       expect(find.text('يملك الصلاحية تلقائياً'), findsNWidgets(2));
       expect(
         find.byKey(const Key('points_store_switch_leader')),
