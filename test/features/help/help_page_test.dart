@@ -35,7 +35,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            helpFaqsProvider.overrideWith((ref) async => helpFaqsForRole('overall_leader')),
+            helpFaqsProvider.overrideWith((ref) => helpFaqsForRole('overall_leader')),
           ],
           child: const MaterialApp(
             home: Directionality(
