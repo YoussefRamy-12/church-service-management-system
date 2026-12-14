@@ -9,12 +9,14 @@ import '../auth/domain/servant_role_normalization.dart';
 import 'tour_step.dart';
 import 'seen_tracking.dart';
 import 'tours/class_servant_tour.dart';
+import 'tours/class_leader_tour.dart';
 import 'tours/overall_leader_tour.dart';
 import 'tours/overall_helper_tour.dart';
 import 'tours/stage_leader_tour.dart';
 
 bool hasOnboardingTourForRole(String role) => const {
   ClassServantTour.role,
+  ClassLeaderTour.role,
   OverallLeaderTour.role,
   OverallHelperTour.role,
   StageLeaderTour.role,
@@ -23,6 +25,9 @@ bool hasOnboardingTourForRole(String role) => const {
 List<TourStep> tourStepsForRole(String? role, {required bool isMobile}) {
   final canonicalRole = role == null ? null : normalizeServantRole(role);
   return switch (canonicalRole) {
+    ClassLeaderTour.role => isMobile
+        ? ClassLeaderTour.mobileSteps()
+        : ClassLeaderTour.desktopSteps(),
     ClassServantTour.role => isMobile
         ? ClassServantTour.mobileSteps()
         : ClassServantTour.desktopSteps(),

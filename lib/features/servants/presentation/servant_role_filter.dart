@@ -13,7 +13,7 @@ class ServantRoleFilter extends StatelessWidget {
   static const options = <(String, String)>[
     ('all', 'كل الأدوار'),
     ('overall_leader', 'أمين الخدمة'),
-    ('overall_helper', 'أمين مساعد'),
+    ('overall_helper', 'مساعد أمين الخدمة'),
     ('stage_leader', 'أمين المرحلة'),
     ('class_leader', 'أمين الفصل'),
     ('class_servant', 'خادم الفصل'),
