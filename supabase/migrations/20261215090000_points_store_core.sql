@@ -418,9 +418,7 @@ BEGIN
   INTO v_membership_id, v_class_id
   FROM public.service_students ss
   WHERE ss.service_id = p_service_id
-    AND ss.student_id = p_student_id
-  ORDER BY CASE WHEN ss.status::text = 'active' THEN 0 ELSE 1 END, ss.id
-  LIMIT 1;
+    AND ss.student_id = p_student_id;
 
   IF v_membership_id IS NULL THEN
     RAISE EXCEPTION 'student_not_member_of_service' USING ERRCODE = 'P0002';
@@ -496,9 +494,7 @@ BEGIN
   INTO v_membership_id, v_class_id
   FROM public.service_students ss
   WHERE ss.service_id = p_service_id
-    AND ss.student_id = p_student_id
-  ORDER BY CASE WHEN ss.status::text = 'active' THEN 0 ELSE 1 END, ss.id
-  LIMIT 1;
+    AND ss.student_id = p_student_id;
 
   IF v_membership_id IS NULL THEN
     RAISE EXCEPTION 'student_not_member_of_service' USING ERRCODE = 'P0002';
@@ -540,7 +536,7 @@ DECLARE
   v_open_season_id uuid;
   v_new_season_id uuid;
 BEGIN
-  IF (SELECT auth.role()) IS DISTINCT FROM 'service_role'
+  IF (SELECT auth.jwt() ->> 'role') IS DISTINCT FROM 'service_role'
      AND (
        (SELECT auth.uid()) IS NULL
        OR NOT (SELECT private.is_overall_admin_for_service(p_service_id))
