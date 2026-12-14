@@ -170,6 +170,20 @@ SELECT set_config('request.jwt.claims',
 SELECT public.grant_points_store_operator(service_a, cashier_a) FROM points_pos_test_ids;
 SELECT public.grant_points_store_operator(service_a, cashier_b) FROM points_pos_test_ids;
 SELECT public.grant_points_store_operator(service_a, cashier_revoked) FROM points_pos_test_ids;
+DO $invalid_target$
+BEGIN
+  BEGIN
+    PERFORM public.grant_points_store_operator(
+      (SELECT service_a FROM points_pos_test_ids),
+      (SELECT outsider FROM points_pos_test_ids)
+    );
+    RAISE EXCEPTION 'TEST_ASSERTION_FAILED_non_servant_grant_succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'TEST_ASSERTION_FAILED_non_servant_grant_succeeded'
+       OR SQLERRM <> 'target_must_be_active_servant_in_service' THEN RAISE; END IF;
+  END;
+END;
+$invalid_target$;
 SELECT public.revoke_points_store_operator(service_a, cashier_revoked) FROM points_pos_test_ids;
 DO $revocation_audit$
 BEGIN
@@ -266,6 +280,22 @@ BEGIN
 END;
 $cross_service$;
 
+-- An operator is not an administrator and cannot grant POS access to another servant.
+DO $operator_cannot_grant$
+BEGIN
+  BEGIN
+    PERFORM public.grant_points_store_operator(
+      (SELECT service_a FROM points_pos_test_ids),
+      (SELECT cashier_revoked FROM points_pos_test_ids)
+    );
+    RAISE EXCEPTION 'TEST_ASSERTION_FAILED_operator_granted_another';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'TEST_ASSERTION_FAILED_operator_granted_another'
+       OR SQLERRM <> 'points_store_operator_grant_not_authorized' THEN RAISE; END IF;
+  END;
+END;
+$operator_cannot_grant$;
+
 -- POS permission does not broaden existing class-scoped student or ledger reads.
 -- This cashier is assigned to Cashier Assignment, while the wallet is in Student Class A.
 DO $no_data_read$
@@ -295,9 +325,9 @@ DECLARE v_result jsonb;
 BEGIN
   SELECT public.pos_lookup_student(service_a, student_a)
   INTO v_result FROM points_pos_test_ids;
-  IF (SELECT array_agg(k ORDER BY k)
-      FROM jsonb_object_keys(v_result) AS k)
-     IS DISTINCT FROM ARRAY['balance','class_name','display_name','membership_status']::text[] THEN
+  IF (SELECT count(*) FROM jsonb_object_keys(v_result)) <> 4
+     OR NOT (v_result ?& ARRAY['balance','class_name','display_name','membership_status'])
+     OR (v_result ?| ARRAY['phone','birth_date','student_id','service_id']) THEN
     RAISE EXCEPTION 'POS lookup returned unexpected keys: %', v_result;
   END IF;
   IF v_result ->> 'display_name' <> 'POS Student A'
