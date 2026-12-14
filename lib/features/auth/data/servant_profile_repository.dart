@@ -1,7 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/entities/servant_profile.dart';
-import '../domain/servant_role_normalization.dart';
 
 class ServantProfileRepository {
   ServantProfileRepository(this._client);
@@ -29,7 +28,7 @@ class ServantProfileRepository {
           ? null
           : DateTime.parse(row['birth_date'] as String),
       workStudy: row['work_study'] as String?,
-      role: normalizeServantRole(row['role'] as String),
+      role: row['role'] as String,
       accountStatus: row['account_status'] as String,
       stageId: row['stage_id'] as String?,
       classId: row['class_id'] as String?,
