@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
@@ -471,8 +470,14 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     return minutes + ':' + seconds;
   }
 
-  String _formatTime(DateTime value) =>
-      DateFormat('yyyy/MM/dd - hh:mm a', 'ar').format(value);
+  String _formatTime(DateTime value) {
+    final localizations = MaterialLocalizations.of(context);
+    final date = localizations.formatMediumDate(value);
+    final time = localizations.formatTimeOfDay(
+      TimeOfDay.fromDateTime(value),
+    );
+    return date + ' - ' + time;
+  }
 
   @override
   Widget build(BuildContext context) {
