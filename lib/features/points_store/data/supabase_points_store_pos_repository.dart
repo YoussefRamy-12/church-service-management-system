@@ -28,7 +28,7 @@ class SupabasePointsStorePosRepository implements PointsStorePosRepository {
     } on PostgrestException catch (error) {
       throw _serverFailure(error);
     } catch (_) {
-      throw const PointsStoreRpcException(unknownOutcome: true);
+      throw const PointsStoreRpcException();
     }
   }
 
@@ -55,7 +55,7 @@ class SupabasePointsStorePosRepository implements PointsStorePosRepository {
     } on PostgrestException catch (error) {
       throw _serverFailure(error);
     } catch (_) {
-      throw const PointsStoreRpcException(unknownOutcome: true);
+      throw const PointsStoreRpcException();
     }
   }
 
@@ -139,7 +139,7 @@ class SupabasePointsStorePosRepository implements PointsStorePosRepository {
     } on PostgrestException catch (error) {
       throw _serverFailure(error);
     } catch (_) {
-      throw const PointsStoreRpcException(unknownOutcome: true);
+      throw const PointsStoreRpcException();
     }
   }
 
