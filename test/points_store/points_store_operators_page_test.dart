@@ -355,7 +355,7 @@ void main() {
       expect(
         await accessFor(
           const SuperAdminIdentity(
-            const SystemAdminProfile(
+            SystemAdminProfile(
               id: 'admin-1',
               authUserId: 'admin-user',
               status: 'active',
