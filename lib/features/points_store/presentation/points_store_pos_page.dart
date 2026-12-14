@@ -896,6 +896,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     }
     final remaining = _undoRemaining(receipt.createdAt);
     final refund = _refundReceipt;
+    final remainingText = _formatDuration(remaining);
     final balanceAfterSale =
         (refund?.newBalance ?? receipt.newBalance).toString();
     final receiptTime = _formatTime(refund?.createdAt ?? receipt.createdAt);
@@ -923,7 +924,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
               _detailRow('اسم التلميذ', receipt.studentDisplayName),
               _detailRow(
                 _isRefunded ? 'النقاط المستردة' : 'النقاط المخصومة',
-                _receiptAmount.toString() + ' نقطة',
+                '$_receiptAmount نقطة',
               ),
               _detailRow(
                 'الرصيد بعد العملية',
@@ -943,7 +944,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
           Text(
             remaining == Duration.zero
                 ? 'انتهت مهلة التراجع المعتادة (10 دقائق).'
-                : 'الوقت المتبقي للتراجع: ' + _formatDuration(remaining),
+                : 'الوقت المتبقي للتراجع: $remainingText',
             key: const Key('pos_undo_countdown'),
             textAlign: TextAlign.center,
           ),
