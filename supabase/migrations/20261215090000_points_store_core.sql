@@ -138,6 +138,11 @@ REVOKE ALL ON FUNCTION private.reject_points_transaction_mutation()
 CREATE TRIGGER points_transactions_immutable
   BEFORE UPDATE OR DELETE ON public.points_transactions
   FOR EACH ROW EXECUTE FUNCTION private.reject_points_transaction_mutation();
+CREATE TRIGGER points_transactions_no_truncate
+  BEFORE TRUNCATE ON public.points_transactions
+  FOR EACH STATEMENT EXECUTE FUNCTION private.reject_points_transaction_mutation();
+REVOKE TRUNCATE ON TABLE public.points_transactions
+  FROM PUBLIC, anon, authenticated, service_role;
 
 -- A service created after this migration starts with its own initial open season.
 CREATE OR REPLACE FUNCTION private.create_initial_points_season()
