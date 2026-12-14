@@ -17,6 +17,7 @@ SELECT
   gen_random_uuid() AS student_c,
   gen_random_uuid() AS student_d,
   gen_random_uuid() AS student_e,
+  gen_random_uuid() AS student_f,
   gen_random_uuid() AS admin_a,
   gen_random_uuid() AS admin_b,
   gen_random_uuid() AS admin_c,
@@ -29,6 +30,7 @@ SELECT
   gen_random_uuid() AS membership_c,
   gen_random_uuid() AS membership_d,
   gen_random_uuid() AS membership_e,
+  gen_random_uuid() AS membership_f,
   gen_random_uuid() AS initial_season,
   gen_random_uuid() AS earn_source_a,
   gen_random_uuid() AS earn_source_b,
@@ -127,6 +129,11 @@ UNION ALL
 SELECT student_e, service_c, 'Analytics Student E', NULL,
        'approved'::public.student_approval_status,
        DATE '2012-05-01', 'Test School', '6', pg_catalog.now(), false
+FROM points_analytics_test_ids
+UNION ALL
+SELECT student_f, service_b, 'Analytics Student F', NULL,
+       'approved'::public.student_approval_status,
+       DATE '2012-06-01', 'Test School', '6', pg_catalog.now(), false
 FROM points_analytics_test_ids;
 
 INSERT INTO public.service_students (
@@ -146,6 +153,9 @@ SELECT membership_d, student_d, service_b, NULL, 'active', pg_catalog.now(),
        'Test School', '6', false FROM points_analytics_test_ids
 UNION ALL
 SELECT membership_e, student_e, service_c, NULL, 'active', pg_catalog.now(),
+       'Test School', '6', false FROM points_analytics_test_ids
+UNION ALL
+SELECT membership_f, student_f, service_b, NULL, 'active', pg_catalog.now(),
        'Test School', '6', false FROM points_analytics_test_ids;
 
 -- Student A: earned 100 - 10 adjustment; spent 20 - 5 refund.
@@ -343,11 +353,11 @@ BEGIN
     (SELECT service_b FROM points_analytics_test_ids), 'balance', NULL, false
   );
   v_buckets := v_result -> 'histogram' -> 'buckets';
-  IF (v_result -> 'summary' ->> 'members_count')::integer <> 1
+  IF (v_result -> 'summary' ->> 'members_count')::integer <> 2
      OR (v_result -> 'summary' ->> 'mean')::numeric <> 0
      OR (v_result -> 'summary' ->> 'median')::numeric <> 0
      OR pg_catalog.jsonb_array_length(v_buckets) <> 1
-     OR (v_buckets -> 0 ->> 'count')::integer <> 1 THEN
+     OR (v_buckets -> 0 ->> 'count')::integer <> 2 THEN
     RAISE EXCEPTION 'all-zero population was not handled: %', v_result;
   END IF;
 END;
