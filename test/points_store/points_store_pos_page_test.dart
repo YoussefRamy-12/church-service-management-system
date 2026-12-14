@@ -553,6 +553,18 @@ void main() {
         backendMessage: 'student_not_active_member',
       ): 'اشتراك هذا التلميذ غير نشط في الخدمة.',
       const PointsStoreRpcException(
+        code: 'P0002',
+        backendMessage: 'open_points_season_not_found',
+      ): 'لا توجد فترة نقاط مفتوحة حاليًا لهذه الخدمة.',
+      const PointsStoreRpcException(
+        code: 'P0002',
+        backendMessage: 'spend_transaction_not_found',
+      ): 'عملية الخصم المطلوبة غير موجودة.',
+      const PointsStoreRpcException(
+        code: 'P0002',
+        backendMessage: 'student_membership_not_found',
+      ): 'تعذر العثور على اشتراك التلميذ المرتبط بهذه العملية.',
+      const PointsStoreRpcException(
         code: 'P0001',
         backendMessage: 'insufficient_points',
       ): 'الرصيد غير كافٍ لإتمام عملية الشراء.',
@@ -560,6 +572,18 @@ void main() {
         code: '22023',
         backendMessage: 'invalid_points_amount',
       ): 'المبلغ يجب أن يكون من 1 إلى 1000 نقطة.',
+      const PointsStoreRpcException(
+        code: '22023',
+        backendMessage: 'points_store_note_too_long',
+      ): 'الملاحظة يجب ألا تتجاوز 200 حرف.',
+      const PointsStoreRpcException(
+        code: '22023',
+        backendMessage: 'transaction_is_not_a_spend',
+      ): 'لا يمكن التراجع إلا عن عملية خصم.',
+      const PointsStoreRpcException(
+        code: '22023',
+        backendMessage: 'operation_id_required',
+      ): 'تعذر إنشاء رقم العملية. أعد المحاولة.',
       const PointsStoreRpcException(
         code: '23505',
         backendMessage: 'operation_id_conflict',
@@ -572,6 +596,14 @@ void main() {
         code: '23505',
         backendMessage: 'spend_already_refunded',
       ): 'تم رد قيمة هذه العملية بالفعل.',
+      const PointsStoreRpcException(
+        code: '23505',
+        backendMessage: 'spend_already_refunded_or_operation_id_conflict',
+      ): 'تم رد قيمة هذه العملية بالفعل أو تعارض رقم العملية. حدّث «عملياتي الأخيرة».',
+      const PointsStoreRpcException(
+        code: '42501',
+        backendMessage: 'only_original_cashier_or_service_admin_can_undo',
+      ): 'لا يمكنك التراجع عن عملية خصم نفذها خادم آخر.',
       const PointsStoreRpcException(
         code: '55000',
         backendMessage: 'spend_season_is_closed',
