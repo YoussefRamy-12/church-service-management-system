@@ -822,7 +822,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
               _detailRow('المبلغ المطلوب خصمه', '$amountText نقطة'),
               _detailRow(
                 'الرصيد بعد الخصم',
-                '$balanceAfterText نقطة',
+                insufficient ? 'غير متاح — الرصيد غير كافٍ' : '$balanceAfterText نقطة',
                 emphasize: true,
               ),
               if (inactive || insufficient) ...[
