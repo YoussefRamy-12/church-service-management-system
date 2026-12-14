@@ -354,7 +354,7 @@ void main() {
     test('active super admin is allowed; unknown identity fails closed', () async {
       expect(
         await accessFor(
-          SuperAdminIdentity(
+          const SuperAdminIdentity(
             const SystemAdminProfile(
               id: 'admin-1',
               authUserId: 'admin-user',
