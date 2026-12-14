@@ -31,6 +31,7 @@ import '../features/auth/presentation/password_recovery_pages.dart';
 import '../features/service/presentation/service_settings_page.dart';
 import '../features/service/presentation/service_branding_page.dart';
 import '../features/service/service.dart';
+import '../features/points_store/points_store.dart';
 import '../features/settings/presentation/global_settings_page.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/students/presentation/students_page.dart';
@@ -306,6 +307,26 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                   }
                 },
                 builder: (context, state) => ServiceBrandingPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'settings/points-store/operators',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsStoreOperatorsAccessProvider(serviceId).future,
+                    );
+                    return pointsStoreOperatorsRedirectTarget(
+                      serviceId,
+                      allowed,
+                    );
+                  } catch (_) {
+                    return pointsStoreOperatorsRedirectTarget(serviceId, false);
+                  }
+                },
+                builder: (context, state) => PointsStoreOperatorsPage(
                   serviceId: state.pathParameters['serviceId']!,
                 ),
               ),
