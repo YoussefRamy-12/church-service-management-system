@@ -55,7 +55,8 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     }
 
     return Scaffold(
-      appBar: GoRouterState.of(context).pathParameters.containsKey('serviceId')
+      appBar: (GoRouter.maybeOf(context) != null &&
+              GoRouterState.of(context).pathParameters.containsKey('serviceId'))
           ? null
           : AppBar(
               title: const Text('مركز المساعدة'),

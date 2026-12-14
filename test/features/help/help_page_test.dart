@@ -49,10 +49,10 @@ void main() {
       await pumpHelpPage(tester);
       final tile = find.byKey(const Key('faq_shared-login'));
       expect(tile, findsOneWidget);
-      await tester.tap(tile);
+      await tester.tap(find.text('كيف أسجّل الدخول إلى النظام؟'));
       await tester.pumpAndSettle();
       expect(find.textContaining('البريد الإلكتروني وكلمة المرور'), findsOneWidget);
-      await tester.tap(tile);
+      await tester.tap(find.text('كيف أسجّل الدخول إلى النظام؟'));
       await tester.pumpAndSettle();
       expect(find.textContaining('البريد الإلكتروني وكلمة المرور'), findsNothing);
     });
