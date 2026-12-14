@@ -35,6 +35,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
   bool exporting = false;
   bool _exportCompleted = false;
   bool loading = true;
+  bool denied = false;
   List<dynamic> stages = [];
   List<dynamic> classes = [];
   List<dynamic> students = [];
@@ -53,6 +54,15 @@ class _ExportPageState extends ConsumerState<ExportPage> {
   Future<void> _load() async {
     final profile = await ref.read(currentServantProfileProvider.future);
     final isSuperAdmin = ref.read(isSuperAdminProvider);
+    role = isSuperAdmin ? 'system_admin' : profile?.role ?? '';
+    if (role == 'class_leader') {
+      if (!mounted) return;
+      setState(() {
+        denied = true;
+        loading = false;
+      });
+      return;
+    }
     final offlineEnabled = ref.read(offlineSyncEnabledProvider);
     final allStages = await ref
         .read(serviceRepositoryProvider)
@@ -277,6 +287,15 @@ class _ExportPageState extends ConsumerState<ExportPage> {
   Widget build(BuildContext context) {
     if (loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (denied) {
+      return const Scaffold(
+        body: EmptyState(
+          icon: Icons.lock_outline_rounded,
+          title: 'لا تملك صلاحية الوصول',
+          message: 'لا يملك أمين الفصل صلاحية تصدير البيانات.',
+        ),
+      );
     }
     final canChooseService =
         role == 'system_admin' ||

@@ -323,6 +323,27 @@ void main() {
   });
 
   testWidgets(
+      'ServiceDashboardPage renders scoped view for class_leader and hides stage/class exploration',
+      (tester) async {
+    await tester.pumpWidget(
+      createWidget(role: 'class_leader', classId: 'class-1'),
+    );
+    await tester.pumpAndSettle();
+
+    // Scoped cards
+    expect(find.byKey(const Key('class_servant_dashboard_scope')), findsOneWidget);
+    expect(
+        find.byKey(const Key('class_servant_students_overview')), findsOneWidget);
+
+    // Stage/class exploration and leadership actions hidden
+    expect(find.text('المراحل والفصول'), findsNothing);
+    expect(find.byKey(const Key('dashboard_reports')), findsNothing);
+    expect(find.byKey(const Key('dashboard_servants')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
       'ServiceDashboardPage shows Needs attention card when pending approvals or unassigned students exist',
       (tester) async {
     final studentsWithAttention = [

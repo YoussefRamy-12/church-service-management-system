@@ -69,9 +69,14 @@ void main() {
     expect(classLeaderFaqIds, contains('cl-students'));
     expect(classServantFaqIds, contains('cs-students'));
 
+    expect(classLeaderFaqIds, isNot(contains('cl-export')));
+    expect(classLeaderFaqIds, isNot(contains('cl-graduation')));
+
     final classLeaderSteps = tourStepsForRole('class_leader', isMobile: false).map((step) => step.id).toSet();
     final classServantSteps = tourStepsForRole('class_servant', isMobile: false).map((step) => step.id).toSet();
-    expect(classLeaderSteps.intersection({'assigned-class','students-overview','students-shortcut','notebook-shortcut'}), isEmpty);
+    expect(classLeaderSteps, containsAll({'assigned-class', 'students-overview'}));
+    expect(classLeaderSteps, isNot(contains('stages')));
+    expect(classLeaderSteps.intersection({'students-shortcut', 'notebook-shortcut'}), isEmpty);
     expect(classLeaderSteps.intersection({'service-settings','service-branding','servants'}), isEmpty);
     expect(classServantSteps.intersection({'service-settings','service-branding','servants'}), isEmpty);
   });

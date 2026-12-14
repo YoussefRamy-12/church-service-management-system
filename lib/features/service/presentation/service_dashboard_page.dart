@@ -87,7 +87,9 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
         } catch (_) {
           // Keep the existing local structure when offline.
         }
-        if (profile?.role == 'class_servant' && profile?.classId != null) {
+        if ((profile?.role == 'class_servant' ||
+                profile?.role == 'class_leader') &&
+            profile?.classId != null) {
           final classes = await services.getClasses(stage.id);
           for (final item in classes) {
             if (item.id == profile!.classId) {
@@ -155,7 +157,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
         }
 
         final role = profile.hasValue ? profile.value?.role : null;
-        final isClassServant = role == 'class_servant';
+        final isClassScoped =
+            role == 'class_servant' || role == 'class_leader';
         final assignedClassId = profile.hasValue
             ? profile.value?.classId
             : null;
@@ -176,7 +179,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
               if (_scopeLoaded &&
                   role != null &&
-                  (role != 'class_servant' || assignedClassId != null) &&
+                  (!isClassScoped || assignedClassId != null) &&
                   _onboardingTourScheduledForRole != role &&
                   hasOnboardingTourForRole(role)) {
                 _onboardingTourScheduledForRole = role;
@@ -317,7 +320,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                     builder: (context, studentSnapshot) {
                       final students =
                           studentSnapshot.data ?? const <Student>[];
-                      final visibleStudents = isClassServant
+                      final visibleStudents = isClassScoped
                           ? students
                                 .where(
                                   (student) =>
@@ -456,7 +459,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                                 builder: (context) {
                                   final cards = [
                                     _metricCard(
-                                      label: isClassServant
+                                      label: isClassScoped
                                           ? 'تلاميذ الفصل'
                                           : 'إجمالي التلاميذ',
                                       value: studentSnapshot.hasData
@@ -557,8 +560,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Role-scoped: class servant scope card
-                  if (isClassServant)
+                  // Role-scoped: class servant / class leader scope card
+                  if (isClassScoped)
                     KeyedSubtree(
                       key: ClassServantTourKeys.assignedClass,
                       child: Card(
@@ -590,10 +593,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                       ),
                     ),
                     ),
-                  if (isClassServant) const SizedBox(height: 16),
+                  if (isClassScoped) const SizedBox(height: 16),
 
                   // Role-scoped: class servant students overview
-                  if (isClassServant && assignedClassId != null)
+                  if (isClassScoped && assignedClassId != null)
                     StreamBuilder<List<Student>>(
                       stream: ref
                           .watch(studentRepositoryProvider)
@@ -668,7 +671,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                         );
                       },
                     ),
-                  if (isClassServant && assignedClassId != null)
+                  if (isClassScoped && assignedClassId != null)
                     const SizedBox(height: 16),
 
                   // Quick Actions
@@ -767,8 +770,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                     },
                   ),
 
-                  // Role-scoped: Stages & classes exploration (non-class-servant)
-                  if (!isClassServant) ...[
+                  // Role-scoped: Stages & classes exploration (non-class-scoped)
+                  if (!isClassScoped) ...[
                     const SizedBox(height: 28),
                     Text(
                       key: ServiceDashboardTourKeys.stagesOverview,
@@ -782,7 +785,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                       stream: repository.watchStages(widget.serviceId),
                       builder: (context, stageSnapshot) {
                         final allStages = stageSnapshot.data ?? const [];
-                        final stages = isClassServant
+                        final stages = isClassScoped
                             ? allStages
                                   .where(
                                     (stage) => stage.id == _assignedStageId,
@@ -814,7 +817,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                             (stageSnapshot.connectionState ==
                                     ConnectionState.waiting &&
                                 stages.isEmpty) ||
-                            (isClassServant && !_scopeLoaded)) {
+                            (isClassScoped && !_scopeLoaded)) {
                           return const _StagesSkeletonCard();
                         }
                         if (stages.isEmpty) {
@@ -850,7 +853,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                                         '/service/${widget.serviceId}/stage/${stage.id}',
                                       ),
                                     ),
-                                    initiallyExpanded: isClassServant,
+                                    initiallyExpanded: isClassScoped,
                                     onExpansionChanged: (expanded) {
                                       if (expanded) {
                                         repository.refreshClasses(stage.id);
@@ -864,7 +867,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                                         builder: (context, classSnapshot) {
                                           final classes =
                                               classSnapshot.data ?? const [];
-                                          final visibleClasses = isClassServant
+                                          final visibleClasses = isClassScoped
                                               ? classes
                                                     .where(
                                                       (item) =>

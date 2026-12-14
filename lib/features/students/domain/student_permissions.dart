@@ -30,9 +30,14 @@ bool canEditOrDeleteStudent({
   }
 
   // Class-scoped leaders and servants are restricted to their assigned class
-  if (profile.classId != null && profile.classId!.isNotEmpty) {
-    return student.currentClassId == profile.classId ||
-        student.proposedClassId == profile.classId;
+  // and fail closed when no valid classId is assigned.
+  if (profile.role == 'class_leader' || profile.role == 'class_servant') {
+    final assignedClassId = profile.classId;
+    if (assignedClassId == null || assignedClassId.isEmpty) {
+      return false;
+    }
+    return student.currentClassId == assignedClassId ||
+        student.proposedClassId == assignedClassId;
   }
 
   return true;

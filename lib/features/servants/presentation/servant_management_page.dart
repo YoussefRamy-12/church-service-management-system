@@ -314,28 +314,32 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                             headingRowHeight: 48,
                             dataRowMinHeight: 56,
                             dataRowMaxHeight: 64,
-                            columns: const [
-                              DataColumn(label: Text('الخادم')),
-                              DataColumn(label: Text('الدور')),
-                              DataColumn(label: Text('النطاق')),
-                              DataColumn(label: Text('الحالة')),
-                              DataColumn(label: Text('إجراءات')),
+                            columns: [
+                              const DataColumn(label: Text('الخادم')),
+                              const DataColumn(label: Text('الدور')),
+                              const DataColumn(label: Text('النطاق')),
+                              const DataColumn(label: Text('الحالة')),
+                              if (canAssignServants)
+                                const DataColumn(label: Text('إجراءات')),
                             ],
                             rows: [
                               for (final servant in filtered)
                                 DataRow(
-                                  onSelectChanged: (_) => _openEditor(servant),
+                                  onSelectChanged: canAssignServants
+                                      ? (_) => _openEditor(servant)
+                                      : null,
                                   cells: [
                                     DataCell(Text(servant.name)),
                                     DataCell(Text(_roleLabel(servant.role))),
                                     DataCell(Text(_assignmentLabel(servant))),
                                     DataCell(_statusBadge(context, servant)),
-                                    DataCell(
-                                      _servantActionsMenu(
-                                        servant,
-                                        isSuperAdmin,
+                                    if (canAssignServants)
+                                      DataCell(
+                                        _servantActionsMenu(
+                                          servant,
+                                          isSuperAdmin,
+                                        ),
                                       ),
-                                    ),
                                   ],
                                 ),
                             ],
@@ -352,6 +356,7 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                                 context,
                                 servant,
                                 isSuperAdmin,
+                                canAssignServants,
                               ),
                             ),
                         ],
@@ -616,10 +621,11 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
     BuildContext context,
     ServantProfile servant,
     bool isSuperAdmin,
+    bool canAssignServants,
   ) {
     final scheme = Theme.of(context).colorScheme;
     return AppCard(
-      onTap: () => _openEditor(servant),
+      onTap: canAssignServants ? () => _openEditor(servant) : null,
       padding: const EdgeInsets.all(14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -672,8 +678,10 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
               ],
             ),
           ),
-          const SizedBox(width: 4),
-          _servantActionsMenu(servant, isSuperAdmin),
+          if (canAssignServants) ...[
+            const SizedBox(width: 4),
+            _servantActionsMenu(servant, isSuperAdmin),
+          ],
         ],
       ),
     );
