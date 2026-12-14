@@ -170,7 +170,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
           body: LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 900;
-              final isMobile = constraints.maxWidth < 600;
+              final isMobile = constraints.maxWidth < 900;
 
               if (_scopeLoaded &&
                   role != null &&

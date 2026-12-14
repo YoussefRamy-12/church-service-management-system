@@ -108,7 +108,7 @@ class AppShell extends ConsumerWidget {
       if (segment == 'replay-tour') {
         ref.read(onboardingTourControllerProvider).replayForCurrentRole(
           context,
-          isMobile: isMobile,
+          isMobile: isMobile || isTablet,
         );
         return;
       }
@@ -204,6 +204,9 @@ class AppShell extends ConsumerWidget {
     required bool canEditBranding,
   }) {
     return _items.where((item) {
+      if (item.segment == 'replay-tour') {
+        return role != null && hasOnboardingTourForRole(role);
+      }
       if (item.segment == 'settings/branding') return canEditBranding;
       if (item.segment == 'settings') {
         return isSuperAdmin ||
@@ -540,10 +543,10 @@ class _TabletNavigationRail extends StatelessWidget {
             selectedIcon: Icon(item.icon),
             label: Text(AppShell._primaryLabels[item.segment] ?? item.label),
           ),
-        const NavigationRailDestination(
-          icon: Icon(Icons.more_horiz_rounded, key: Key('nav_tab_more')),
-          selectedIcon: Icon(Icons.more_horiz_rounded),
-          label: Text('المزيد'),
+        NavigationRailDestination(
+          icon: Icon(Icons.more_horiz_rounded, key: ServiceShellTourKeys.moreMenu),
+          selectedIcon: const Icon(Icons.more_horiz_rounded),
+          label: const Text('المزيد'),
         ),
       ],
     );

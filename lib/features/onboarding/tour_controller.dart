@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
-import '../../auth/presentation/auth_providers.dart';
+import '../auth/presentation/auth_providers.dart';
 import 'tour_step.dart';
 import 'seen_tracking.dart';
 import 'tours/class_servant_tour.dart';
