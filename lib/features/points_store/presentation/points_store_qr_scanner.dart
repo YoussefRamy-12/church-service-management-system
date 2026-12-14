@@ -80,12 +80,14 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
           error.errorCode == MobileScannerErrorCode.permissionDenied;
       final noCamera = raw.contains('no camera') ||
           raw.contains('camera not found') ||
-          raw.contains('no cameras');
+          raw.contains('no cameras') ||
+          raw.contains('unsupported') ||
+          raw.contains('not available');
       setState(() {
         _cameraError = permissionDenied
             ? 'يلزم السماح بالوصول إلى الكاميرا لمسح بطاقة التلميذ.'
             : noCamera
-                ? 'لا توجد كاميرا متاحة على هذا الجهاز.'
+                ? 'لا توجد كاميرا متاحة على هذا الجهاز أو أن الكاميرا غير مدعومة.'
                 : 'تعذر تشغيل الكاميرا. تحقق من أذونات الكاميرا وحاول مرة أخرى.';
       });
     }
