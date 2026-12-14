@@ -5,3 +5,13 @@ export 'presentation/points_store_operators_providers.dart'
     show
         pointsStoreOperatorsAccessProvider,
         pointsStoreOperatorsRedirectTarget;
+
+export 'domain/entities/pos_student.dart';
+export 'domain/entities/pos_transaction.dart';
+export 'domain/entities/pos_transaction_result.dart';
+export 'domain/exceptions/points_store_rpc_exception.dart';
+export 'domain/repositories/points_store_pos_repository.dart';
+export 'domain/validation/pos_amount_validator.dart';
+export 'presentation/points_store_pos_page.dart';
+export 'presentation/points_store_pos_providers.dart'
+    show pointsStorePosAccessProvider, pointsStorePosRedirectTarget;
