@@ -41,7 +41,6 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     final servantProfile = ref.watch(currentServantProfileProvider);
     final role = servantProfile.hasValue ? servantProfile.value?.role : null;
     final canReplayTour = role != null && hasOnboardingTourForRole(role);
-    final scheme = Theme.of(context).colorScheme;
     final normalizedQuery = normalizeHelpSearch(_query);
     final filtered = items.where((faq) {
       final searchable = normalizeHelpSearch(
@@ -99,31 +98,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 ),
                 const SizedBox(height: 12),
               ],
-              Card(
-                elevation: 0,
-                color: scheme.secondaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        color: scheme.onSecondaryContainer,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'محتوى تجريبي: الأسئلة والإجابات الحالية أمثلة أولية قابلة للتعديل قبل الإطلاق.',
-                          style: TextStyle(
-                            color: scheme.onSecondaryContainer,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              const Text('اختر فئة من الأسئلة الشائعة أو استخدم البحث للوصول إلى دليل الميزة المطلوبة.'),
               const SizedBox(height: 16),
               TextField(
                 key: const Key('help_search_field'),

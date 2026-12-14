@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../tour_step.dart';
+import '../../help/content/tour_copy.dart';
 
 /// Stable keys attached only to the dashboard widgets highlighted by the tour.
 abstract final class ClassServantTourKeys {
@@ -18,32 +19,32 @@ abstract final class ClassServantTour {
     TourStep(
       id: 'assigned-class',
       targetKey: ClassServantTourKeys.assignedClass,
-      title: 'فصلك الدراسي',
-      description: 'هنا ستجد المرحلة والفصل المرتبطين بحسابك. اضغط على البطاقة لفتح تفاصيل فصلك.',
+      title: helpTourCopyFor('class_servant', 'assigned-class').title,
+      description: helpTourCopyFor('class_servant', 'assigned-class').description,
     ),
     TourStep(
       id: 'attendance',
       targetKey: ClassServantTourKeys.attendance,
-      title: 'تسجيل الحضور',
-      description: 'ابدأ من هنا للوصول إلى الاجتماعات وتسجيل حضور تلاميذ فصلك.',
+      title: helpTourCopyFor('class_servant', 'attendance').title,
+      description: helpTourCopyFor('class_servant', 'attendance').description,
     ),
     TourStep(
       id: 'students-overview',
       targetKey: ClassServantTourKeys.studentsOverview,
-      title: 'تلاميذ فصلك',
-      description: 'راجع ملخص التلاميذ المسجلين في فصلك، ثم افتح قائمة التلاميذ لمزيد من التفاصيل.',
+      title: helpTourCopyFor('class_servant', 'students-overview').title,
+      description: helpTourCopyFor('class_servant', 'students-overview').description,
     ),
     TourStep(
       id: 'students-shortcut',
       targetKey: ClassServantTourKeys.studentsShortcut,
-      title: 'قائمة التلاميذ',
-      description: 'استخدم هذا الاختصار لفتح قائمة التلاميذ والبحث عن تلميذ.',
+      title: helpTourCopyFor('class_servant', 'students-shortcut').title,
+      description: helpTourCopyFor('class_servant', 'students-shortcut').description,
     ),
     TourStep(
       id: 'notebook-shortcut',
       targetKey: ClassServantTourKeys.notebookShortcut,
-      title: 'النوتة الروحية',
-      description: 'من هنا تنتقل إلى النوتة الروحية لمتابعة حياة التلاميذ.',
+      title: helpTourCopyFor('class_servant', 'notebook-shortcut').title,
+      description: helpTourCopyFor('class_servant', 'notebook-shortcut').description,
     ),
   ];
 
@@ -51,32 +52,32 @@ abstract final class ClassServantTour {
     TourStep(
       id: 'assigned-class',
       targetKey: ClassServantTourKeys.assignedClass,
-      title: 'فصلك الدراسي',
-      description: 'هذه البطاقة تعرض المرحلة والفصل المرتبطين بحسابك، ومنها تفتح تفاصيل فصلك.',
+      title: helpTourCopyFor('class_servant', 'assigned-class').title,
+      description: helpTourCopyFor('class_servant', 'assigned-class').description,
     ),
     TourStep(
       id: 'students-overview',
       targetKey: ClassServantTourKeys.studentsOverview,
-      title: 'تلاميذ فصلك',
-      description: 'راجع ملخص التلاميذ المسجلين في فصلك من هذه المساحة.',
+      title: helpTourCopyFor('class_servant', 'students-overview').title,
+      description: helpTourCopyFor('class_servant', 'students-overview').description,
     ),
     TourStep(
       id: 'attendance',
       targetKey: ClassServantTourKeys.attendance,
-      title: 'تسجيل الحضور',
-      description: 'ابدأ تسجيل حضور الاجتماع من هذا الزر.',
+      title: helpTourCopyFor('class_servant', 'attendance').title,
+      description: helpTourCopyFor('class_servant', 'attendance').description,
     ),
     TourStep(
       id: 'students-shortcut',
       targetKey: ClassServantTourKeys.studentsShortcut,
-      title: 'قائمة التلاميذ',
-      description: 'افتح القائمة الكاملة للبحث ومراجعة بيانات التلاميذ.',
+      title: helpTourCopyFor('class_servant', 'students-shortcut').title,
+      description: helpTourCopyFor('class_servant', 'students-shortcut').description,
     ),
     TourStep(
       id: 'notebook-shortcut',
       targetKey: ClassServantTourKeys.notebookShortcut,
-      title: 'النوتة الروحية',
-      description: 'انتقل إلى النوتة الروحية لمتابعة التلاميذ.',
+      title: helpTourCopyFor('class_servant', 'notebook-shortcut').title,
+      description: helpTourCopyFor('class_servant', 'notebook-shortcut').description,
     ),
   ];
 }

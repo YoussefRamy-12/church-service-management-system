@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 import '../auth/presentation/auth_providers.dart';
+import '../auth/domain/servant_role_normalization.dart';
 import 'tour_step.dart';
 import 'seen_tracking.dart';
 import 'tours/class_servant_tour.dart';
@@ -17,10 +18,11 @@ bool hasOnboardingTourForRole(String role) => const {
   OverallLeaderTour.role,
   OverallHelperTour.role,
   StageLeaderTour.role,
-}.contains(role);
+}.contains(normalizeServantRole(role));
 
 List<TourStep> tourStepsForRole(String? role, {required bool isMobile}) {
-  return switch (role) {
+  final canonicalRole = role == null ? null : normalizeServantRole(role);
+  return switch (canonicalRole) {
     ClassServantTour.role => isMobile
         ? ClassServantTour.mobileSteps()
         : ClassServantTour.desktopSteps(),
@@ -60,7 +62,7 @@ class OnboardingTourController {
     required bool isMobile,
   }) async {
     final profile = await _ref.read(currentServantProfileProvider.future);
-    final role = profile?.role;
+    final role = profile == null ? null : normalizeServantRole(profile.role);
     if (role == null || !hasOnboardingTourForRole(role)) return;
     final tracking = _ref.read(onboardingSeenTrackingProvider);
     final seenKey = onboardingSeenKeyForRole(role);
@@ -74,7 +76,7 @@ class OnboardingTourController {
 
   Future<String?> clearSeenForCurrentRole() async {
     final profile = await _ref.read(currentServantProfileProvider.future);
-    final role = profile?.role;
+    final role = profile == null ? null : normalizeServantRole(profile.role);
     if (role == null || !hasOnboardingTourForRole(role)) return null;
     await _ref
         .read(onboardingSeenTrackingProvider)

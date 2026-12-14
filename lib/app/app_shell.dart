@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/sync/sync_engine_provider.dart';
 import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
+import '../features/auth/domain/servant_role_normalization.dart';
 import '../features/onboarding/tour_controller.dart';
 import '../features/onboarding/tours/tour_targets.dart';
 import '../features/auth/presentation/auth_providers.dart';
@@ -60,10 +61,7 @@ class AppShell extends ConsumerWidget {
   };
 
   bool _canSeeManagement(String? role) =>
-      role == 'overall_leader' ||
-      role == 'overall_helper' ||
-      role == 'leader' ||
-      role == 'helper';
+      role == 'overall_leader' || role == 'overall_helper';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,14 +73,15 @@ class AppShell extends ConsumerWidget {
     final isSuperAdmin = identity is SuperAdminIdentity;
     final canSwitchService =
         isSuperAdmin || identity is MultiServiceServantIdentity;
-    final canManage = isSuperAdmin || _canSeeManagement(profile?.role);
+    final role = profile == null ? null : normalizeServantRole(profile.role);
+    final canManage = isSuperAdmin || _canSeeManagement(role);
     final brandingAccess = ref.watch(serviceBrandingAccessProvider(serviceId));
     final canEditBranding =
         brandingAccess.hasValue && brandingAccess.value == true;
     final displayName = profile?.name ?? (isSuperAdmin ? 'مسؤول النظام' : null);
     final pageTitle = _pageTitle(location);
     final visibleItems = _visibleItems(
-      profile?.role,
+      role,
       isSuperAdmin: isSuperAdmin,
       canManage: canManage,
       canEditBranding: canEditBranding,
