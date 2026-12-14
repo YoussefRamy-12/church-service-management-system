@@ -108,14 +108,52 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
 
   void _setConnectivity(bool online) {
     if (!mounted) return;
+    final shouldRefreshPendingStudent =
+        online && _spendOperationId != null && _studentId != null &&
+        _student == null;
     setState(() {
       _isOnline = online;
       _connectivityLoaded = true;
       if (!online) {
         _history = const [];
         _historyLoaded = false;
+        if (_spendOperationId == null) {
+          _studentId = null;
+          _student = null;
+          if (_step == _PosStep.confirm) {
+            _step = _PosStep.scan;
+            _scannerSession++;
+          }
+        } else {
+          // Keep only the identifiers required to retry this same idempotent
+          // attempt. Student details and balances are never shown offline.
+          _student = null;
+        }
       }
     });
+    if (shouldRefreshPendingStudent) _refreshPendingStudent();
+  }
+
+  Future<void> _refreshPendingStudent() async {
+    final studentId = _studentId;
+    if (!_isOnline || studentId == null || _lookupBusy) return;
+    setState(() => _lookupBusy = true);
+    try {
+      final student = await ref.read(pointsStorePosRepositoryProvider)
+          .lookupStudent(serviceId: widget.serviceId, studentId: studentId);
+      if (!mounted) return;
+      setState(() {
+        _student = student;
+        _lookupBusy = false;
+        _step = _PosStep.confirm;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _spendError = pointsStorePosErrorMessage(error);
+        _lookupBusy = false;
+      });
+    }
   }
 
   void _setAmount(String value) {
@@ -215,7 +253,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     final student = _student;
     final studentId = _studentId;
     if (!_isOnline || !_amountValid || amount == null || student == null ||
-        studentId == null || _spendBusy || student.balance < amount) {
+        studentId == null || _spendBusy ||
+        (_spendOperationId == null && student.balance < amount)) {
       return;
     }
     final operationId = _spendOperationId ?? _uuid.v4();
@@ -649,7 +688,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       );
     }
     final amount = _amount ?? 0;
-    final insufficient = student.balance < amount;
+    final insufficient =
+        _spendOperationId == null && student.balance < amount;
     final inactive = !student.isActiveMember;
     final scheme = Theme.of(context).colorScheme;
     return ListView(
@@ -699,6 +739,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
             ],
           ),
         ),
+        if (_lookupBusy) const LinearProgressIndicator(),
         if (_spendError != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -726,7 +767,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         const SizedBox(height: 18),
         FilledButton(
           key: const Key('pos_confirm_spend'),
-          onPressed: !inactive && !insufficient && !_spendBusy && _isOnline
+          onPressed: !inactive && !insufficient && !_spendBusy && !_lookupBusy && _isOnline
               ? _confirmSpend
               : null,
           child: _spendBusy
