@@ -56,6 +56,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   String? _spendOperationId;
   String? _undoOperationId;
   int _scannerSession = 0;
+  int _lookupGeneration = 0;
+  int _historyGeneration = 0;
   int _receiptAmount = 0;
   DateTime _now = DateTime.now();
   PosTransactionResult? _receipt;
@@ -109,6 +111,10 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
 
   void _setConnectivity(bool online) {
     if (!mounted) return;
+    if (!online) {
+      _lookupGeneration++;
+      _historyGeneration++;
+    }
     final shouldRefreshPendingStudent =
         online && _spendOperationId != null && _studentId != null &&
         _student == null;
@@ -141,11 +147,13 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   Future<void> _refreshPendingStudent() async {
     final studentId = _studentId;
     if (!_isOnline || studentId == null || _lookupBusy) return;
+    final requestGeneration = ++_lookupGeneration;
     setState(() => _lookupBusy = true);
     try {
       final student = await ref.read(pointsStorePosRepositoryProvider)
           .lookupStudent(serviceId: widget.serviceId, studentId: studentId);
-      if (!mounted || !_isOnline) return;
+      if (!mounted || !_isOnline ||
+          requestGeneration != _lookupGeneration) return;
       setState(() {
         _student = student;
         _lookupBusy = false;
@@ -205,6 +213,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       });
       return;
     }
+    final requestGeneration = ++_lookupGeneration;
     setState(() {
       _lookupBusy = true;
       _lookupError = null;
@@ -213,7 +222,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     try {
       final student = await ref.read(pointsStorePosRepositoryProvider)
           .lookupStudent(serviceId: widget.serviceId, studentId: studentId);
-      if (!mounted || !_isOnline) return;
+      if (!mounted || !_isOnline ||
+          requestGeneration != _lookupGeneration) return;
       setState(() {
         _studentId = studentId;
         _student = student;
@@ -221,7 +231,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         _lookupBusy = false;
       });
     } catch (error) {
-      if (!mounted || !_isOnline) return;
+      if (!mounted || !_isOnline ||
+          requestGeneration != _lookupGeneration) return;
       setState(() {
         _lookupError = pointsStorePosErrorMessage(error);
         _lookupBusy = false;
@@ -349,6 +360,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
 
   Future<void> _loadHistory() async {
     if (!_isOnline || _historyBusy) return;
+    final requestGeneration = ++_historyGeneration;
     setState(() {
       _historyBusy = true;
       _historyError = null;
@@ -356,7 +368,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     try {
       final rows = await ref.read(pointsStorePosRepositoryProvider)
           .getMyTransactions(serviceId: widget.serviceId, limit: 50);
-      if (!mounted || !_isOnline) return;
+      if (!mounted || !_isOnline ||
+          requestGeneration != _historyGeneration) return;
       setState(() {
         _history = rows;
         _historyLoaded = true;
@@ -364,7 +377,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         _now = DateTime.now();
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestGeneration != _historyGeneration) return;
       setState(() {
         _history = const [];
         _historyLoaded = false;
