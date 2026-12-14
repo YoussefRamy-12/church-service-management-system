@@ -691,6 +691,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   }
 
   Widget _keypadButton(String label, VoidCallback onPressed) => OutlinedButton(
+        key: Key('pos_key_$label'),
         onPressed: _isOnline ? onPressed : null,
         child: Text(
           label,
