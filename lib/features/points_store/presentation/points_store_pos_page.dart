@@ -284,6 +284,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     final student = _student;
     final studentId = _studentId;
     final retryingSameAttempt = _spendOperationId != null;
+    final previousOutcomeWasUncertain = _spendOutcomeUnknown;
     if (!_isOnline ||
         !_amountValid ||
         amount == null ||
@@ -333,10 +334,11 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       _loadHistory();
     } catch (error) {
       if (!mounted) return;
-      final reviewRequired = error is PointsStoreRpcException &&
-          (error.unknownOutcome ||
-              (error.code == '23505' &&
-                  (error.backendMessage ?? '').contains('operation_id_conflict')));
+      final reviewRequired = previousOutcomeWasUncertain ||
+          (error is PointsStoreRpcException &&
+              (error.unknownOutcome ||
+                  (error.code == '23505' &&
+                      (error.backendMessage ?? '').contains('operation_id_conflict'))));
       setState(() {
         _spendError = pointsStorePosErrorMessage(error);
         _spendOutcomeUnknown = reviewRequired;
@@ -349,6 +351,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   Future<void> _undoReceipt() async {
     final receipt = _receipt;
     if (!_isOnline || receipt == null || _undoBusy || _isRefunded) return;
+    final retryingUncertainUndo = _undoOperationId != null;
     final operationId = _undoOperationId ?? _uuid.v4();
     _undoOperationId = operationId;
     setState(() {
@@ -378,7 +381,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       setState(() {
         _undoError = pointsStorePosErrorMessage(error);
         _undoBusy = false;
-        if (!unknown) _undoOperationId = null;
+        if (!unknown && !retryingUncertainUndo) _undoOperationId = null;
       });
       _loadHistory();
     }
@@ -426,6 +429,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         _locallyRefundedSpendIds.contains(spendId)) {
       return;
     }
+    final retryingUncertainUndo =
+        _historyUndoOperationIds.containsKey(spendId);
     final operationId = _historyUndoOperationIds.putIfAbsent(spendId, _uuid.v4);
     setState(() => _historyUndoBusyIds.add(spendId));
     try {
@@ -458,7 +463,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       final unknown = error is PointsStoreRpcException && error.unknownOutcome;
       setState(() {
         _historyUndoBusyIds.remove(spendId);
-        if (!unknown) _historyUndoOperationIds.remove(spendId);
+        if (!unknown && !retryingUncertainUndo) {
+          _historyUndoOperationIds.remove(spendId);
+        }
       });
       await _loadHistory();
       if (mounted) {
