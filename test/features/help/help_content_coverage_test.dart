@@ -27,14 +27,17 @@ void main() {
       for (final faq in helpFaqsForRole(role)) {
         expect(allowed, contains(faq.featureId), reason: '$role / ${faq.id}');
       }
-      final steps = tourStepsForRole(role, isMobile: false);
-      final stepFeatures = roleTourStepFeatureRegistry[role]!;
-      expect(steps.map((step) => step.id).toSet(), equals(stepFeatures.keys.toSet()), reason: role);
-      for (final entry in stepFeatures.entries) {
-        expect(allowed, contains(entry.value), reason: '$role / ${entry.key}');
-        final copy = helpTourCopyFor(role, entry.key);
-        expect(copy.title, isNotEmpty);
-        expect(copy.description, isNotEmpty);
+      for (final isMobile in [false, true]) {
+        final steps = tourStepsForRole(role, isMobile: isMobile);
+        final stepFeatures = roleTourStepFeatureRegistry[role]!;
+        expect(stepFeatures.keys, containsAll(steps.map((step) => step.id)), reason: '$role / mobile=$isMobile');
+        for (final step in steps) {
+          final featureId = stepFeatures[step.id]!;
+          expect(allowed, contains(featureId), reason: '$role / ${step.id}');
+          final copy = helpTourCopyFor(role, step.id);
+          expect(copy.title, isNotEmpty);
+          expect(copy.description, isNotEmpty);
+        }
       }
     }
   });
