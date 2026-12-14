@@ -933,10 +933,18 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       onRefresh: _loadHistory,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: _history.length,
+        itemCount: _history.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (context, index) {
-          final transaction = _history[index];
+          if (index == 0) {
+            return AppCard(
+              child: Text(
+                'قد تظهر عملية الاسترداد كسجل مستقل عن عملية الخصم الأصلية. يتحقق الخادم من حالة العملية عند طلب التراجع.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            );
+          }
+          final transaction = _history[index - 1];
           final locallyRefunded = _locallyRefundedSpendIds.contains(transaction.transactionId);
           final status = transaction.isRefund || locallyRefunded
               ? 'تم الاسترداد'
