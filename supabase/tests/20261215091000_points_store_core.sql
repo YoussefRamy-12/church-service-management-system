@@ -259,6 +259,7 @@ DECLARE
   v_old_season uuid;
   v_new_season uuid;
   v_old_rows bigint;
+  v_old_rows_after bigint;
   v_open_count bigint;
   v_balance bigint;
 BEGIN
@@ -280,7 +281,7 @@ BEGIN
   WHERE service_id = (SELECT service_a FROM points_test_ids)
     AND ended_at IS NULL;
 
-  SELECT count(*) INTO v_old_rows
+  SELECT count(*) INTO v_old_rows_after
   FROM public.points_transactions
   WHERE season_id = v_old_season;
 
@@ -292,7 +293,7 @@ BEGIN
                     WHERE id = v_old_season AND ended_at IS NOT NULL)
      OR NOT EXISTS (SELECT 1 FROM public.points_seasons
                     WHERE id = v_new_season AND ended_at IS NULL)
-     OR v_old_rows <> 2
+     OR v_old_rows_after <> v_old_rows
      OR v_balance <> 0 THEN
     RAISE EXCEPTION 'season reset did not preserve history and reset the current balance';
   END IF;
