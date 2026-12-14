@@ -331,6 +331,23 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                 ),
               ),
               GoRoute(
+                path: 'points-store/pos',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsStorePosAccessProvider(serviceId).future,
+                    );
+                    return pointsStorePosRedirectTarget(allowed);
+                  } catch (_) {
+                    return pointsStorePosRedirectTarget(false);
+                  }
+                },
+                builder: (context, state) => PointsStorePosPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
                 path: 'settings/structure',
                 builder: (context, state) => StructureSettingsPage(
                   serviceId: state.pathParameters['serviceId']!,
