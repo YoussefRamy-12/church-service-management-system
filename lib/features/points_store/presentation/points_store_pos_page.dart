@@ -185,7 +185,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   }
 
   void _appendDigit(String digit) {
-    if (_amountInput.length < 4) _setAmount(_amountInput + digit);
+    if (_amountInput.length < 4) _setAmount('$_amountInput$digit');
   }
 
   void _removeDigit() {
@@ -423,11 +423,12 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       });
       await _loadHistory();
       if (mounted) {
+        final refundedPoints = transaction.points.toString();
+        final newBalance = refund.newBalance.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'تم رد ' + transaction.points.toString() +
-              ' نقطة. الرصيد الجديد ' + refund.newBalance.toString() + ' نقطة.',
+              'تم رد $refundedPoints نقطة. الرصيد الجديد $newBalance نقطة.',
             ),
           ),
         );
@@ -480,7 +481,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   String _formatDuration(Duration value) {
     final minutes = value.inMinutes.toString().padLeft(2, '0');
     final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return minutes + ':' + seconds;
+    return '$minutes:$seconds';
   }
 
   String _formatTime(DateTime value) {
@@ -489,7 +490,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     final time = localizations.formatTimeOfDay(
       TimeOfDay.fromDateTime(value),
     );
-    return date + ' - ' + time;
+    return '$date - $time';
   }
 
   @override
@@ -762,6 +763,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     final insufficient =
         _spendOperationId == null && student.balance < amount;
     final inactive = !student.isActiveMember;
+    final balanceText = student.balance.toString();
+    final amountText = amount.toString();
+    final balanceAfterText = (student.balance - amount).toString();
     final scheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -780,12 +784,12 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
               _detailRow('اسم التلميذ', student.displayName),
               _detailRow('الفصل', student.className ?? 'غير محدد'),
               _detailRow('حالة الاشتراك', student.isActiveMember ? 'نشط' : 'غير نشط'),
-              _detailRow('الرصيد الحالي', student.balance.toString() + ' نقطة'),
+              _detailRow('الرصيد الحالي', '$balanceText نقطة'),
               const Divider(height: 28),
-              _detailRow('المبلغ المطلوب خصمه', amount.toString() + ' نقطة'),
+              _detailRow('المبلغ المطلوب خصمه', '$amountText نقطة'),
               _detailRow(
                 'الرصيد بعد الخصم',
-                (student.balance - amount).toString() + ' نقطة',
+                '$balanceAfterText نقطة',
                 emphasize: true,
               ),
               if (inactive || insufficient) ...[
@@ -892,6 +896,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     }
     final remaining = _undoRemaining(receipt.createdAt);
     final refund = _refundReceipt;
+    final balanceAfterSale =
+        (refund?.newBalance ?? receipt.newBalance).toString();
+    final receiptTime = _formatTime(refund?.createdAt ?? receipt.createdAt);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -920,12 +927,12 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
               ),
               _detailRow(
                 'الرصيد بعد العملية',
-                (refund?.newBalance ?? receipt.newBalance).toString() + ' نقطة',
+                '$balanceAfterSale نقطة',
                 emphasize: true,
               ),
               _detailRow(
                 'وقت العملية',
-                _formatTime(refund?.createdAt ?? receipt.createdAt),
+                receiptTime,
               ),
               if (_isRefunded) _detailRow('حالة العملية', 'تم رد المبلغ'),
             ],
@@ -1028,6 +1035,10 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
               !locallyRefunded &&
               _now.difference(transaction.createdAt) < _undoWindow;
           final busy = _historyUndoBusyIds.contains(transaction.transactionId);
+          final pointsText = transaction.points.toString();
+          final signedPoints = transaction.isRefund
+              ? '+$pointsText'
+              : '-$pointsText';
           return AppCard(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -1042,7 +1053,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
                       ),
                     ),
                     Text(
-                      (transaction.isRefund ? '+' : '-') + transaction.points.toString(),
+                      signedPoints,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: transaction.isRefund
