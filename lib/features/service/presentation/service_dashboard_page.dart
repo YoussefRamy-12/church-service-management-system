@@ -7,6 +7,8 @@ import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/empty_state.dart' as comp;
 import '../../../core/sync/sync_engine_provider.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../onboarding/tour_controller.dart';
+import '../../onboarding/tours/class_servant_tour.dart';
 import '../../students/domain/entities/student.dart';
 import '../../students/presentation/add_student_page.dart';
 import '../../students/presentation/student_details_page.dart';
@@ -27,6 +29,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   String? _assignedStageId;
   String? _assignedClassLabel;
   bool _scopeLoaded = false;
+  bool _onboardingTourScheduled = false;
 
   Future<void> _addStudent() async {
     final repository = ref.read(serviceRepositoryProvider);
@@ -168,6 +171,20 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
               final wide = constraints.maxWidth >= 900;
               final isMobile = constraints.maxWidth < 600;
 
+              if (isClassServant &&
+                  _scopeLoaded &&
+                  assignedClassId != null &&
+                  !_onboardingTourScheduled) {
+                _onboardingTourScheduled = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  ref.read(onboardingTourControllerProvider).startForCurrentRole(
+                    context,
+                    isMobile: isMobile,
+                  );
+                });
+              }
+
               return ListView(
                 padding: EdgeInsets.fromLTRB(
                   wide ? 32 : 16,
@@ -256,7 +273,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                           const SizedBox(height: 16),
                           FilledButton.icon(
-                            key: const Key('dashboard_attendance'),
+                            key: ClassServantTourKeys.attendance,
                             onPressed: () => context.go(
                               '/service/${widget.serviceId}/attendance',
                             ),
@@ -531,7 +548,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                   // Role-scoped: class servant scope card
                   if (isClassServant)
                     Card(
-                      key: const Key('class_servant_dashboard_scope'),
+                      key: ClassServantTourKeys.assignedClass,
                       child: ListTile(
                         leading: const CircleAvatar(
                           child: Icon(Icons.groups_outlined),
@@ -575,7 +592,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                             )
                             .toList();
                         return Card(
-                          key: const Key('class_servant_students_overview'),
+                          key: ClassServantTourKeys.studentsOverview,
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(
@@ -648,7 +665,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                     builder: (context) {
                       final quickActions = <Widget>[
                         _QuickAction(
-                          key: const Key('dashboard_students'),
+                          key: ClassServantTourKeys.studentsShortcut,
                           icon: Icons.school_rounded,
                           label: 'التلاميذ',
                           onTap: () =>
@@ -687,7 +704,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           )
                         else
                           _QuickAction(
-                            key: const Key('dashboard_notebook'),
+                            key: ClassServantTourKeys.notebookShortcut,
                             icon: Icons.menu_book_rounded,
                             label: 'النوتة الروحية',
                             onTap: () => context.go(
