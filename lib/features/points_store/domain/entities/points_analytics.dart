@@ -116,5 +116,5 @@ class PointsAnalyticsResult {
   final List<PointsAnalyticsTopStudent> topStudents;
 
   bool get hasMembers => summary.membersCount > 0;
-  bool get hasMetricPoints => summary.total != 0;
+  bool get hasMetricPoints => summary.min != 0 || summary.max != 0;
 }

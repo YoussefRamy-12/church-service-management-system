@@ -70,6 +70,7 @@ PointsAnalyticsResult _result({
   int members = 3,
   num total = 130,
   num mean = 43.3,
+  bool noPoints = false,
 }) {
   return PointsAnalyticsResult(
     seasonId: 'season-current',
@@ -81,15 +82,17 @@ PointsAnalyticsResult _result({
       membersCount: members,
       total: total,
       mean: mean,
-      median: 40,
+      median: noPoints ? 0 : 40,
       min: 0,
-      max: 90,
-      range: 90,
-      q1: 20,
-      q3: 65,
-      stddev: 36.7,
+      max: noPoints ? 0 : 90,
+      range: noPoints ? 0 : 90,
+      q1: noPoints ? 0 : 20,
+      q3: noPoints ? 0 : 65,
+      stddev: noPoints ? 0 : 36.7,
     ),
-    buckets: const [
+    buckets: noPoints
+        ? [PointsAnalyticsBucket(from: 0, to: 0, count: members)]
+        : const [
       PointsAnalyticsBucket(from: 0, to: 10, count: 1),
       PointsAnalyticsBucket(from: 10, to: 20, count: 0),
       PointsAnalyticsBucket(from: 20, to: 30, count: 0),
@@ -101,7 +104,7 @@ PointsAnalyticsResult _result({
       PointsAnalyticsBucket(from: 80, to: 90, count: 0),
       PointsAnalyticsBucket(from: 90, to: 100, count: 1),
     ],
-    weeklySeries: [
+    weeklySeries: noPoints ? const [] : [
       PointsAnalyticsWeek(
         weekStart: DateTime(2026, 11, 23),
         earned: 40,
@@ -113,7 +116,7 @@ PointsAnalyticsResult _result({
         spent: 15,
       ),
     ],
-    topStudents: const [
+    topStudents: noPoints ? const [] : const [
       PointsAnalyticsTopStudent(
         displayName: 'مينا فؤاد',
         className: 'فصل مارمرقس',
@@ -295,7 +298,7 @@ void main() {
       tester,
     ) async {
       final repository = _FakeAnalyticsRepository(
-        result: _result(total: 0, mean: 0),
+        result: _result(total: 0, mean: 0, noPoints: true),
       );
       await tester.pumpWidget(_page(repository: repository));
       await tester.pumpAndSettle();
