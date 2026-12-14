@@ -692,6 +692,7 @@ $reset_spend$;
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.sub', '', true);
 SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
 SELECT public.reset_points_season(service_a) FROM points_pos_test_ids;
 RESET ROLE;
