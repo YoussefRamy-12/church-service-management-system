@@ -21,8 +21,10 @@ class _HelpPageState extends ConsumerState<HelpPage> {
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController(text: widget.initialCategory ?? '');
-    if (widget.initialCategory != null) _query = widget.initialCategory!;
+    _searchController = TextEditingController(
+      text: widget.initialCategory ?? '',
+    );
+    _query = widget.initialCategory ?? '';
   }
 
   @override
@@ -33,8 +35,20 @@ class _HelpPageState extends ConsumerState<HelpPage> {
 
   @override
   Widget build(BuildContext context) {
-    final faqs = ref.watch(helpFaqsProvider);
+    final items = ref.watch(helpFaqsProvider);
     final scheme = Theme.of(context).colorScheme;
+    final normalizedQuery = normalizeHelpSearch(_query);
+    final filtered = items.where((faq) {
+      final searchable = normalizeHelpSearch(
+        '${faq.category} ${faq.question} ${faq.answer}',
+      );
+      return searchable.contains(normalizedQuery);
+    }).toList(growable: false);
+
+    final categories = <String, List<HelpFaq>>{};
+    for (final faq in filtered) {
+      categories.putIfAbsent(faq.category, () => []).add(faq);
+    }
 
     return Scaffold(
       appBar: GoRouterState.of(context).pathParameters.containsKey('serviceId')
@@ -53,145 +67,126 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 },
               ),
             ),
-      body: faqs.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.help_outline_rounded, size: 40),
-                const SizedBox(height: 12),
-                const Text('تعذر تحميل محتوى المساعدة.'),
-                TextButton(
-                  onPressed: () => ref.invalidate(helpFaqsProvider),
-                  child: const Text('إعادة المحاولة'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        data: (items) {
-          final normalizedQuery = normalizeHelpSearch(_query);
-          final filtered = items.where((faq) {
-            final searchable = normalizeHelpSearch(
-              '${faq.category} ${faq.question} ${faq.answer}',
-            );
-            return searchable.contains(normalizedQuery);
-          }).toList(growable: false);
-
-          final categories = <String, List<HelpFaq>>{};
-          for (final faq in filtered) {
-            categories.putIfAbsent(faq.category, () => []).add(faq);
-          }
-
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: ListView(
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 32),
-                children: [
-                  Card(
-                    elevation: 0,
-                    color: scheme.secondaryContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.info_outline_rounded, color: scheme.onSecondaryContainer),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'محتوى تجريبي: الأسئلة والإجابات الحالية أمثلة أولية قابلة للتعديل قبل الإطلاق.',
-                              style: TextStyle(color: scheme.onSecondaryContainer),
-                            ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: ListView(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 32),
+            children: [
+              Card(
+                elevation: 0,
+                color: scheme.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: scheme.onSecondaryContainer,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'محتوى تجريبي: الأسئلة والإجابات الحالية أمثلة أولية قابلة للتعديل قبل الإطلاق.',
+                          style: TextStyle(
+                            color: scheme.onSecondaryContainer,
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('help_search_field'),
-                    controller: _searchController,
-                    textInputAction: TextInputAction.search,
-                    onChanged: (value) => setState(() => _query = value),
-                    decoration: InputDecoration(
-                      hintText: 'ابحث في الأسئلة الشائعة...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'مسح البحث',
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                              icon: const Icon(Icons.close_rounded),
-                            ),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  if (filtered.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: Text('لا توجد نتائج مطابقة للبحث.')),
-                    ),
-                  for (final entry in categories.entries) ...[
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: 4,
-                        bottom: 8,
-                        top: 8,
-                      ),
-                      child: Text(
-                        entry.key,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
                         ),
                       ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                key: const Key('help_search_field'),
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  hintText: 'ابحث في الأسئلة الشائعة...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'مسح البحث',
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 20),
+              if (filtered.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: Text('لا توجد نتائج مطابقة للبحث.')),
+                ),
+              for (final entry in categories.entries) ...[
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: 4,
+                    bottom: 8,
+                    top: 8,
+                  ),
+                  child: Text(
+                    entry.key,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    Card(
-                      elevation: 0,
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (var index = 0; index < entry.value.length; index++) ...[
-                            if (index > 0) const Divider(height: 1),
-                            ExpansionTile(
-                              key: Key('faq_${entry.value[index].id}'),
-                              initiallyExpanded: widget.initialFaqId == entry.value[index].id,
-                              tilePadding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
-                              childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
-                              title: Text(
-                                entry.value[index].question,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Card(
+                  elevation: 0,
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (var index = 0; index < entry.value.length; index++) ...[
+                        if (index > 0) const Divider(height: 1),
+                        ExpansionTile(
+                          key: Key('faq_${entry.value[index].id}'),
+                          initiallyExpanded:
+                              widget.initialFaqId == entry.value[index].id,
+                          tilePadding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 16,
+                          ),
+                          childrenPadding:
+                              const EdgeInsetsDirectional.fromSTEB(
+                                16,
+                                0,
+                                16,
+                                16,
                               ),
-                              children: [
-                                Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: Text(
-                                    entry.value[index].answer,
-                                    textAlign: TextAlign.start,
-                                    style: Theme.of(context).textTheme.bodyMedium,
-                                  ),
-                                ),
-                              ],
+                          title: Text(
+                            entry.value[index].question,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          children: [
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                entry.value[index].answer,
+                                textAlign: TextAlign.start,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
                             ),
                           ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
