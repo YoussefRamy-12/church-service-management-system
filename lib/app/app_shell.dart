@@ -39,6 +39,7 @@ class AppShell extends ConsumerWidget {
     _NavItem('إعدادات الخدمة', Icons.settings_rounded, 'settings'),
     _NavItem('بيانات الخدمة', Icons.badge_outlined, 'settings/branding'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
+    _NavItem('المساعدة', Icons.help_outline_rounded, 'help'),
   ];
 
   static const _primarySegments = <String>[
@@ -125,6 +126,7 @@ class AppShell extends ConsumerWidget {
               title: pageTitle,
               showSyncBadge: !isDesktop,
               onSyncTap: () => context.go('/sync'),
+              onHelpTap: () => context.go('/service/$serviceId/help'),
             ),
           ),
         Expanded(child: child),
@@ -230,6 +232,7 @@ class AppShell extends ConsumerWidget {
       'attendance' => 'attendance',
       'students' => 'students',
       'follow-up' => 'follow-up',
+      'help' => 'help',
       _ => 'more',
     };
   }
@@ -265,6 +268,7 @@ class AppShell extends ConsumerWidget {
       'graduation' => 'التخرج',
       'settings' => 'إعدادات الخدمة',
       'my-settings' => 'حسابي',
+      'help' => 'المساعدة',
       _ => 'إدارة الخدمة',
     };
   }
@@ -294,6 +298,7 @@ class AppShell extends ConsumerWidget {
       visible['prep'],
       visible['spiritual-notebook'],
       visible['reports'],
+      visible['help'],
     ].whereType<_NavItem>().toList();
     final managementItems = [
       visible['servants'],
@@ -554,11 +559,13 @@ class _ShellTopBar extends StatelessWidget {
     required this.title,
     required this.showSyncBadge,
     required this.onSyncTap,
+    required this.onHelpTap,
   });
 
   final String title;
   final bool showSyncBadge;
   final VoidCallback onSyncTap;
+  final VoidCallback onHelpTap;
 
   @override
   Widget build(BuildContext context) {
@@ -585,6 +592,12 @@ class _ShellTopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleLarge,
             ),
+          ),
+          IconButton(
+            key: const Key('app_shell_help_button'),
+            tooltip: 'المساعدة',
+            onPressed: onHelpTap,
+            icon: const Icon(Icons.help_outline_rounded),
           ),
           if (showSyncBadge) ...[
             const SizedBox(width: AppSpacing.sm),
