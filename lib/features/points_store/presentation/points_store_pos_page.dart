@@ -470,7 +470,12 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   }
 
   void _startNewSale() {
-    if (_spendBusy || _undoBusy || _spendOutcomeUnknown) return;
+    if (_spendBusy ||
+        _undoBusy ||
+        _spendOutcomeUnknown ||
+        _undoOperationId != null) {
+      return;
+    }
     _countdownTimer?.cancel();
     _noteController.clear();
     setState(() {
@@ -993,7 +998,10 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         ],
         FilledButton(
           key: const Key('pos_new_sale'),
-          onPressed: _isOnline && !_undoBusy && !_spendOutcomeUnknown
+          onPressed: _isOnline &&
+                  !_undoBusy &&
+                  !_spendOutcomeUnknown &&
+                  _undoOperationId == null
               ? _startNewSale
               : null,
           child: const Text('عملية بيع جديدة'),
@@ -1042,7 +1050,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
           if (index == 0) {
             return AppCard(
               child: Text(
-                'قد تظهر عملية الاسترداد كسجل مستقل عن عملية الخصم الأصلية. يتحقق الخادم من حالة العملية عند طلب التراجع.',
+                'يعرض السجل عملياتك أنت فقط، وقد يظهر الاسترداد كسجل مستقل عن الخصم الأصلي. يتحقق الخادم من حالة العملية عند طلب التراجع.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             );
