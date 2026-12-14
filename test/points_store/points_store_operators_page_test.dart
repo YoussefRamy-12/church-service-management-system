@@ -95,6 +95,9 @@ Widget _page({
       pointsStoreConnectivityServiceProvider.overrideWithValue(
         _FakeConnectivityService(online),
       ),
+      pointsStoreOperatorsAccessProvider.overrideWith(
+        (ref, serviceId) async => true,
+      ),
     ],
     child: const MaterialApp(
       home: PointsStoreOperatorsPage(serviceId: 'service-1'),
