@@ -326,6 +326,8 @@ class AppShell extends ConsumerWidget {
       visible['graduation'],
       visible['settings'],
       visible['settings/branding'],
+      visible['settings/points-store/operators'],
+      visible['points-store/pos'],
     ].whereType<_NavItem>().toList();
     final accountItems = [
       visible['my-settings'],
