@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../auth/domain/entities/servant_profile.dart';
-import '../help_content.dart';
-import '../help_page.dart';
+import 'package:church_service_management_system/features/help/help_content.dart';
+import 'package:church_service_management_system/features/help/help_page.dart';
 
 void main() {
   group('Help FAQ role filtering', () {
@@ -14,6 +13,9 @@ void main() {
       expect(leaderFaqs.any((faq) => faq.id == 'ol-dashboard'), isTrue);
       expect(leaderFaqs.any((faq) => faq.id == 'cs-class'), isFalse);
       expect(helpFaqsForRole('class_servant').any((faq) => faq.id == 'ol-dashboard'), isFalse);
+      expect(helpFaqsForRole('overall_helper').where((faq) => faq.roles.isNotEmpty).length, 8);
+      expect(helpFaqsForRole('stage_leader').where((faq) => faq.roles.isNotEmpty).length, 8);
+      expect(helpFaqsForRole('class_servant').where((faq) => faq.roles.isNotEmpty).length, 8);
     });
 
     test('unknown and super-admin identities receive shared FAQs only', () {
