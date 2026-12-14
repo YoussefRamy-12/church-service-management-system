@@ -293,6 +293,10 @@ BEGIN
        IS DISTINCT FROM (SELECT initial_season FROM points_analytics_test_ids) THEN
     RAISE EXCEPTION 'current season scope was not returned';
   END IF;
+  IF v_result::text LIKE '%' ||
+       (SELECT student_a::text FROM points_analytics_test_ids) || '%' THEN
+    RAISE EXCEPTION 'analytics output exposed a student UUID';
+  END IF;
 END;
 $authorized_analytics$;
 
@@ -343,7 +347,7 @@ SELECT set_config('request.jwt.claims',
   pg_catalog.jsonb_build_object('sub', (SELECT admin_b::text FROM points_analytics_test_ids),
                                 'role', 'authenticated')::text, true);
 
--- A one-member, all-zero service is a valid population and produces one bucket.
+-- A multi-member, all-zero service is a valid population and produces one bucket.
 DO $all_zero_population$
 DECLARE
   v_result jsonb;
