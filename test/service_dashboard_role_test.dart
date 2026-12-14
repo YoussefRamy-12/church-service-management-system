@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,12 +22,15 @@ import 'package:church_service_management_system/features/students/domain/reposi
 import 'package:church_service_management_system/features/students/presentation/student_providers.dart';
 
 class _FakeServiceRepository implements ServiceRepository {
+  _FakeServiceRepository({this.logoPath});
+  final String? logoPath;
   @override
-  Future<Service?> getService(String serviceId) async => const Service(
+  Future<Service?> getService(String serviceId) async => Service(
         id: 'service-1',
         name: 'خدمة الفتيان',
         churchName: 'كنيسة العذراء',
         meetingStartTime: '18:00',
+        logoPath: logoPath,
       );
 
   @override
@@ -80,6 +86,32 @@ class _FakeServiceRepository implements ServiceRepository {
     required int meetingMonthDay,
     required int earlyAttendanceMinutes,
   }) async {}
+
+  @override
+  Future<void> updateBranding({
+    required String serviceId,
+    required String? nameEn,
+    required String? description,
+    required String? primaryColor,
+    required String? secondaryColor,
+    required String? accentColor,
+    required PaletteSource paletteSource,
+    bool updatePalette = true,
+  }) async {}
+
+  @override
+  Future<String> uploadLogo(
+    String serviceId,
+    Uint8List bytes,
+    String mimeType,
+  ) async => '$serviceId/logo.png';
+
+  @override
+  Future<Uint8List> downloadLogoBytes(String logoPath) async =>
+      Uint8List(0);
+
+  @override
+  Future<void> removeLogo(String serviceId) async {}
 
   @override
   Future<void> addReportingPeriod({
@@ -155,6 +187,22 @@ class _FakeSyncQueueRepository extends SyncQueueRepository {
       Stream.value(status == 'conflict' ? conflictCount : 0);
 }
 
+class _TestBrandingReader implements ServiceBrandingReader {
+  @override
+  Stream<ServiceThemeBranding?> watchBranding(String serviceId) async* {
+    yield null;
+  }
+
+  @override
+  Future<Uint8List> readLogoBytes({
+    required String serviceId,
+    required String logoPath,
+    required int? logoVersion,
+  }) async => Uint8List.fromList(base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/XioAAAAASUVORK5CYII=',
+  ));
+}
+
 void main() {
   late AppDatabase database;
 
@@ -168,6 +216,7 @@ void main() {
 
   Widget createWidget({
     required String role,
+    String? logoPath,
     bool isSuperAdmin = false,
     String? classId,
     List<Student>? students,
@@ -175,7 +224,8 @@ void main() {
   }) {
     return ProviderScope(
       overrides: [
-        serviceRepositoryProvider.overrideWithValue(_FakeServiceRepository()),
+        serviceRepositoryProvider.overrideWithValue(_FakeServiceRepository(logoPath: logoPath)),
+        serviceBrandingReaderProvider.overrideWithValue(_TestBrandingReader()),
         studentRepositoryProvider.overrideWithValue(
           _FakeStudentRepository(students ?? []),
         ),
@@ -327,4 +377,39 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('dashboard keeps the original rounded-square church fallback', (
+    tester,
+  ) async {
+    await tester.pumpWidget(createWidget(role: 'overall_leader'));
+    await tester.pumpAndSettle();
+
+    final icon = tester.widget<Icon>(find.byIcon(Icons.church_rounded));
+    expect(icon.size, 26);
+    final containerFinder = find.ancestor(
+      of: find.byIcon(Icons.church_rounded),
+      matching: find.byType(Container),
+    ).first;
+    final fallback = tester.widget<Container>(containerFinder);
+    expect(tester.getSize(containerFinder), const Size(48, 48));
+    final decoration = fallback.decoration! as BoxDecoration;
+    expect(decoration.borderRadius, BorderRadius.circular(12));
+    expect(find.text('خ'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('dashboard displays the service logo when one exists', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      createWidget(role: 'overall_leader', logoPath: 'service-1/logo.png'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.church_rounded), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
 }

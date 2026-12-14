@@ -29,10 +29,13 @@ import '../features/auth/presentation/servant_sign_up_page.dart';
 import '../features/auth/presentation/servant_registration_requests_page.dart';
 import '../features/auth/presentation/password_recovery_pages.dart';
 import '../features/service/presentation/service_settings_page.dart';
+import '../features/service/presentation/service_branding_page.dart';
+import '../features/service/service.dart';
 import '../features/settings/presentation/global_settings_page.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/students/presentation/students_page.dart';
 import 'app_shell.dart';
+import 'design/service_theme_scope.dart';
 import 'theme.dart';
 
 class ChurchServiceApp extends ConsumerStatefulWidget {
@@ -154,9 +157,11 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         },
         routes: [
           ShellRoute(
-            builder: (context, state, child) => AppShell(
-              serviceId: state.pathParameters['serviceId']!,
-              child: child,
+            builder: (context, state, child) => ServiceThemeScope(
+              child: AppShell(
+                serviceId: state.pathParameters['serviceId']!,
+                child: child,
+              ),
             ),
             routes: [
               GoRoute(
@@ -281,6 +286,26 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
               GoRoute(
                 path: 'settings',
                 builder: (context, state) => ServiceSettingsPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'settings/branding',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      serviceBrandingAccessProvider(serviceId).future,
+                    );
+                    return serviceBrandingRedirectTarget(
+                      serviceId,
+                      allowed,
+                    );
+                  } catch (_) {
+                    return serviceBrandingRedirectTarget(serviceId, false);
+                  }
+                },
+                builder: (context, state) => ServiceBrandingPage(
                   serviceId: state.pathParameters['serviceId']!,
                 ),
               ),

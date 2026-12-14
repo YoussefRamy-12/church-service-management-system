@@ -24,6 +24,9 @@ class CachedProfiles extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Service metadata cache. Branding extension columns are added by the
+/// version-17 and version-18 raw-SQL migrations and read through parameterized customSelect
+/// queries so the existing generated Drift mappings remain stable.
 class CachedServices extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
@@ -289,13 +292,20 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
   AppDatabase.forTesting() : super(testingDatabaseConnection());
+  AppDatabase.forTestingWithConnection(super.connection);
+
+  static const currentSchemaVersion = 18;
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _ensureServiceBrandingSchema();
+      await _ensureServiceLogoVersionSchema();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(cachedServices);
@@ -437,6 +447,57 @@ class AppDatabase extends _$AppDatabase {
           WHERE service_student_id IS NULL;
         ''');
       }
+      if (from < 17) {
+        await _ensureServiceBrandingSchema();
+      }
+      if (from < 18) {
+        await _ensureServiceLogoVersionSchema();
+      }
     },
   );
+
+  /// Adds branding columns without rewriting any existing cached service data.
+  /// Raw SQL is used so this additive cache extension does not require a
+  /// generated Drift table rewrite; all reads/writes remain parameterized.
+  Future<void> _ensureServiceBrandingSchema() async {
+    await customStatement('ALTER TABLE cached_services ADD COLUMN name_en TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN description TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN logo_path TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN primary_color TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN secondary_color TEXT');
+    await customStatement('ALTER TABLE cached_services ADD COLUMN accent_color TEXT');
+    await customStatement(
+      "ALTER TABLE cached_services ADD COLUMN palette_source TEXT NOT NULL DEFAULT 'auto'",
+    );
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS cached_service_logo_bytes (
+        service_id TEXT PRIMARY KEY NOT NULL,
+        logo_path TEXT NOT NULL,
+        logo_version INTEGER,
+        bytes BLOB NOT NULL,
+        cached_at INTEGER NOT NULL
+      )
+    ''');
+  }
+
+  /// Adds the logo revision to both metadata and binary cache records.
+  Future<void> _ensureServiceLogoVersionSchema() async {
+    final serviceColumns = await customSelect(
+      'PRAGMA table_info(cached_services)',
+    ).get();
+    if (!serviceColumns.any((row) => row.read<String>('name') == 'logo_version')) {
+      await customStatement(
+        'ALTER TABLE cached_services ADD COLUMN logo_version INTEGER',
+      );
+    }
+
+    final logoColumns = await customSelect(
+      'PRAGMA table_info(cached_service_logo_bytes)',
+    ).get();
+    if (!logoColumns.any((row) => row.read<String>('name') == 'logo_version')) {
+      await customStatement(
+        'ALTER TABLE cached_service_logo_bytes ADD COLUMN logo_version INTEGER',
+      );
+    }
+  }
 }

@@ -7,6 +7,7 @@ import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
+import '../features/service/presentation/service_providers.dart';
 import 'design/app_radii.dart';
 import 'design/app_spacing.dart';
 import 'ui/app_ui.dart';
@@ -36,6 +37,7 @@ class AppShell extends ConsumerWidget {
     _NavItem('تصدير البيانات', Icons.file_download_rounded, 'export'),
     _NavItem('التخرج', Icons.school_outlined, 'graduation'),
     _NavItem('إعدادات الخدمة', Icons.settings_rounded, 'settings'),
+    _NavItem('بيانات الخدمة', Icons.badge_outlined, 'settings/branding'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
   ];
 
@@ -70,12 +72,16 @@ class AppShell extends ConsumerWidget {
     final canSwitchService =
         isSuperAdmin || identity is MultiServiceServantIdentity;
     final canManage = isSuperAdmin || _canSeeManagement(profile?.role);
+    final brandingAccess = ref.watch(serviceBrandingAccessProvider(serviceId));
+    final canEditBranding =
+        brandingAccess.hasValue && brandingAccess.value == true;
     final displayName = profile?.name ?? (isSuperAdmin ? 'مسؤول النظام' : null);
     final pageTitle = _pageTitle(location);
     final visibleItems = _visibleItems(
       profile?.role,
       isSuperAdmin: isSuperAdmin,
       canManage: canManage,
+      canEditBranding: canEditBranding,
     );
     final primaryItems = _primaryItems(visibleItems);
     final selectedSegment = _selectedSegment(location);
@@ -181,9 +187,10 @@ class AppShell extends ConsumerWidget {
     String? role, {
     required bool isSuperAdmin,
     required bool canManage,
+    required bool canEditBranding,
   }) {
-    // Keep the existing authorization/visibility rules unchanged.
     return _items.where((item) {
+      if (item.segment == 'settings/branding') return canEditBranding;
       if (item.segment == 'settings') {
         return isSuperAdmin ||
             role == 'overall_leader' ||
@@ -217,6 +224,7 @@ class AppShell extends ConsumerWidget {
     final segments = path.split('/').where((part) => part.isNotEmpty).toList();
     if (segments.length < 3 || segments[0] != 'service') return 'more';
     final section = segments[2];
+    if (path.endsWith('/settings/branding')) return 'settings/branding';
     return switch (section) {
       'dashboard' || 'stage' => 'dashboard',
       'attendance' => 'attendance',
@@ -237,6 +245,7 @@ class AppShell extends ConsumerWidget {
   String _pageTitle(String path) {
     final segments = path.split('/').where((part) => part.isNotEmpty).toList();
     if (path.contains('/attendance/session/')) return 'تسجيل الحضور';
+    if (path.endsWith('/settings/branding')) return 'بيانات الخدمة';
     if (path.endsWith('/settings/structure')) return 'المراحل والفصول';
     if (path.endsWith('/settings/system')) return 'إعدادات النظام';
     if (path.endsWith('/settings/meetings')) return 'مواعيد الاجتماعات';
@@ -291,6 +300,7 @@ class AppShell extends ConsumerWidget {
       visible['export'],
       visible['graduation'],
       visible['settings'],
+      visible['settings/branding'],
     ].whereType<_NavItem>().toList();
     final accountItems = [
       visible['my-settings'],

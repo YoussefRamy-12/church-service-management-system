@@ -4,3 +4,4 @@ export 'empty_state.dart';
 export 'error_state.dart';
 export 'status_chip.dart';
 export 'sync_badge.dart';
+export 'service_logo.dart';

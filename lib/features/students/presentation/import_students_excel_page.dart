@@ -418,10 +418,10 @@ class _ImportStudentsExcelPageState
                               padding: const EdgeInsets.all(12),
                               margin: const EdgeInsets.only(bottom: 12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFF4FF),
+                                color: Theme.of(context).colorScheme.primaryContainer,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: const Color(0xFFDCE9FF),
+                                  color: Theme.of(context).colorScheme.outlineVariant,
                                 ),
                               ),
                               child: Row(

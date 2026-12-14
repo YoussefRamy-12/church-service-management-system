@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/supabase_client_provider.dart';
+import '../../../core/providers/service_branding_provider.dart';
+import '../../../core/ui/components/service_logo.dart';
 import 'auth_providers.dart';
 import '../domain/entities/session_identity.dart';
 
@@ -29,7 +31,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
   Future<List<Map<String, dynamic>>> _loadServices() async => await ref
       .read(supabaseClientProvider)
       .from('services')
-      .select('id, name, church_name, meeting_start_time')
+      .select('id, name, church_name, meeting_start_time, logo_path, logo_version')
       .order('name');
 
   Future<int> _loadPendingServantCount() async {
@@ -98,11 +100,11 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     );
     if (result == null || !mounted) return;
     try {
-      await ref
-          .read(supabaseClientProvider)
-          .from('services')
-          .update({'name': result.$1, 'church_name': result.$2})
-          .eq('id', service['id']);
+      await ref.read(serviceDetailsUpdaterProvider)(
+        serviceId: service['id'] as String,
+        name: result.$1,
+        churchName: result.$2,
+      );
       if (!mounted) return;
       _reloadServices();
       ScaffoldMessenger.of(
@@ -271,11 +273,11 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(width: 14),
-                    const _AdminSummary(
+                    _AdminSummary(
                       icon: Icons.admin_panel_settings_rounded,
                       label: 'نوع الحساب',
                       value: 'مسؤول النظام',
-                      color: Color(0xFF10B981),
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ],
                 ),
@@ -380,7 +382,10 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                   },
                 ),
                 const SizedBox(height: 24),
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     Text(
                       'قائمة الخدمات المسجلة',
@@ -388,12 +393,10 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(width: 8),
                     GlassBadge(
                       label: '${services.length} خدمة',
                       color: Theme.of(context).colorScheme.primary,
                     ),
-                    const Spacer(),
                     FilledButton.icon(
                       key: const Key('admin_add_service_btn'),
                       onPressed: _createService,
@@ -421,7 +424,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                         crossAxisCount: columns,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        mainAxisExtent: 150,
+                        mainAxisExtent: 168,
                       ),
                       itemBuilder: (context, index) {
                         final service = services[index];
@@ -434,12 +437,18 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                               children: [
                                 Row(
                                   children: [
-                                    Icon(
-                                      Icons.church_rounded,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                      size: 24,
+                                    ServiceLogo(
+                                      serviceId: service['id'] as String,
+                                      serviceName: service['name']?.toString() ??
+                                          'خدمة بدون اسم',
+                                      logoPath: service['logo_path'] as String?,
+                                      logoVersion: service['logo_version'] as int?,
+                                      size: 44,
+                                      fallback: Icon(
+                                        Icons.church_rounded,
+                                        color: Theme.of(context).colorScheme.primary,
+                                        size: 24,
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
@@ -492,18 +501,34 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                                     ).textTheme.bodySmall,
                                   ),
                                 const Spacer(),
-                                Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: TextButton.icon(
-                                    onPressed: () => context.go(
-                                      '/service/${service['id']}/dashboard',
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        key: Key(
+                                          'admin_service_branding_${service['id']}',
+                                        ),
+                                        onPressed: () => context.go(
+                                          '/service/${service['id']}/settings/branding',
+                                        ),
+                                        icon: const Icon(Icons.badge_outlined),
+                                        label: const Text('بيانات الخدمة'),
+                                      ),
                                     ),
-                                    icon: const Icon(
-                                      Icons.open_in_new,
-                                      size: 16,
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: TextButton.icon(
+                                        onPressed: () => context.go(
+                                          '/service/${service['id']}/dashboard',
+                                        ),
+                                        icon: const Icon(
+                                          Icons.open_in_new,
+                                          size: 16,
+                                        ),
+                                        label: const Text('فتح الخدمة'),
+                                      ),
                                     ),
-                                    label: const Text('فتح الخدمة'),
-                                  ),
+                                  ],
                                 ),
                               ],
                             ),
