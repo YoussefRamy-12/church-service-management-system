@@ -160,7 +160,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         _step = _PosStep.confirm;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || !_isOnline ||
+          requestGeneration != _lookupGeneration) return;
       setState(() {
         _spendError = pointsStorePosErrorMessage(error);
         _lookupBusy = false;
