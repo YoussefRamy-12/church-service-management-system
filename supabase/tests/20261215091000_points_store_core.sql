@@ -18,6 +18,8 @@ SELECT
   gen_random_uuid() AS membership_b,
   gen_random_uuid() AS submission_a,
   gen_random_uuid() AS submission_b,
+  gen_random_uuid() AS submission_zero_backfill,
+  gen_random_uuid() AS submission_zero_live,
   gen_random_uuid() AS operation_id;
 
 INSERT INTO public.services (id, name, church_name, meeting_start_time)
@@ -89,6 +91,12 @@ SELECT submission_a, service_a, student_id, membership_a, class_a,
        40, 0, NULL, 40
 FROM points_test_ids
 UNION ALL
+SELECT submission_zero_backfill, service_a, student_id, membership_a, class_a,
+       DATE '2026-12-25', DATE '2026-12-31', '2026-12-25_2026-12-31',
+       (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
+       0, 0, NULL, 0
+FROM points_test_ids
+UNION ALL
 SELECT submission_b, service_b, student_id, membership_b, class_b,
        DATE '2026-12-11', DATE '2026-12-17', '2026-12-11_2026-12-17',
        (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_b),
@@ -117,6 +125,13 @@ BEGIN
   IF v_first <> 2 OR v_second <> 0 OR v_count <> 2 THEN
     RAISE EXCEPTION 'backfill is not idempotent: first %, second %, rows %',
       v_first, v_second, v_count;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.points_transactions
+    WHERE source_type = 'spiritual_notebook_submission'
+      AND source_id = (SELECT submission_zero_backfill FROM points_test_ids)
+  ) THEN
+    RAISE EXCEPTION 'zero-point historical submission was credited';
   END IF;
 END;
 $backfill$;
@@ -197,6 +212,91 @@ SELECT gen_random_uuid(), service_a, student_id, membership_a, class_a,
        (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
        7, 3, 'test bonus', 10
 FROM points_test_ids;
+
+-- Zero-point live submissions are valid and intentionally create no earn row.
+INSERT INTO public.spiritual_notebook_submissions (
+  id, service_id, student_id, service_student_id, class_id_at_submission,
+  period_start, period_end, period_id, submitted_by,
+  activity_points, bonus_points, bonus_reason, total_points
+)
+SELECT submission_zero_live, service_a, student_id, membership_a, class_a,
+       DATE '2027-01-01', DATE '2027-01-07', '2027-01-01_2027-01-07',
+       (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
+       0, 0, NULL, 0
+FROM points_test_ids;
+
+DO $zero_live_submission$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.points_transactions
+    WHERE source_type = 'spiritual_notebook_submission'
+      AND source_id = (SELECT submission_zero_live FROM points_test_ids)
+  ) THEN
+    RAISE EXCEPTION 'zero-point live submission created a ledger row';
+  END IF;
+END;
+$zero_live_submission$;
+
+-- Reconciliation invariant before later edit/delete compensation.
+DO $reconciliation_assertion$
+DECLARE
+  v_mismatch_count bigint;
+BEGIN
+  SELECT count(*) INTO v_mismatch_count
+  FROM (
+    SELECT s.id AS service_id,
+           COALESCE(n.notebook_total, 0) AS notebook_total,
+           COALESCE(l.ledger_earned_total, 0) AS ledger_earned_total
+    FROM public.services s
+    LEFT JOIN (
+      SELECT service_id, SUM(total_points)::bigint AS notebook_total
+      FROM public.spiritual_notebook_submissions GROUP BY service_id
+    ) n ON n.service_id = s.id
+    LEFT JOIN (
+      SELECT service_id, SUM(points)::bigint AS ledger_earned_total
+      FROM public.points_transactions
+      WHERE transaction_type = 'earn'
+        AND source_type = 'spiritual_notebook_submission'
+      GROUP BY service_id
+    ) l ON l.service_id = s.id
+    WHERE s.id IN (SELECT service_a FROM points_test_ids
+                   UNION ALL SELECT service_b FROM points_test_ids)
+  ) totals
+  WHERE notebook_total <> ledger_earned_total;
+
+  IF v_mismatch_count <> 0 THEN
+    RAISE EXCEPTION 'notebook/ledger earn reconciliation mismatch for % services',
+      v_mismatch_count;
+  END IF;
+END;
+$reconciliation_assertion$;
+
+-- A zero-point submission later changed to N creates one +N adjustment.
+DO $zero_to_positive$
+DECLARE
+  v_adjustment_count bigint;
+  v_adjustment_total bigint;
+  v_earn_count bigint;
+BEGIN
+  UPDATE public.spiritual_notebook_submissions
+  SET total_points = 6
+  WHERE id = (SELECT submission_zero_live FROM points_test_ids);
+
+  SELECT count(*) FILTER (WHERE transaction_type = 'adjustment'),
+         COALESCE(sum(points) FILTER (WHERE transaction_type = 'adjustment'), 0),
+         count(*) FILTER (WHERE transaction_type = 'earn')
+  INTO v_adjustment_count, v_adjustment_total, v_earn_count
+  FROM public.points_transactions
+  WHERE metadata ->> 'submission_id' =
+    (SELECT submission_zero_live::text FROM points_test_ids)
+     OR source_id = (SELECT submission_zero_live FROM points_test_ids);
+
+  IF v_adjustment_count <> 1 OR v_adjustment_total <> 6 OR v_earn_count <> 0 THEN
+    RAISE EXCEPTION 'zero-to-positive adjustment incorrect: rows %, total %, earns %',
+      v_adjustment_count, v_adjustment_total, v_earn_count;
+  END IF;
+END;
+$zero_to_positive$;
 
 -- Privileged edits/deletes to a notebook total are compensated by append-only
 -- adjustment rows; the original earn row is never rewritten or removed.
@@ -295,11 +395,8 @@ RESET ROLE;
 
 -- Reset closes the current season, opens exactly one replacement, and
 -- leaves the old immutable ledger rows available for history.
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', (SELECT leader_a::text FROM points_test_ids), true);
-SELECT set_config('request.jwt.claims',
-  jsonb_build_object('sub', (SELECT leader_a::text FROM points_test_ids),
-                     'role', 'authenticated')::text, true);
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
 DO $season_reset$
 DECLARE
   v_old_season uuid;
@@ -414,6 +511,13 @@ BEGIN
      OR has_table_privilege('authenticated',
        'public.spiritual_notebook_submissions', 'DELETE') THEN
     RAISE EXCEPTION 'authenticated can mutate notebook submissions';
+  END IF;
+
+  IF has_function_privilege('authenticated',
+       'public.reset_points_season(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role',
+       'public.reset_points_season(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'reset_points_season execute grants are incorrect';
   END IF;
 
   IF NOT EXISTS (
