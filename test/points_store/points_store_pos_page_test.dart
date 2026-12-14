@@ -157,6 +157,23 @@ class _FakePosRepository implements PointsStorePosRepository {
       undoError = null;
       throw failure;
     }
+    final updatedSpendHistory = history
+        .map((transaction) {
+          if (transaction.transactionId != spendTransactionId) {
+            return transaction;
+          }
+          return PosTransaction(
+            transactionId: transaction.transactionId,
+            transactionType: transaction.transactionType,
+            points: transaction.points,
+            studentDisplayName: transaction.studentDisplayName,
+            note: transaction.note,
+            createdAt: transaction.createdAt,
+            sourceId: transaction.sourceId,
+            isRefunded: true,
+          );
+        })
+        .toList(growable: false);
     history = [
       PosTransaction(
         transactionId: undoResult.transactionId,
@@ -165,8 +182,10 @@ class _FakePosRepository implements PointsStorePosRepository {
         studentDisplayName: undoResult.studentDisplayName,
         note: null,
         createdAt: undoResult.createdAt,
+        sourceId: spendTransactionId,
+        isRefunded: false,
       ),
-      ...history,
+      ...updatedSpendHistory,
     ];
     return undoResult;
   }
@@ -364,6 +383,11 @@ void main() {
       expect(repository.undoCalls, 1);
       expect(find.text('تم رد النقاط بنجاح'), findsOneWidget);
       expect(find.text('120 نقطة'), findsOneWidget);
+      final spend = repository.history.singleWhere((row) => row.isSpend);
+      final refund = repository.history.singleWhere((row) => row.isRefund);
+      expect(spend.isRefunded, isTrue);
+      expect(refund.sourceId, spend.transactionId);
+      expect(refund.isRefunded, isFalse);
     });
 
     testWidgets('unknown undo retry reuses its operation ID', (tester) async {
@@ -432,7 +456,10 @@ void main() {
       expect(find.text('تم رد قيمة هذه العملية بالفعل.'), findsOneWidget);
     });
 
-    testWidgets('recent list labels refund rows as refunded', (tester) async {
+    testWidgets('refreshed history marks a refunded spend and hides undo', (
+      tester,
+    ) async {
+      final now = DateTime.now();
       final repository = _FakePosRepository()
         ..history = [
           PosTransaction(
@@ -441,7 +468,18 @@ void main() {
             points: 50,
             studentDisplayName: 'مينا فؤاد',
             note: null,
-            createdAt: DateTime.now(),
+            createdAt: now,
+            sourceId: 'spend-1',
+            isRefunded: false,
+          ),
+          PosTransaction(
+            transactionId: 'spend-1',
+            transactionType: 'spend',
+            points: 50,
+            studentDisplayName: 'مينا فؤاد',
+            note: null,
+            createdAt: now.subtract(const Duration(minutes: 1)),
+            isRefunded: true,
           ),
         ];
       await tester.pumpWidget(_page(repository: repository));
@@ -451,7 +489,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repository.historyCalls, 1);
-      expect(find.text('تم الاسترداد'), findsOneWidget);
+      expect(find.text('تم الاسترداد'), findsNWidgets(2));
+      expect(find.text('التراجع عن الخصم'), findsNothing);
+      expect(repository.undoCalls, 0);
+    });
+
+    testWidgets('recent history does not offer undo for an expired spend', (
+      tester,
+    ) async {
+      final repository = _FakePosRepository()
+        ..history = [
+          PosTransaction(
+            transactionId: 'expired-spend',
+            transactionType: 'spend',
+            points: 50,
+            studentDisplayName: 'مينا فؤاد',
+            note: null,
+            createdAt: DateTime.now().subtract(const Duration(minutes: 11)),
+          ),
+        ];
+      await tester.pumpWidget(_page(repository: repository));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('عملياتي الأخيرة'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('التراجع عن الخصم'), findsNothing);
     });
 
     testWidgets('offline blocks the complete POS screen', (tester) async {
