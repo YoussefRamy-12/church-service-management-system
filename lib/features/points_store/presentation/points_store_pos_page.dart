@@ -744,9 +744,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
               onPressed: _spendBusy || !_isOnline ? null : _confirmSpend,
               child: const Text('إعادة المحاولة'),
             ),
-            TextButton(
-              onPressed: () => DefaultTabController.of(context).animateTo(1),
-              child: const Text('عملياتي الأخيرة'),
+            const Text(
+              'يمكنك مراجعة تبويب «عملياتي الأخيرة» للتأكد من نتيجة العملية قبل أي خصم جديد.',
+              textAlign: TextAlign.center,
             ),
           ],
         );
