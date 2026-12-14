@@ -75,12 +75,23 @@ SELECT student_id, service_a, 'Shared Points Student', class_a,
        'approved'::public.student_approval_status
 FROM points_test_ids;
 
+-- The second membership intentionally reuses the global identity across
+-- services and must carry the same verified-link transaction context as the
+-- production identity-link workflow.
+SELECT set_config('app.verified_link', 'on', true);
+SELECT set_config('app.verified_student_id', (SELECT student_id::text FROM points_test_ids), true);
+SELECT set_config('app.verified_service_id', (SELECT service_b::text FROM points_test_ids), true);
+
 INSERT INTO public.service_students (
   id, student_id, service_id, class_id, status
 )
 SELECT membership_a, student_id, service_a, class_a, 'active' FROM points_test_ids
 UNION ALL
 SELECT membership_b, student_id, service_b, class_b, 'active' FROM points_test_ids;
+
+SELECT set_config('app.verified_link', 'off', true);
+SELECT set_config('app.verified_student_id', '', true);
+SELECT set_config('app.verified_service_id', '', true);
 
 -- Exercise the historical reconciliation path: create submissions as though
 -- they predated the points migration, then reconcile twice.
