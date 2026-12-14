@@ -136,7 +136,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('صلاحية نقطة البيع'), findsOneWidget);
-      expect(find.text('أمين الخدمة'), findsOneWidget);
+      expect(find.text('أمين الخدمة'), findsNWidgets(2));
       expect(find.text('خادم معلق'), findsNothing);
       expect(find.text('خادم غير نشط'), findsNothing);
       expect(find.text('أمين المرحلة'), findsOneWidget);
