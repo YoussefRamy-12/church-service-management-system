@@ -364,6 +364,31 @@ void main() {
       expect(find.text('120 نقطة'), findsOneWidget);
     });
 
+    testWidgets('unknown undo retry reuses its operation ID', (tester) async {
+      final repository = _FakePosRepository()
+        ..undoError = const PointsStoreRpcException(unknownOutcome: true);
+      await tester.pumpWidget(_page(repository: repository));
+      await tester.pumpAndSettle();
+
+      await _enterAmountAndScan(tester, '50');
+      await _scanValidStudent(tester);
+      await tester.tap(find.byKey(const Key('pos_confirm_spend')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('pos_undo_receipt')));
+      await tester.pumpAndSettle();
+      expect(repository.undoCalls, 1);
+      final firstUndoOperationId = repository.undoOperationIds.single;
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('pos_undo_receipt')));
+      await tester.pumpAndSettle();
+
+      expect(repository.undoCalls, 2);
+      expect(repository.undoOperationIds[1], firstUndoOperationId);
+      expect(find.text('تم رد النقاط بنجاح'), findsOneWidget);
+    });
+
     testWidgets('undo window expiry shows mapped Arabic message', (tester) async {
       final repository = _FakePosRepository()
         ..undoError = const PointsStoreRpcException(
