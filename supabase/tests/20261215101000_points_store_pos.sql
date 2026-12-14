@@ -779,19 +779,21 @@ SELECT set_config('request.jwt.claims',
   jsonb_build_object('sub', (SELECT cashier_b::text FROM points_pos_test_ids),
                      'role', 'authenticated')::text, true);
 DO $other_cashier_history$
-DECLARE
-  v_count bigint;
-  v_transaction_id uuid;
+DECLARE v_count bigint;
 BEGIN
-  SELECT count(*), min(history.transaction_id)
-  INTO v_count, v_transaction_id
+  SELECT count(*) INTO v_count
   FROM public.get_my_pos_transactions(
     (SELECT service_a FROM points_pos_test_ids), 50
-  ) history;
-  IF v_count <> 1
-     OR v_transaction_id IS DISTINCT FROM (
-       SELECT spend_transaction_b FROM points_pos_test_ids
-     ) THEN
+  );
+  IF v_count <> 1 OR NOT EXISTS (
+    SELECT 1
+    FROM public.get_my_pos_transactions(
+      (SELECT service_a FROM points_pos_test_ids), 50
+    ) history
+    WHERE history.transaction_id = (
+      SELECT spend_transaction_b FROM points_pos_test_ids
+    )
+  ) THEN
     RAISE EXCEPTION 'cashier B history did not contain only its own transaction';
   END IF;
 END;
