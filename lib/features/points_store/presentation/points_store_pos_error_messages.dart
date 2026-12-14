@@ -58,11 +58,11 @@ String pointsStorePosErrorMessage(Object error) {
     return 'بيانات العملية غير صحيحة.';
   }
   if (code == '23505') {
-    if (message.contains('spend_already_refunded')) {
-      return 'تم رد قيمة هذه العملية بالفعل.';
-    }
     if (message.contains('spend_already_refunded_or_operation_id_conflict')) {
       return 'تم رد قيمة هذه العملية بالفعل أو تعارض رقم العملية. حدّث «عملياتي الأخيرة».';
+    }
+    if (message.contains('spend_already_refunded')) {
+      return 'تم رد قيمة هذه العملية بالفعل.';
     }
     if (message.contains('operation_id_conflict')) {
       return 'تعارض رقم العملية مع عملية أخرى. لا تحاول الخصم مرة أخرى قبل مراجعة «عملياتي الأخيرة».';
