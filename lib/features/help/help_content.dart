@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/domain/entities/servant_profile.dart';
 import '../auth/presentation/auth_providers.dart';
 
 /// Placeholder FAQ content. Edit these local entries before production use.
@@ -112,7 +111,12 @@ String normalizeHelpSearch(String value) {
       .trim();
 }
 
-final helpFaqsProvider = FutureProvider<List<HelpFaq>>((ref) async {
-  final ServantProfile? profile = await ref.watch(currentServantProfileProvider.future);
+/// Reuses the role already resolved by the app shell. It deliberately does not
+/// initialize the auth/profile provider, so opening Help never starts a request.
+final helpFaqsProvider = Provider<List<HelpFaq>>((ref) {
+  if (!ref.exists(currentServantProfileProvider)) {
+    return helpFaqsForRole(null);
+  }
+  final profile = ref.watch(currentServantProfileProvider).asData?.value;
   return helpFaqsForRole(profile?.role);
 });
