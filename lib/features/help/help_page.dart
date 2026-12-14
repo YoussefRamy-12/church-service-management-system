@@ -21,7 +21,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController();
+    _searchController = TextEditingController(text: widget.initialCategory ?? '');
     if (widget.initialCategory != null) _query = widget.initialCategory!;
   }
 
