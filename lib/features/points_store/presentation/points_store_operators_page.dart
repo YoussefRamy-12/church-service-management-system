@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../domain/entities/points_store_operator.dart';
-import '../domain/repositories/points_store_operator_repository.dart';
 import 'points_store_operator_error_messages.dart';
 import 'points_store_operators_providers.dart';
 
