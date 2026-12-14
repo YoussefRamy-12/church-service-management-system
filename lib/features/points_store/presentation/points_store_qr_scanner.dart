@@ -79,25 +79,41 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
       }
       setState(() => _cameraError = null);
     } catch (error) {
-      if (!mounted || _closing) return;
-      final raw = error.toString().toLowerCase();
-      final permissionDenied =
-          (error is MobileScannerException &&
-              error.errorCode == MobileScannerErrorCode.permissionDenied) ||
-          raw.contains('permission');
-      final noCamera = raw.contains('no camera') ||
-          raw.contains('camera not found') ||
-          raw.contains('no cameras') ||
-          raw.contains('unsupported') ||
-          raw.contains('not available');
-      setState(() {
-        _cameraError = permissionDenied
-            ? 'يلزم السماح بالوصول إلى الكاميرا لمسح بطاقة التلميذ.'
-            : noCamera
-                ? 'لا توجد كاميرا متاحة على هذا الجهاز أو أن الكاميرا غير مدعومة.'
-                : 'تعذر تشغيل الكاميرا. تحقق من أذونات الكاميرا وحاول مرة أخرى.';
-      });
+      _showCameraError(error);
     }
+  }
+
+  String _localizeCameraError(Object error) {
+    final raw = error.toString().toLowerCase();
+    final permissionDenied =
+        (error is MobileScannerException &&
+            error.errorCode == MobileScannerErrorCode.permissionDenied) ||
+        raw.contains('permission');
+    final noCamera =
+        (error is MobileScannerException &&
+            error.errorCode == MobileScannerErrorCode.unsupported) ||
+        raw.contains('no camera') ||
+        raw.contains('camera not found') ||
+        raw.contains('no cameras') ||
+        raw.contains('unsupported') ||
+        raw.contains('not available');
+    if (permissionDenied) {
+      return 'يلزم السماح بالوصول إلى الكاميرا لمسح بطاقة التلميذ.';
+    }
+    if (noCamera) {
+      return 'لا توجد كاميرا متاحة على هذا الجهاز أو أن الكاميرا غير مدعومة.';
+    }
+    return 'تعذر تشغيل الكاميرا. تحقق من أذونات الكاميرا وحاول مرة أخرى.';
+  }
+
+  void _showCameraError(Object error) {
+    if (!mounted || _closing || _disposed) return;
+    final message = _localizeCameraError(error);
+    if (_cameraError == message) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _closing || _disposed || _cameraError == message) return;
+      setState(() => _cameraError = message);
+    });
   }
 
   Future<void> _requestPermission() async {
@@ -214,12 +230,16 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
             controller: _controller,
             onDetect: _onDetect,
             fit: BoxFit.cover,
-            errorBuilder: (context, error) => Center(
-              child: Text(
-                'تعذر تشغيل الكاميرا.',
-                style: TextStyle(color: scheme.onSurface),
-              ),
-            ),
+            errorBuilder: (context, error) {
+              _showCameraError(error);
+              return Center(
+                child: Text(
+                  _localizeCameraError(error),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.error),
+                ),
+              );
+            },
           ),
         ),
         IgnorePointer(
