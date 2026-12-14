@@ -79,6 +79,13 @@ AS $function$
       WHERE pso.service_id = p_service_id
         AND pso.user_id = (SELECT auth.uid())
         AND pso.revoked_at IS NULL
+        AND EXISTS (
+          SELECT 1
+          FROM public.servant_profiles sp
+          WHERE sp.service_id = pso.service_id
+            AND sp.auth_user_id = pso.user_id
+            AND sp.account_status = 'active'
+        )
     );
 $function$;
 
@@ -318,7 +325,7 @@ BEGIN
        OR v_existing.points <> p_amount
        OR v_existing.performed_by IS DISTINCT FROM v_user_id
        OR v_existing.metadata ->> 'student_id' IS DISTINCT FROM p_student_id::text
-       OR v_existing.metadata ->> 'note' IS DISTINCT FROM v_note THEN
+       THEN
       RAISE EXCEPTION 'operation_id_conflict' USING ERRCODE = '23505';
     END IF;
 
@@ -383,7 +390,7 @@ BEGIN
        OR v_existing.points <> p_amount
        OR v_existing.performed_by IS DISTINCT FROM v_user_id
        OR v_existing.metadata ->> 'student_id' IS DISTINCT FROM p_student_id::text
-       OR v_existing.metadata ->> 'note' IS DISTINCT FROM v_note THEN
+       THEN
       RAISE EXCEPTION 'operation_id_conflict' USING ERRCODE = '23505';
     END IF;
 
@@ -426,6 +433,7 @@ DECLARE
   v_created_at timestamptz;
   v_student_name text;
   v_existing_refund_id uuid;
+  v_is_service_admin boolean;
 BEGIN
   IF v_user_id IS NULL
      OR p_service_id IS NULL
@@ -468,22 +476,16 @@ BEGIN
     RAISE EXCEPTION 'spend_season_is_closed' USING ERRCODE = '55000';
   END IF;
 
-  IF v_user_id IS DISTINCT FROM v_spend.performed_by
-     AND NOT (SELECT private.is_overall_admin_for_service(p_service_id)) THEN
-    RAISE EXCEPTION 'only_original_cashier_or_service_admin_can_undo'
-      USING ERRCODE = '42501';
-  END IF;
-
-  IF v_user_id IS DISTINCT FROM v_spend.performed_by
-     AND (SELECT private.is_overall_admin_for_service(p_service_id)) IS NOT TRUE THEN
-    RAISE EXCEPTION 'only_original_cashier_or_service_admin_can_undo'
-      USING ERRCODE = '42501';
-  END IF;
-
-  IF v_user_id IS NOT DISTINCT FROM v_spend.performed_by
-     AND v_spend.created_at < pg_catalog.clock_timestamp()
-       - (SELECT private.points_store_undo_window()) THEN
-    RAISE EXCEPTION 'pos_undo_window_expired' USING ERRCODE = '55000';
+  v_is_service_admin := (SELECT private.is_overall_admin_for_service(p_service_id));
+  IF NOT v_is_service_admin THEN
+    IF v_user_id IS DISTINCT FROM v_spend.performed_by THEN
+      RAISE EXCEPTION 'only_original_cashier_or_service_admin_can_undo'
+        USING ERRCODE = '42501';
+    END IF;
+    IF v_spend.created_at < pg_catalog.clock_timestamp()
+         - (SELECT private.points_store_undo_window()) THEN
+      RAISE EXCEPTION 'pos_undo_window_expired' USING ERRCODE = '55000';
+    END IF;
   END IF;
 
   SELECT pt.* INTO v_existing
