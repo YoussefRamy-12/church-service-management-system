@@ -16,6 +16,7 @@ import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/session_gate.dart';
 import '../features/export/presentation/export_page.dart';
 import '../features/follow_up/presentation/follow_up_hub_page.dart';
+import '../features/help/help_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/weekly_prep/presentation/weekly_prep_page.dart';
 import '../features/spiritual_notebook/presentation/spiritual_notebook_page.dart';
@@ -110,6 +111,8 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
     },
     routes: [
       GoRoute(path: '/app', redirect: (context, state) => '/session'),
+      GoRoute(path: '/help', builder: (context, state) => HelpPage(initialFaqId: state.uri.queryParameters['faqId'], initialCategory: state.uri.queryParameters['category'])),
+      GoRoute(path: '/help/:faqId', builder: (context, state) => HelpPage(initialFaqId: state.pathParameters['faqId'])),
       GoRoute(
         path: '/admin',
         builder: (context, state) => const SystemAdminHomePage(),
@@ -164,6 +167,21 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
               ),
             ),
             routes: [
+              GoRoute(
+                path: 'help',
+                builder: (context, state) => HelpPage(
+                  initialFaqId: state.uri.queryParameters['faqId'],
+                  initialCategory: state.uri.queryParameters['category'],
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':faqId',
+                    builder: (context, state) => HelpPage(
+                      initialFaqId: state.pathParameters['faqId'],
+                    ),
+                  ),
+                ],
+              ),
               GoRoute(
                 path: 'dashboard',
                 builder: (context, state) => ServiceDashboardPage(
