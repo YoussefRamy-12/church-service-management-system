@@ -425,6 +425,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         _historyLoaded = true;
         _historyBusy = false;
         _now = DateTime.now();
+        _locallyRefundedSpendIds.clear();
         if (receiptIsRefunded) _isRefunded = true;
       });
     } catch (error) {
