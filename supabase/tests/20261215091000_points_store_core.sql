@@ -1,0 +1,330 @@
+-- Points Store Phase 1 regression tests.
+-- Run only on a disposable local Supabase database after applying
+-- 20261215090000_points_store_core.sql. This script rolls back every fixture.
+BEGIN;
+
+CREATE TEMP TABLE points_test_ids AS
+SELECT
+  gen_random_uuid() AS service_a,
+  gen_random_uuid() AS service_b,
+  gen_random_uuid() AS student_id,
+  gen_random_uuid() AS leader_a,
+  gen_random_uuid() AS leader_b,
+  gen_random_uuid() AS stage_a,
+  gen_random_uuid() AS stage_b,
+  gen_random_uuid() AS class_a,
+  gen_random_uuid() AS class_b,
+  gen_random_uuid() AS membership_a,
+  gen_random_uuid() AS membership_b,
+  gen_random_uuid() AS submission_a,
+  gen_random_uuid() AS submission_b,
+  gen_random_uuid() AS operation_id;
+
+INSERT INTO public.services (id, name, church_name, meeting_start_time)
+SELECT service_a, 'Points Test A', 'Test Church', '15:00'::time FROM points_test_ids
+UNION ALL
+SELECT service_b, 'Points Test B', 'Test Church', '16:00'::time FROM points_test_ids;
+
+INSERT INTO auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+)
+SELECT id, 'authenticated', 'authenticated',
+       id::text || '@points.invalid', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()
+FROM (
+  SELECT leader_a AS id FROM points_test_ids
+  UNION ALL SELECT leader_b FROM points_test_ids
+) actors;
+
+INSERT INTO public.stages (id, service_id, name)
+SELECT stage_a, service_a, 'Points Stage A' FROM points_test_ids
+UNION ALL
+SELECT stage_b, service_b, 'Points Stage B' FROM points_test_ids;
+
+INSERT INTO public.classes (id, stage_id, service_id, name)
+SELECT class_a, stage_a, service_a, 'Points Class A' FROM points_test_ids
+UNION ALL
+SELECT class_b, stage_b, service_b, 'Points Class B' FROM points_test_ids;
+
+INSERT INTO public.servant_profiles (
+  auth_user_id, service_id, name, phone, birth_date, work_study,
+  role, account_status, stage_id, class_id
+)
+SELECT leader_a, service_a, 'Points Leader A', '01000001001', '1980-01-01',
+       'عمل', 'overall_leader'::public.servant_role,
+       'active'::public.servant_account_status, NULL, NULL
+FROM points_test_ids
+UNION ALL
+SELECT leader_b, service_b, 'Points Leader B', '01000001002', '1980-01-02',
+       'عمل', 'overall_leader'::public.servant_role,
+       'active'::public.servant_account_status, NULL, NULL
+FROM points_test_ids;
+
+-- One global identity participates in two independent service memberships.
+INSERT INTO public.students (id, service_id, name, approval_status)
+SELECT student_id, service_a, 'Shared Points Student',
+       'approved'::public.student_approval_status
+FROM points_test_ids;
+
+INSERT INTO public.service_students (
+  id, student_id, service_id, class_id, status
+)
+SELECT membership_a, student_id, service_a, class_a, 'active' FROM points_test_ids
+UNION ALL
+SELECT membership_b, student_id, service_b, class_b, 'active' FROM points_test_ids;
+
+-- Exercise the historical reconciliation path: create submissions as though
+-- they predated the points migration, then reconcile twice.
+ALTER TABLE public.spiritual_notebook_submissions
+  DISABLE TRIGGER spiritual_notebook_submission_points_credit;
+
+INSERT INTO public.spiritual_notebook_submissions (
+  id, service_id, student_id, service_student_id, class_id_at_submission,
+  period_start, period_end, period_id, submitted_by,
+  activity_points, bonus_points, bonus_reason, total_points
+)
+SELECT submission_a, service_a, student_id, membership_a, class_a,
+       DATE '2026-12-04', DATE '2026-12-10', '2026-12-04_2026-12-10',
+       (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
+       40, 0, NULL, 40
+FROM points_test_ids
+UNION ALL
+SELECT submission_b, service_b, student_id, membership_b, class_b,
+       DATE '2026-12-11', DATE '2026-12-17', '2026-12-11_2026-12-17',
+       (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_b),
+       90, 0, NULL, 90
+FROM points_test_ids;
+
+ALTER TABLE public.spiritual_notebook_submissions
+  ENABLE TRIGGER spiritual_notebook_submission_points_credit;
+
+DO $backfill$
+DECLARE
+  v_first bigint;
+  v_second bigint;
+  v_count bigint;
+BEGIN
+  v_first := public.reconcile_spiritual_notebook_points(NULL);
+  SELECT count(*) INTO v_count
+  FROM public.points_transactions
+  WHERE source_type = 'spiritual_notebook_submission'
+    AND source_id IN (
+      SELECT submission_a FROM points_test_ids
+      UNION ALL SELECT submission_b FROM points_test_ids
+    );
+  v_second := public.reconcile_spiritual_notebook_points(NULL);
+
+  IF v_first <> 2 OR v_second <> 0 OR v_count <> 2 THEN
+    RAISE EXCEPTION 'backfill is not idempotent: first %, second %, rows %',
+      v_first, v_second, v_count;
+  END IF;
+END;
+$backfill$;
+
+-- A repeated credit event for the same submission cannot create a second earn.
+DO $double_credit$
+DECLARE
+  v_count bigint;
+BEGIN
+  INSERT INTO public.points_transactions (
+    service_id, service_student_id, season_id, transaction_type, points,
+    source_type, source_id, operation_id, description
+  )
+  SELECT ss.service_id, ss.id, ps.id, 'earn', 40,
+         'spiritual_notebook_submission', p.submission_a,
+         gen_random_uuid(), 'Intentional duplicate-credit test'
+  FROM points_test_ids p
+  JOIN public.service_students ss ON ss.id = p.membership_a
+  JOIN public.points_seasons ps ON ps.service_id = ss.service_id AND ps.ended_at IS NULL
+  ON CONFLICT (source_type, source_id) DO NOTHING;
+
+  SELECT count(*) INTO v_count
+  FROM public.points_transactions pt
+  JOIN points_test_ids p
+    ON pt.source_id = p.submission_a
+  WHERE pt.source_type = 'spiritual_notebook_submission'
+    AND pt.transaction_type = 'earn';
+
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'duplicate notebook credit was not blocked';
+  END IF;
+END;
+$double_credit$;
+
+-- Operation id is unique within a service, even when the source differs.
+DO $idempotency$
+DECLARE
+  v_service uuid;
+  v_membership uuid;
+  v_season uuid;
+  v_operation uuid := gen_random_uuid();
+BEGIN
+  SELECT service_a, membership_a INTO v_service, v_membership FROM points_test_ids;
+  SELECT id INTO v_season FROM public.points_seasons
+  WHERE service_id = v_service AND ended_at IS NULL;
+
+  INSERT INTO public.points_transactions (
+    service_id, service_student_id, season_id, transaction_type, points,
+    source_type, source_id, operation_id
+  ) VALUES (
+    v_service, v_membership, v_season, 'adjustment', 1,
+    'test_operation', gen_random_uuid(), v_operation
+  );
+
+  BEGIN
+    INSERT INTO public.points_transactions (
+      service_id, service_student_id, season_id, transaction_type, points,
+      source_type, source_id, operation_id
+    ) VALUES (
+      v_service, v_membership, v_season, 'adjustment', 1,
+      'test_operation', gen_random_uuid(), v_operation
+    );
+    RAISE EXCEPTION 'duplicate operation_id was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+END;
+$idempotency$;
+
+-- A new submission credits the currently open season atomically via its trigger.
+INSERT INTO public.spiritual_notebook_submissions (
+  id, service_id, student_id, service_student_id, class_id_at_submission,
+  period_start, period_end, period_id, submitted_by,
+  activity_points, bonus_points, bonus_reason, total_points
+)
+SELECT gen_random_uuid(), service_a, student_id, membership_a, class_a,
+       DATE '2026-12-18', DATE '2026-12-24', '2026-12-18_2026-12-24',
+       (SELECT id FROM public.servant_profiles WHERE auth_user_id = leader_a),
+       7, 3, 'test bonus', 10
+FROM points_test_ids;
+
+-- Authenticate as service A's leader: balances must be isolated by membership.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT leader_a::text FROM points_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT leader_a::text FROM points_test_ids),
+                     'role', 'authenticated')::text, true);
+
+DO $wallet_isolation$
+DECLARE
+  v_balance bigint;
+BEGIN
+  SELECT public.get_student_points_balance(service_a, student_id)
+    INTO v_balance FROM points_test_ids;
+  IF v_balance <> 50 THEN
+    RAISE EXCEPTION 'service A wallet expected 50, got %', v_balance;
+  END IF;
+
+  BEGIN
+    PERFORM public.get_student_points_balance(
+      (SELECT service_b FROM points_test_ids),
+      (SELECT student_id FROM points_test_ids)
+    );
+    RAISE EXCEPTION 'cross-service balance access was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$wallet_isolation$;
+
+RESET ROLE;
+
+-- The second service leader sees only the second service's wallet.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT leader_b::text FROM points_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT leader_b::text FROM points_test_ids),
+                     'role', 'authenticated')::text, true);
+DO $wallet_b$
+DECLARE v_balance bigint;
+BEGIN
+  SELECT public.get_student_points_balance(service_b, student_id)
+    INTO v_balance FROM points_test_ids;
+  IF v_balance <> 90 THEN
+    RAISE EXCEPTION 'service B wallet expected 90, got %', v_balance;
+  END IF;
+END;
+$wallet_b$;
+RESET ROLE;
+
+-- Authenticated clients have no direct ledger/season write privileges.
+SET LOCAL ROLE authenticated;
+DO $write_denied$
+DECLARE
+  v_service uuid;
+  v_membership uuid;
+  v_season uuid;
+BEGIN
+  SELECT service_a, membership_a INTO v_service, v_membership FROM points_test_ids;
+  SELECT id INTO v_season FROM public.points_seasons
+  WHERE service_id = v_service AND ended_at IS NULL;
+
+  IF has_table_privilege(current_user, 'public.points_transactions', 'INSERT')
+     OR has_table_privilege(current_user, 'public.points_transactions', 'UPDATE')
+     OR has_table_privilege(current_user, 'public.points_transactions', 'DELETE')
+     OR has_table_privilege(current_user, 'public.points_seasons', 'INSERT')
+     OR has_table_privilege(current_user, 'public.points_seasons', 'UPDATE')
+     OR has_table_privilege(current_user, 'public.points_seasons', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated has direct points ledger/season write privileges';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.points_transactions (
+      service_id, service_student_id, season_id, transaction_type,
+      points, operation_id
+    ) VALUES (
+      v_service, v_membership, v_season, 'adjustment', 1, gen_random_uuid()
+    );
+    RAISE EXCEPTION 'direct ledger insert unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    UPDATE public.points_seasons SET ended_at = now()
+    WHERE id = v_season;
+    RAISE EXCEPTION 'direct season update unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$write_denied$;
+RESET ROLE;
+
+-- Structural assertions: restrictive guards, append-only trigger, and no
+-- authenticated notebook submission UPDATE/DELETE capability.
+DO $catalog_assertions$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public' AND tablename = 'points_transactions'
+      AND policyname = 'points_transactions_read_scope_guard'
+      AND permissive = 'RESTRICTIVE'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public' AND tablename = 'points_seasons'
+      AND policyname = 'points_seasons_read_scope_guard'
+      AND permissive = 'RESTRICTIVE'
+  ) THEN
+    RAISE EXCEPTION 'restrictive points read-scope policies are missing';
+  END IF;
+
+  IF has_table_privilege('authenticated',
+       'public.spiritual_notebook_submissions', 'UPDATE')
+     OR has_table_privilege('authenticated',
+       'public.spiritual_notebook_submissions', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated can mutate notebook submissions';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_trigger
+    WHERE tgname = 'points_transactions_immutable'
+      AND tgrelid = 'public.points_transactions'::regclass
+      AND tgenabled <> 'D'
+  ) THEN
+    RAISE EXCEPTION 'points ledger immutability trigger is missing or disabled';
+  END IF;
+END;
+$catalog_assertions$;
+
+ROLLBACK;
