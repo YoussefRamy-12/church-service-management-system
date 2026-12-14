@@ -126,15 +126,6 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
     widget.onCode(value.trim());
   }
 
-  Future<void> _rescan() async {
-    if (_closing || _disposed) return;
-    setState(() {
-      _handlingCode = false;
-      _cameraError = null;
-    });
-    await _startCamera();
-  }
-
   Future<void> _toggleTorch() async {
     if (_closing || _disposed || _cameraError != null) return;
     try {
