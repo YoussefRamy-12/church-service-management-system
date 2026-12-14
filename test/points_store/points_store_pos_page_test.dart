@@ -16,7 +16,6 @@ import 'package:church_service_management_system/features/points_store/domain/va
 import 'package:church_service_management_system/features/points_store/presentation/points_store_pos_error_messages.dart';
 import 'package:church_service_management_system/features/points_store/presentation/points_store_pos_page.dart';
 import 'package:church_service_management_system/features/points_store/presentation/points_store_pos_providers.dart';
-import 'package:church_service_management_system/features/points_store/presentation/points_store_qr_scanner.dart';
 
 const _serviceId = 'service-1';
 const _studentId = '4a6f6c42-cc8d-4a2d-9d8d-aedb2d0cb001';
