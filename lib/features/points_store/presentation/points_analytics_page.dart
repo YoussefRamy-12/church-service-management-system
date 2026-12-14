@@ -102,6 +102,7 @@ class _PointsAnalyticsPageState extends ConsumerState<PointsAnalyticsPage> {
       _isOnline = online;
       _errorMessage = null;
       if (!online) {
+        _requestVersion++;
         _loading = false;
         _seasons = const [];
         _result = null;
@@ -123,16 +124,13 @@ class _PointsAnalyticsPageState extends ConsumerState<PointsAnalyticsPage> {
           .read(pointsAnalyticsRepositoryProvider)
           .getSeasons(serviceId: widget.serviceId);
       if (!mounted || request != _requestVersion) return;
-      final current = seasons.where((season) => season.isCurrent).firstOrNull;
       setState(() {
         _seasons = seasons;
         _seasonsLoaded = true;
         if (_selectedSeason != _allSeasons &&
             _selectedSeason != _currentSeason &&
             !seasons.any((season) => season.id == _selectedSeason)) {
-          _selectedSeason = current == null
-              ? _currentSeason
-              : _currentSeason;
+          _selectedSeason = _currentSeason;
         }
       });
       await _loadAnalytics(requestVersion: request, showLoading: false);
@@ -455,7 +453,7 @@ class _PointsAnalyticsPageState extends ConsumerState<PointsAnalyticsPage> {
           final width = math.max(
             constraints.maxWidth,
             buckets.length * 58.0,
-          );
+          ).toDouble();
           final maxCount = buckets.fold<int>(
             0,
             (current, item) => math.max(current, item.count),
@@ -469,7 +467,7 @@ class _PointsAnalyticsPageState extends ConsumerState<PointsAnalyticsPage> {
               child: BarChart(
                 BarChartData(
                   minY: 0,
-                  maxY: math.max(1, maxCount * 1.2),
+                  maxY: math.max(1, maxCount * 1.2).toDouble(),
                   barGroups: [
                     for (var index = 0; index < buckets.length; index++)
                       BarChartGroupData(
@@ -560,8 +558,8 @@ class _PointsAnalyticsPageState extends ConsumerState<PointsAnalyticsPage> {
     final earned = weeks.map((item) => item.earned.toDouble()).toList();
     final spent = weeks.map((item) => item.spent.toDouble()).toList();
     final values = [...earned, ...spent];
-    final minValue = values.reduce(math.min);
-    final maxValue = values.reduce(math.max);
+    final minValue = values.reduce((a, b) => a < b ? a : b);
+    final maxValue = values.reduce((a, b) => a > b ? a : b);
     final span = maxValue - minValue;
     final minY = minValue == maxValue ? minValue - 1 : minValue - span * 0.12;
     final maxY = minValue == maxValue ? maxValue + 1 : maxValue + span * 0.12;
@@ -582,7 +580,7 @@ class _PointsAnalyticsPageState extends ConsumerState<PointsAnalyticsPage> {
               final width = math.max(
                 constraints.maxWidth,
                 weeks.length * 68.0,
-              );
+              ).toDouble();
               return SingleChildScrollView(
                 key: const Key('points_analytics_weekly_scroll'),
                 scrollDirection: Axis.horizontal,

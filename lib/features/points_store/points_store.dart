@@ -15,3 +15,15 @@ export 'domain/validation/pos_amount_validator.dart';
 export 'presentation/points_store_pos_page.dart';
 export 'presentation/points_store_pos_providers.dart'
     show pointsStorePosAccessProvider, pointsStorePosRedirectTarget;
+
+export 'domain/entities/points_analytics.dart';
+export 'domain/exceptions/points_analytics_exception.dart';
+export 'domain/repositories/points_analytics_repository.dart';
+export 'presentation/points_analytics_page.dart';
+export 'presentation/points_analytics_providers.dart'
+    show
+        pointsAnalyticsRepositoryProvider,
+        pointsAnalyticsConnectivityProvider,
+        pointsStoreAnalyticsAccessProvider,
+        pointsStoreAnalyticsCanAccess,
+        pointsStoreAnalyticsRedirectTarget;
