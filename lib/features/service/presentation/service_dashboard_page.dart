@@ -280,8 +280,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                             ],
                           ),
                           const SizedBox(height: 16),
-                          FilledButton.icon(
+                          KeyedSubtree(
                             key: ClassServantTourKeys.attendance,
+                            child: FilledButton.icon(
+                              key: const Key('dashboard_attendance'),
                             onPressed: () => context.go(
                               '/service/${widget.serviceId}/attendance',
                             ),
@@ -299,6 +301,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                                 fontSize: 16,
                               ),
                             ),
+                          ),
                           ),
                         ],
                       ),
@@ -556,8 +559,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
                   // Role-scoped: class servant scope card
                   if (isClassServant)
-                    Card(
+                    KeyedSubtree(
                       key: ClassServantTourKeys.assignedClass,
+                      child: Card(
+                        key: const Key('class_servant_dashboard_scope'),
                       child: ListTile(
                         leading: const CircleAvatar(
                           child: Icon(Icons.groups_outlined),
@@ -584,6 +589,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                             : const Icon(Icons.chevron_left_rounded),
                       ),
                     ),
+                    ),
                   if (isClassServant) const SizedBox(height: 16),
 
                   // Role-scoped: class servant students overview
@@ -600,8 +606,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                                   student.proposedClassId == assignedClassId,
                             )
                             .toList();
-                        return Card(
+                        return KeyedSubtree(
                           key: ClassServantTourKeys.studentsOverview,
+                          child: Card(
+                            key: const Key('class_servant_students_overview'),
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(
@@ -656,6 +664,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                               ],
                             ),
                           ),
+                        ),
                         );
                       },
                     ),
@@ -673,12 +682,15 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                   Builder(
                     builder: (context) {
                       final quickActions = <Widget>[
-                        _QuickAction(
+                        KeyedSubtree(
                           key: ClassServantTourKeys.studentsShortcut,
-                          icon: Icons.school_rounded,
-                          label: 'التلاميذ',
-                          onTap: () =>
-                              context.go('/service/${widget.serviceId}/students'),
+                          child: _QuickAction(
+                            key: const Key('dashboard_students'),
+                            icon: Icons.school_rounded,
+                            label: 'التلاميذ',
+                            onTap: () =>
+                                context.go('/service/${widget.serviceId}/students'),
+                          ),
                         ),
                         _QuickAction(
                           key: const Key('dashboard_add_student'),
@@ -695,12 +707,15 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                         ),
                         if (canManage)
-                          _QuickAction(
+                          KeyedSubtree(
                             key: ServiceDashboardTourKeys.reportsShortcut,
-                            icon: Icons.bar_chart_rounded,
-                            label: 'التقارير',
-                            onTap: () => context.go(
-                              '/service/${widget.serviceId}/reports',
+                            child: _QuickAction(
+                              key: const Key('dashboard_reports'),
+                              icon: Icons.bar_chart_rounded,
+                              label: 'التقارير',
+                              onTap: () => context.go(
+                                '/service/${widget.serviceId}/reports',
+                              ),
                             ),
                           ),
                         if (isSuperAdmin)
@@ -722,12 +737,15 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                             ),
                           ),
                         if (canManage)
-                          _QuickAction(
+                          KeyedSubtree(
                             key: ServiceDashboardTourKeys.servantsShortcut,
-                            icon: Icons.groups_rounded,
-                            label: 'الخدام',
-                            onTap: () => context.go(
-                              '/service/${widget.serviceId}/servants',
+                            child: _QuickAction(
+                              key: const Key('dashboard_servants'),
+                              icon: Icons.groups_rounded,
+                              label: 'الخدام',
+                              onTap: () => context.go(
+                                '/service/${widget.serviceId}/servants',
+                              ),
                             ),
                           ),
                       ];
