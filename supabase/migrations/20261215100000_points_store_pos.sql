@@ -476,18 +476,6 @@ BEGIN
     RAISE EXCEPTION 'spend_season_is_closed' USING ERRCODE = '55000';
   END IF;
 
-  v_is_service_admin := (SELECT private.is_overall_admin_for_service(p_service_id));
-  IF NOT v_is_service_admin THEN
-    IF v_user_id IS DISTINCT FROM v_spend.performed_by THEN
-      RAISE EXCEPTION 'only_original_cashier_or_service_admin_can_undo'
-        USING ERRCODE = '42501';
-    END IF;
-    IF v_spend.created_at < pg_catalog.clock_timestamp()
-         - (SELECT private.points_store_undo_window()) THEN
-      RAISE EXCEPTION 'pos_undo_window_expired' USING ERRCODE = '55000';
-    END IF;
-  END IF;
-
   SELECT pt.* INTO v_existing
   FROM public.points_transactions pt
   WHERE pt.service_id = p_service_id
@@ -509,6 +497,18 @@ BEGIN
       'student_display_name', v_existing.metadata ->> 'student_name',
       'created_at', v_existing.created_at
     );
+  END IF;
+
+  v_is_service_admin := (SELECT private.is_overall_admin_for_service(p_service_id));
+  IF NOT v_is_service_admin THEN
+    IF v_user_id IS DISTINCT FROM v_spend.performed_by THEN
+      RAISE EXCEPTION 'only_original_cashier_or_service_admin_can_undo'
+        USING ERRCODE = '42501';
+    END IF;
+    IF v_spend.created_at < pg_catalog.clock_timestamp()
+         - (SELECT private.points_store_undo_window()) THEN
+      RAISE EXCEPTION 'pos_undo_window_expired' USING ERRCODE = '55000';
+    END IF;
   END IF;
 
   SELECT pt.id INTO v_existing_refund_id
