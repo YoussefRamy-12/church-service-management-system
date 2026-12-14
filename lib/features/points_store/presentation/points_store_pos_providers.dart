@@ -6,6 +6,7 @@ import '../../../core/network/supabase_client_provider.dart';
 import '../../auth/auth.dart';
 import '../data/supabase_points_store_pos_repository.dart';
 import '../domain/repositories/points_store_pos_repository.dart';
+import 'points_store_qr_scanner.dart';
 
 final pointsStorePosRepositoryProvider =
     Provider<PointsStorePosRepository>((ref) {
@@ -18,12 +19,18 @@ final pointsStorePosConnectivityProvider = Provider<ConnectivityService>(
   (ref) => ConnectivityServiceImpl(),
 );
 
+final pointsStoreQrScannerBuilderProvider =
+    Provider<PointsStoreQrScannerBuilder>((ref) {
+  return ({required onCode, Key? key}) =>
+      PointsStoreQrScanner(key: key, onCode: onCode);
+});
+
 final pointsStorePosAccessProvider = FutureProvider.family<bool, String>(
   (ref, serviceId) async {
     final identity = await ref.watch(currentSessionIdentityProvider.future);
     final repository = ref.watch(pointsStorePosRepositoryProvider);
 
-    bool canUseProfile(ServantProfile profile) {
+    Future<bool> canUseProfile(ServantProfile profile) async {
       if (!profile.isActive || profile.serviceId != serviceId) return false;
       if (profile.role == 'overall_leader' ||
           profile.role == 'overall_helper') {
