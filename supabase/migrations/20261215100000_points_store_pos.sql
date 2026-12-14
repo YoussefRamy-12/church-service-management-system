@@ -94,9 +94,7 @@ REVOKE ALL ON FUNCTION private.points_store_max_spend_amount()
 REVOKE ALL ON FUNCTION private.points_store_undo_window()
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.can_operate_points_store(uuid)
-  FROM PUBLIC, anon, service_role;
-GRANT EXECUTE ON FUNCTION private.can_operate_points_store(uuid)
-  TO authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 COMMENT ON FUNCTION private.can_operate_points_store(uuid) IS
   'POS-only capability check. Deliberately not wired into can_access_class, can_access_service, or data-table read policies.';
