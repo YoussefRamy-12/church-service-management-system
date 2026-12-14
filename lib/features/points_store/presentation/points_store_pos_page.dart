@@ -313,10 +313,13 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       _loadHistory();
     } catch (error) {
       if (!mounted) return;
-      final unknown = error is PointsStoreRpcException && error.unknownOutcome;
+      final reviewRequired = error is PointsStoreRpcException &&
+          (error.unknownOutcome ||
+              (error.code == '23505' &&
+                  (error.backendMessage ?? '').contains('operation_id_conflict')));
       setState(() {
         _spendError = pointsStorePosErrorMessage(error);
-        _spendOutcomeUnknown = unknown;
+        _spendOutcomeUnknown = reviewRequired;
         _spendBusy = false;
       });
       if (unknown) _loadHistory();
@@ -904,7 +907,11 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('التراجع عن الخصم'),
+                : Text(
+                    _undoOperationId == null
+                        ? 'التراجع عن الخصم'
+                        : 'إعادة المحاولة',
+                  ),
           ),
         ],
         FilledButton(
@@ -1016,7 +1023,13 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('التراجع عن الخصم'),
+                          : Text(
+                              _historyUndoOperationIds.containsKey(
+                                transaction.transactionId,
+                              )
+                                  ? 'إعادة المحاولة'
+                                  : 'التراجع عن الخصم',
+                            ),
                     ),
                   ),
               ],
