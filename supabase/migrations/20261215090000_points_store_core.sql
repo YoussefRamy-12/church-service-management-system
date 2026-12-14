@@ -535,11 +535,11 @@ BEGIN
   END IF;
 
   UPDATE public.points_seasons
-  SET ended_at = pg_catalog.now(), ended_by = (SELECT auth.uid())
+  SET ended_at = pg_catalog.clock_timestamp(), ended_by = (SELECT auth.uid())
   WHERE id = v_open_season_id;
 
   INSERT INTO public.points_seasons(service_id, started_at, started_by)
-  VALUES (p_service_id, pg_catalog.now(), (SELECT auth.uid()))
+  VALUES (p_service_id, pg_catalog.clock_timestamp(), (SELECT auth.uid()))
   RETURNING id INTO v_new_season_id;
 
   RETURN v_new_season_id;
