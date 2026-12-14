@@ -682,9 +682,15 @@ BEGIN
 END;
 $cashier_timeout$;
 
--- The caller's POS history includes only that caller's own spend/refund rows.
+-- The caller's POS history includes only that caller's own spend/refund rows,
+-- with server-derived refund linkage and status that survives a fresh request.
 DO $my_history$
-DECLARE v_count bigint;
+DECLARE
+  v_count bigint;
+  v_spend_refunded boolean;
+  v_refund_source_id uuid;
+  v_refund_is_refunded boolean;
+  v_unreturned_spend_refunded boolean;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_my_pos_transactions(
@@ -692,6 +698,42 @@ BEGIN
   );
   IF v_count = 0 OR v_count > 50 THEN
     RAISE EXCEPTION 'caller POS history limit/contents invalid: %', v_count;
+  END IF;
+
+  SELECT history.is_refunded INTO v_spend_refunded
+  FROM public.get_my_pos_transactions(
+    (SELECT service_a FROM points_pos_test_ids), 50
+  ) history
+  WHERE history.transaction_id = (
+    SELECT spend_transaction_a FROM points_pos_test_ids
+  );
+  IF v_spend_refunded IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'refunded spend must be marked is_refunded=true';
+  END IF;
+
+  SELECT history.source_id, history.is_refunded
+  INTO v_refund_source_id, v_refund_is_refunded
+  FROM public.get_my_pos_transactions(
+    (SELECT service_a FROM points_pos_test_ids), 50
+  ) history
+  WHERE history.transaction_id = (
+    SELECT refund_transaction_a FROM points_pos_test_ids
+  );
+  IF v_refund_source_id IS DISTINCT FROM (
+       SELECT spend_transaction_a FROM points_pos_test_ids
+     ) OR v_refund_is_refunded IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'refund history must expose its original spend source_id and is_refunded=false';
+  END IF;
+
+  SELECT history.is_refunded INTO v_unreturned_spend_refunded
+  FROM public.get_my_pos_transactions(
+    (SELECT service_a FROM points_pos_test_ids), 50
+  ) history
+  WHERE history.transaction_id = (
+    SELECT old_spend_cashier FROM points_pos_test_ids
+  );
+  IF v_unreturned_spend_refunded IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'unrefunded spend must be marked is_refunded=false';
   END IF;
 END;
 $my_history$;
