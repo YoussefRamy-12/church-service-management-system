@@ -493,8 +493,8 @@ void main() {
 
     ServantProfile profile(String role, {String serviceId = _serviceId}) =>
         ServantProfile(
-          id: 'profile-' + role,
-          authUserId: 'auth-' + role,
+          id: 'profile-$role',
+          authUserId: 'auth-$role',
           serviceId: serviceId,
           name: 'خادم اختبار',
           role: role,
