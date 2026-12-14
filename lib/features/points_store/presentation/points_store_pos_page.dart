@@ -268,9 +268,14 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     final amount = _amount;
     final student = _student;
     final studentId = _studentId;
-    if (!_isOnline || !_amountValid || amount == null || student == null ||
-        studentId == null || _spendBusy ||
-        (_spendOperationId == null && student.balance < amount)) {
+    final retryingSameAttempt = _spendOperationId != null;
+    if (!_isOnline ||
+        !_amountValid ||
+        amount == null ||
+        studentId == null ||
+        _spendBusy ||
+        (!retryingSameAttempt &&
+            (student == null || student.balance < amount))) {
       return;
     }
     final operationId = _spendOperationId ?? _uuid.v4();
@@ -709,6 +714,37 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   Widget _buildConfirmStep() {
     final student = _student;
     if (student == null) {
+      if (_spendOperationId != null) {
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.sync_problem_rounded, size: 52),
+            const SizedBox(height: 12),
+            const Text(
+              'تعذر تحديث بيانات التلميذ بعد انقطاع الاتصال.',
+              textAlign: TextAlign.center,
+            ),
+            if (_spendError != null)
+              Text(
+                _spendError!,
+                key: const Key('pos_spend_error'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('pos_retry_spend'),
+              onPressed: _spendBusy || !_isOnline ? null : _confirmSpend,
+              child: const Text('إعادة المحاولة'),
+            ),
+            TextButton(
+              onPressed: () => DefaultTabController.of(context).animateTo(1),
+              child: const Text('عملياتي الأخيرة'),
+            ),
+          ],
+        );
+      }
       return const EmptyState(
         icon: Icons.person_search_outlined,
         title: 'لم يتم تحميل بيانات التلميذ',
