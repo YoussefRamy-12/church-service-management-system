@@ -487,8 +487,8 @@ void main() {
       );
       expect(
         await allowedFor(
-          SuperAdminIdentity(
-            const SystemAdminProfile(
+          const SuperAdminIdentity(
+            SystemAdminProfile(
               id: 'admin',
               authUserId: 'admin-user',
               status: 'active',
