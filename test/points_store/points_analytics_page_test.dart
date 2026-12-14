@@ -6,6 +6,7 @@ import 'package:church_service_management_system/features/points_store/domain/re
 import 'package:church_service_management_system/features/points_store/presentation/points_analytics_page.dart';
 import 'package:church_service_management_system/features/points_store/presentation/points_analytics_providers.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -183,6 +184,20 @@ void main() {
       expect(find.byKey(const Key('analytics_summary_range')), findsOneWidget);
       expect(find.byKey(const Key('analytics_summary_q1')), findsOneWidget);
       expect(find.byKey(const Key('analytics_summary_q3')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('analytics_summary_members_count')),
+          matching: find.text(NumberFormat.decimalPattern('ar').format(3)),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('analytics_summary_mean')),
+          matching: find.text(NumberFormat('0.0', 'ar').format(43.3)),
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(BarChart), findsOneWidget);
       expect(find.byType(LineChart), findsOneWidget);
       expect(find.text('مينا فؤاد'), findsOneWidget);

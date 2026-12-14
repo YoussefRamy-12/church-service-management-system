@@ -5,7 +5,6 @@ import '../../../core/network/connectivity_service_impl.dart';
 import '../../../core/network/supabase_client_provider.dart';
 import '../../auth/auth.dart';
 import '../data/supabase_points_analytics_repository.dart';
-import '../domain/entities/points_analytics.dart';
 import '../domain/repositories/points_analytics_repository.dart';
 
 final pointsAnalyticsRepositoryProvider =
