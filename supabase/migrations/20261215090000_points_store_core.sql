@@ -75,7 +75,10 @@ GRANT ALL ON TABLE public.points_seasons, public.points_transactions TO service_
 -- Permissive read policies are intentionally paired with restrictive guards.
 CREATE POLICY points_seasons_read
   ON public.points_seasons FOR SELECT TO authenticated
-  USING ((SELECT private.is_overall_admin_for_service(service_id)));
+  USING (
+    (SELECT private.is_super_admin())
+    OR (SELECT private.is_overall_admin_for_service(service_id))
+  );
 CREATE POLICY points_seasons_read_scope_guard
   ON public.points_seasons AS RESTRICTIVE FOR SELECT TO authenticated
   USING (
@@ -186,6 +189,12 @@ AS $function$
 DECLARE
   v_season_id uuid;
 BEGIN
+  -- Zero-point submissions are valid when allow_zero_submissions is enabled;
+  -- they do not create a ledger earn row.
+  IF NEW.total_points <= 0 THEN
+    RETURN NEW;
+  END IF;
+
   SELECT ps.id INTO v_season_id
   FROM public.points_seasons ps
   WHERE ps.service_id = NEW.service_id
@@ -365,7 +374,8 @@ BEGIN
     ORDER BY ps.started_at ASC, ps.id ASC
     LIMIT 1
   ) initial_season ON true
-  WHERE p_service_id IS NULL OR s.service_id = p_service_id
+  WHERE s.total_points > 0
+    AND (p_service_id IS NULL OR s.service_id = p_service_id)
   ON CONFLICT (source_type, source_id) DO NOTHING;
 
   GET DIAGNOSTICS v_inserted = ROW_COUNT;
@@ -408,7 +418,9 @@ BEGIN
   INTO v_membership_id, v_class_id
   FROM public.service_students ss
   WHERE ss.service_id = p_service_id
-    AND ss.student_id = p_student_id;
+    AND ss.student_id = p_student_id
+  ORDER BY CASE WHEN ss.status::text = 'active' THEN 0 ELSE 1 END, ss.id
+  LIMIT 1;
 
   IF v_membership_id IS NULL THEN
     RAISE EXCEPTION 'student_not_member_of_service' USING ERRCODE = 'P0002';
@@ -484,7 +496,9 @@ BEGIN
   INTO v_membership_id, v_class_id
   FROM public.service_students ss
   WHERE ss.service_id = p_service_id
-    AND ss.student_id = p_student_id;
+    AND ss.student_id = p_student_id
+  ORDER BY CASE WHEN ss.status::text = 'active' THEN 0 ELSE 1 END, ss.id
+  LIMIT 1;
 
   IF v_membership_id IS NULL THEN
     RAISE EXCEPTION 'student_not_member_of_service' USING ERRCODE = 'P0002';
@@ -513,8 +527,9 @@ REVOKE ALL ON FUNCTION public.get_points_transaction_history(uuid, uuid, integer
 GRANT EXECUTE ON FUNCTION public.get_points_transaction_history(uuid, uuid, integer, integer)
   TO authenticated;
 
--- Season reset is the only authenticated season write path. It closes the current
--- season and opens a new one atomically; historical ledger rows remain untouched.
+-- Season reset is restricted to service_role. A later-phase Edge Function will
+-- verify the caller's password before invoking this privileged operation; it is
+-- intentionally not callable directly by authenticated clients.
 CREATE OR REPLACE FUNCTION public.reset_points_season(p_service_id uuid)
 RETURNS uuid
 LANGUAGE plpgsql
@@ -525,8 +540,11 @@ DECLARE
   v_open_season_id uuid;
   v_new_season_id uuid;
 BEGIN
-  IF (SELECT auth.uid()) IS NULL
-     OR NOT (SELECT private.is_overall_admin_for_service(p_service_id)) THEN
+  IF (SELECT auth.role()) IS DISTINCT FROM 'service_role'
+     AND (
+       (SELECT auth.uid()) IS NULL
+       OR NOT (SELECT private.is_overall_admin_for_service(p_service_id))
+     ) THEN
     RAISE EXCEPTION 'service_admin_required' USING ERRCODE = '42501';
   END IF;
 
@@ -551,9 +569,11 @@ BEGIN
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.reset_points_season(uuid)
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.reset_points_season(uuid)
-  TO authenticated;
+  TO service_role;
+COMMENT ON FUNCTION public.reset_points_season(uuid) IS
+  'Service-role only. A later-phase password-verifying Edge Function is the sole intended caller.'
 
 -- Reconciliation query (all seasons; compares total notebook awards to all ledger
 -- earn rows and is unaffected by season resets):
