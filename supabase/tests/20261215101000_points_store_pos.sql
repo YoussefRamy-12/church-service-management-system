@@ -49,6 +49,7 @@ SELECT
   gen_random_uuid() AS refund_operation_a,
   gen_random_uuid() AS old_spend_cashier_id,
   gen_random_uuid() AS old_spend_admin_id,
+  NULL::uuid AS seed_transaction_a,
   NULL::uuid AS spend_transaction_a,
   NULL::uuid AS spend_transaction_exact,
   NULL::uuid AS spend_transaction_admin,
@@ -161,6 +162,13 @@ SELECT p.service_b, p.membership_b, ps.id, 'earn', 100,
        'pos_test_seed', gen_random_uuid(), gen_random_uuid(), 'POS test seed'
 FROM points_pos_test_ids p
 JOIN public.points_seasons ps ON ps.service_id = p.service_b AND ps.ended_at IS NULL;
+
+UPDATE points_pos_test_ids
+SET seed_transaction_a = (
+  SELECT pt.id FROM public.points_transactions pt
+  WHERE pt.service_id = (SELECT service_a FROM points_pos_test_ids)
+    AND pt.source_type = 'pos_test_seed'
+);
 
 -- Overall admins grant operator access; a revoked row remains as audit history.
 SET LOCAL ROLE authenticated;
@@ -366,6 +374,23 @@ BEGIN
   END IF;
 END;
 $lookup_shape$;
+
+-- The undo RPC rejects a valid ledger row that is not a spend.
+DO $non_spend_undo$
+BEGIN
+  BEGIN
+    PERFORM public.pos_undo_spend(
+      (SELECT service_a FROM points_pos_test_ids),
+      (SELECT seed_transaction_a FROM points_pos_test_ids),
+      gen_random_uuid()
+    );
+    RAISE EXCEPTION 'TEST_ASSERTION_FAILED_non_spend_undo_succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'TEST_ASSERTION_FAILED_non_spend_undo_succeeded'
+       OR SQLERRM <> 'transaction_is_not_a_spend' THEN RAISE; END IF;
+  END;
+END;
+$non_spend_undo$;
 
 -- First cashier spend: 80 points from 100 leaves 20.
 DO $spend_once$
