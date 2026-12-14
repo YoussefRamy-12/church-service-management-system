@@ -359,9 +359,11 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       _loadHistory();
     } catch (error) {
       if (!mounted) return;
+      final unknown = error is PointsStoreRpcException && error.unknownOutcome;
       setState(() {
         _undoError = pointsStorePosErrorMessage(error);
         _undoBusy = false;
+        if (!unknown) _undoOperationId = null;
       });
       _loadHistory();
     }
@@ -431,7 +433,11 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       }
     } catch (error) {
       if (!mounted) return;
-      setState(() => _historyUndoBusyIds.remove(spendId));
+      final unknown = error is PointsStoreRpcException && error.unknownOutcome;
+      setState(() {
+        _historyUndoBusyIds.remove(spendId);
+        if (!unknown) _historyUndoOperationIds.remove(spendId);
+      });
       await _loadHistory();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
