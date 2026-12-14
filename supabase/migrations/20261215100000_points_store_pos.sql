@@ -637,17 +637,17 @@ $function$;
 
 -- Keep every public RPC callable only by authenticated users.
 REVOKE ALL ON FUNCTION public.grant_points_store_operator(uuid, uuid)
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.revoke_points_store_operator(uuid, uuid)
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.pos_lookup_student(uuid, uuid)
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.pos_spend_points(uuid, uuid, integer, uuid, text)
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.pos_undo_spend(uuid, uuid, uuid)
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.get_my_pos_transactions(uuid, integer)
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT EXECUTE ON FUNCTION public.grant_points_store_operator(uuid, uuid)
   TO authenticated;
