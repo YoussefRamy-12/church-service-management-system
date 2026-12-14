@@ -322,7 +322,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         _spendOutcomeUnknown = reviewRequired;
         _spendBusy = false;
       });
-      if (unknown) _loadHistory();
+      if (reviewRequired) _loadHistory();
     }
   }
 
