@@ -120,7 +120,11 @@ class _PointsStoreOperatorsPageState
         await repository.revoke(widget.serviceId, servant.userId);
       }
     } catch (error) {
-      await _refreshFromServer();
+      try {
+        await _refreshFromServer();
+      } catch (_) {
+        // Preserve the original RPC error if the recovery refresh also fails.
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(pointsStoreOperatorErrorMessage(error))),
