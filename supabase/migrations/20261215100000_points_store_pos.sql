@@ -8,7 +8,7 @@ CREATE TABLE public.points_store_operators (
   granted_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   granted_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   revoked_at timestamptz,
-  revoked_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  revoked_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   CONSTRAINT points_store_operators_revocation_consistency CHECK (
     (revoked_at IS NULL AND revoked_by IS NULL)
     OR (revoked_at IS NOT NULL AND revoked_by IS NOT NULL)
