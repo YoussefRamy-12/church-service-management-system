@@ -82,8 +82,9 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
       if (!mounted || _closing) return;
       final raw = error.toString().toLowerCase();
       final permissionDenied =
-          error is MobileScannerException &&
-          error.errorCode == MobileScannerErrorCode.permissionDenied;
+          (error is MobileScannerException &&
+              error.errorCode == MobileScannerErrorCode.permissionDenied) ||
+          raw.contains('permission');
       final noCamera = raw.contains('no camera') ||
           raw.contains('camera not found') ||
           raw.contains('no cameras') ||
