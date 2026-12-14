@@ -13,6 +13,7 @@ import '../domain/exceptions/points_store_rpc_exception.dart';
 import '../domain/validation/pos_amount_validator.dart';
 import 'points_store_pos_error_messages.dart';
 import 'points_store_pos_providers.dart';
+import 'points_store_qr_scanner.dart';
 
 class PointsStorePosPage extends ConsumerStatefulWidget {
   const PointsStorePosPage({super.key, required this.serviceId});
