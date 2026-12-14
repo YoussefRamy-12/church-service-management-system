@@ -349,6 +349,10 @@ BEGIN
      OR (v_result ->> 'balance')::bigint <> 100 THEN
     RAISE EXCEPTION 'POS lookup returned unexpected values: %', v_result;
   END IF;
+  IF (SELECT count(*) FROM public.points_store_operators
+      WHERE service_id = (SELECT service_a FROM points_pos_test_ids)) <> 1 THEN
+    RAISE EXCEPTION 'operator can read rows belonging to other operators';
+  END IF;
 END;
 $lookup_shape$;
 
@@ -715,8 +719,17 @@ $closed_season_admin$;
 -- Authenticated users cannot write the operator table or the immutable ledger.
 DO $write_privileges$
 BEGIN
-  IF has_table_privilege('authenticated', 'public.points_store_operators', 'INSERT')
+  IF NOT has_table_privilege('authenticated', 'public.points_store_operators', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.points_store_operators', 'INSERT')
      OR has_table_privilege('authenticated', 'public.points_store_operators', 'UPDATE')
+     OR NOT has_function_privilege('authenticated',
+       'public.pos_spend_points(uuid,uuid,integer,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon',
+       'public.pos_spend_points(uuid,uuid,integer,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('service_role',
+       'public.pos_spend_points(uuid,uuid,integer,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'private.can_operate_points_store(uuid)', 'EXECUTE')
      OR has_table_privilege('authenticated', 'public.points_transactions', 'INSERT')
      OR has_table_privilege('authenticated', 'public.points_transactions', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.points_transactions', 'DELETE') THEN
