@@ -171,6 +171,19 @@ SELECT public.grant_points_store_operator(service_a, cashier_a) FROM points_pos_
 SELECT public.grant_points_store_operator(service_a, cashier_b) FROM points_pos_test_ids;
 SELECT public.grant_points_store_operator(service_a, cashier_revoked) FROM points_pos_test_ids;
 SELECT public.revoke_points_store_operator(service_a, cashier_revoked) FROM points_pos_test_ids;
+DO $revocation_audit$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.points_store_operators pso
+    WHERE pso.service_id = (SELECT service_a FROM points_pos_test_ids)
+      AND pso.user_id = (SELECT cashier_revoked FROM points_pos_test_ids)
+      AND pso.revoked_at IS NOT NULL
+      AND pso.revoked_by = (SELECT admin_a FROM points_pos_test_ids)
+  ) THEN
+    RAISE EXCEPTION 'operator revocation audit fields were not stored';
+  END IF;
+END;
+$revocation_audit$;
 RESET ROLE;
 
 -- A non-operator cannot use lookup or spend.
@@ -197,6 +210,16 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM = 'TEST_ASSERTION_FAILED_non_operator_spend_succeeded'
        OR SQLERRM <> 'points_store_access_denied' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.grant_points_store_operator(
+      (SELECT service_a FROM points_pos_test_ids),
+      (SELECT cashier_revoked FROM points_pos_test_ids)
+    );
+    RAISE EXCEPTION 'TEST_ASSERTION_FAILED_non_admin_grant_succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'TEST_ASSERTION_FAILED_non_admin_grant_succeeded'
+       OR SQLERRM <> 'points_store_operator_grant_not_authorized' THEN RAISE; END IF;
   END;
 END;
 $non_operator$;
@@ -389,6 +412,7 @@ END;
 $non_member$;
 
 -- Inactive memberships cannot be looked up or spent.
+RESET ROLE;
 UPDATE public.service_students
 SET status = 'inactive'
 WHERE id = (SELECT membership_a FROM points_pos_test_ids);
@@ -417,6 +441,7 @@ BEGIN
   END;
 END;
 $inactive_member$;
+RESET ROLE;
 UPDATE public.service_students
 SET status = 'active'
 WHERE id = (SELECT membership_a FROM points_pos_test_ids);
@@ -444,7 +469,12 @@ END;
 $different_cashier$;
 RESET ROLE;
 
--- Original cashier can undo once. An identical retry returns the same refund;
+-- Original cashier can undo once.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT cashier_a::text FROM points_pos_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT cashier_a::text FROM points_pos_test_ids),
+                     'role', 'authenticated')::text, true); An identical retry returns the same refund;
 -- a second undo with another operation ID is blocked by the unique source key.
 DO $cashier_undo$
 DECLARE v_result jsonb; v_replay jsonb; v_refund uuid;
@@ -478,6 +508,7 @@ BEGIN
   END;
 END;
 $cashier_undo$;
+RESET ROLE;
 
 -- Admin may undo any cashier's spend. Seed an old spend row to prove that admin
 -- bypasses the cashier's ten-minute window; its ledger row remains append-only.
@@ -535,6 +566,11 @@ SET old_spend_cashier = (
   WHERE pt.operation_id = (SELECT old_spend_cashier_id FROM points_pos_test_ids)
 );
 
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT cashier_a::text FROM points_pos_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT cashier_a::text FROM points_pos_test_ids),
+                     'role', 'authenticated')::text, true);
 DO $cashier_timeout$
 BEGIN
   BEGIN
