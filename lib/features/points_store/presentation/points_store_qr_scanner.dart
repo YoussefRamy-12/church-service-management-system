@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 typedef PointsStoreQrScannerBuilder = Widget Function({
   required ValueChanged<String> onCode,
+  Key? key,
 });
 
 class PointsStoreQrScanner extends StatefulWidget {
