@@ -49,6 +49,9 @@ CREATE TABLE public.points_transactions (
     OR (transaction_type = 'adjustment' AND points <> 0)
     OR (transaction_type = 'reset_marker' AND points = 0)
   ),
+  CONSTRAINT points_transactions_earn_source_check CHECK (
+    transaction_type <> 'earn' OR (source_type IS NOT NULL AND source_id IS NOT NULL)
+  ),
   CONSTRAINT points_transactions_operation_unique UNIQUE (service_id, operation_id),
   CONSTRAINT points_transactions_source_unique UNIQUE (source_type, source_id)
 );
