@@ -142,19 +142,25 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       }
     });
     if (shouldRefreshPendingStudent) _refreshPendingStudent();
-    if (online && _activeTabIndex == 1) _loadHistory();
+    if (online && _activeTabIndex == 1) {
+      _loadHistory();
+    }
   }
 
   Future<void> _refreshPendingStudent() async {
     final studentId = _studentId;
-    if (!_isOnline || studentId == null || _lookupBusy) return;
+    if (!_isOnline || studentId == null || _lookupBusy) {
+      return;
+    }
     final requestGeneration = ++_lookupGeneration;
     setState(() => _lookupBusy = true);
     try {
       final student = await ref.read(pointsStorePosRepositoryProvider)
           .lookupStudent(serviceId: widget.serviceId, studentId: studentId);
       if (!mounted || !_isOnline ||
-          requestGeneration != _lookupGeneration) return;
+          requestGeneration != _lookupGeneration) {
+        return;
+      }
       setState(() {
         _student = student;
         _lookupBusy = false;
@@ -185,7 +191,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   }
 
   void _appendDigit(String digit) {
-    if (_amountInput.length < 4) _setAmount('$_amountInput$digit');
+    if (_amountInput.length < 4) {
+      _setAmount('$_amountInput$digit');
+    }
   }
 
   void _removeDigit() {
@@ -371,7 +379,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   }
 
   Future<void> _loadHistory() async {
-    if (!_isOnline || _historyBusy) return;
+    if (!_isOnline || _historyBusy) {
+      return;
+    }
     final requestGeneration = ++_historyGeneration;
     setState(() {
       _historyBusy = true;
