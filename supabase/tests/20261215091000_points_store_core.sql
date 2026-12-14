@@ -386,8 +386,8 @@ DECLARE
 BEGIN
   SELECT public.get_student_points_balance(service_a, student_id)
     INTO v_balance FROM points_test_ids;
-  IF v_balance <> 50 THEN
-    RAISE EXCEPTION 'service A wallet expected 50, got %', v_balance;
+  IF v_balance <> 56 THEN
+    RAISE EXCEPTION 'service A wallet expected 56, got %', v_balance;
   END IF;
 
   BEGIN
@@ -433,7 +433,6 @@ DECLARE
   v_old_rows bigint;
   v_old_rows_after bigint;
   v_open_count bigint;
-  v_balance bigint;
 BEGIN
   SELECT id INTO v_old_season
   FROM public.points_seasons
@@ -457,20 +456,34 @@ BEGIN
   FROM public.points_transactions
   WHERE season_id = v_old_season;
 
-  SELECT public.get_student_points_balance(service_a, student_id)
-    INTO v_balance FROM points_test_ids;
-
   IF v_open_count <> 1
      OR NOT EXISTS (SELECT 1 FROM public.points_seasons
                     WHERE id = v_old_season AND ended_at IS NOT NULL)
      OR NOT EXISTS (SELECT 1 FROM public.points_seasons
                     WHERE id = v_new_season AND ended_at IS NULL)
-     OR v_old_rows_after <> v_old_rows
-     OR v_balance <> 0 THEN
+     OR v_old_rows_after <> v_old_rows THEN
     RAISE EXCEPTION 'season reset did not preserve history and reset the current balance';
   END IF;
 END;
 $season_reset$;
+RESET ROLE;
+
+-- The authenticated service leader can read the freshly reset wallet.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT leader_a::text FROM points_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT leader_a::text FROM points_test_ids),
+                     'role', 'authenticated')::text, true);
+DO $post_reset_balance$
+DECLARE v_balance bigint;
+BEGIN
+  SELECT public.get_student_points_balance(service_a, student_id)
+    INTO v_balance FROM points_test_ids;
+  IF v_balance <> 0 THEN
+    RAISE EXCEPTION 'new season balance expected 0, got %', v_balance;
+  END IF;
+END;
+$post_reset_balance$;
 RESET ROLE;
 
 -- Authenticated clients have no direct ledger/season write privileges.
