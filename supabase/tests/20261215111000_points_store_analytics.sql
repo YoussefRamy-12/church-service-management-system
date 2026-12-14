@@ -19,6 +19,7 @@ SELECT
   gen_random_uuid() AS student_e,
   gen_random_uuid() AS admin_a,
   gen_random_uuid() AS admin_b,
+  gen_random_uuid() AS admin_c,
   gen_random_uuid() AS class_servant,
   gen_random_uuid() AS pos_operator,
   gen_random_uuid() AS stage_a,
@@ -59,6 +60,7 @@ SELECT id, 'authenticated', 'authenticated',
 FROM (
   SELECT admin_a AS id FROM points_analytics_test_ids
   UNION ALL SELECT admin_b FROM points_analytics_test_ids
+  UNION ALL SELECT admin_c FROM points_analytics_test_ids
   UNION ALL SELECT class_servant FROM points_analytics_test_ids
   UNION ALL SELECT pos_operator FROM points_analytics_test_ids
 ) actors;
@@ -79,7 +81,12 @@ SELECT admin_a, service_a, 'Analytics Admin A', '01000003001', DATE '1980-01-01'
 FROM points_analytics_test_ids
 UNION ALL
 SELECT admin_b, service_b, 'Analytics Admin B', '01000003002', DATE '1980-01-02',
-       'عمل', 'overall_leader'::public.servant_role, 
+       'عمل', 'overall_leader'::public.servant_role,
+       'active'::public.servant_account_status, NULL, NULL
+FROM points_analytics_test_ids
+UNION ALL
+SELECT admin_c, service_c, 'Analytics Admin C', '01000003005', DATE '1980-01-03',
+       'عمل', 'overall_leader'::public.servant_role,
        'active'::public.servant_account_status, NULL, NULL
 FROM points_analytics_test_ids
 UNION ALL
@@ -279,6 +286,14 @@ BEGIN
 END;
 $authorized_analytics$;
 
+-- Use the administrator belonging to service C for its single-value fixture.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT admin_c::text FROM points_analytics_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  pg_catalog.jsonb_build_object('sub', (SELECT admin_c::text FROM points_analytics_test_ids),
+                                'role', 'authenticated')::text, true);
+
 -- A one-member non-zero population uses one bucket without division.
 DO $single_value_population$
 DECLARE
@@ -291,7 +306,7 @@ BEGIN
   )
   SELECT service_c, membership_e, ps.id, 'earn', 25,
          'analytics_test_single', gen_random_uuid(), operation_g,
-         'Single value population', admin_a
+         'Single value population', admin_c
   FROM points_analytics_test_ids p
   JOIN public.points_seasons ps
     ON ps.service_id = p.service_c AND ps.ended_at IS NULL;
@@ -309,6 +324,13 @@ BEGIN
   END IF;
 END;
 $single_value_population$;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT admin_b::text FROM points_analytics_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  pg_catalog.jsonb_build_object('sub', (SELECT admin_b::text FROM points_analytics_test_ids),
+                                'role', 'authenticated')::text, true);
 
 -- A one-member, all-zero service is a valid population and produces one bucket.
 DO $all_zero_population$
@@ -329,6 +351,13 @@ BEGIN
   END IF;
 END;
 $all_zero_population$;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT admin_a::text FROM points_analytics_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  pg_catalog.jsonb_build_object('sub', (SELECT admin_a::text FROM points_analytics_test_ids),
+                                'role', 'authenticated')::text, true);
 
 DO $balance_all_seasons$
 BEGIN
