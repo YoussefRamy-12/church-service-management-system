@@ -47,7 +47,7 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
     if (state == AppLifecycleState.resumed) {
       _startCamera();
     } else {
-      _stopCamera();
+      _pauseCamera();
     }
   }
 
@@ -104,6 +104,16 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
     await _startCamera();
   }
 
+  Future<void> _pauseCamera() async {
+    final inFlight = _startOperation;
+    if (inFlight != null) {
+      try {
+        await inFlight.timeout(const Duration(milliseconds: 150));
+      } catch (_) {}
+    }
+    await _stopCamera();
+  }
+
   Future<void> _stopCamera() async {
     try {
       await _controller.stop();
@@ -147,6 +157,12 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
   }
 
   Future<void> _disposeController() async {
+    final inFlight = _startOperation;
+    if (inFlight != null) {
+      try {
+        await inFlight;
+      } catch (_) {}
+    }
     await _stopCamera();
     try {
       await _controller.dispose();
