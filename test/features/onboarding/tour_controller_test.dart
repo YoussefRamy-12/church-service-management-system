@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:church_service_management_system/features/onboarding/tour_controller.dart';
+import 'package:church_service_management_system/features/onboarding/seen_tracking.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
