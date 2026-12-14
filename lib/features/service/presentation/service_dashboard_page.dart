@@ -192,7 +192,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
               return ListView(
                 // Keep the small set of onboarding targets mounted so the tour
                 // can scroll each one into view before highlighting it.
-                scrollCacheExtent: ScrollCacheExtent.pixels(5000),
+                scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
                 padding: EdgeInsets.fromLTRB(
                   wide ? 32 : 16,
                   24,
