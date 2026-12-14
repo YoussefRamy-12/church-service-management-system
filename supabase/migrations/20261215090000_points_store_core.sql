@@ -310,7 +310,7 @@ $function$;
 REVOKE ALL ON FUNCTION private.adjust_points_for_notebook_mutation()
   FROM PUBLIC, anon, authenticated, service_role;
 CREATE TRIGGER spiritual_notebook_submission_points_adjustment
-  AFTER UPDATE OF total_points OR DELETE ON public.spiritual_notebook_submissions
+  AFTER UPDATE OR DELETE ON public.spiritual_notebook_submissions
   FOR EACH ROW EXECUTE FUNCTION private.adjust_points_for_notebook_mutation();
 
 -- Idempotent reconciliation credits every existing submission into that
