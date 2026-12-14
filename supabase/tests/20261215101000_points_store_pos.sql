@@ -168,6 +168,19 @@ SELECT set_config('request.jwt.claims',
   jsonb_build_object('sub', (SELECT admin_a::text FROM points_pos_test_ids),
                      'role', 'authenticated')::text, true);
 SELECT public.grant_points_store_operator(service_a, cashier_a) FROM points_pos_test_ids;
+SELECT public.grant_points_store_operator(service_a, cashier_a) FROM points_pos_test_ids;
+DO $one_active_operator$
+BEGIN
+  IF (
+    SELECT count(*) FROM public.points_store_operators pso
+    WHERE pso.service_id = (SELECT service_a FROM points_pos_test_ids)
+      AND pso.user_id = (SELECT cashier_a FROM points_pos_test_ids)
+      AND pso.revoked_at IS NULL
+  ) <> 1 THEN
+    RAISE EXCEPTION 'grant retry created multiple active operator rows';
+  END IF;
+END;
+$one_active_operator$;
 SELECT public.grant_points_store_operator(service_a, cashier_b) FROM points_pos_test_ids;
 SELECT public.grant_points_store_operator(service_a, cashier_revoked) FROM points_pos_test_ids;
 DO $invalid_target$
