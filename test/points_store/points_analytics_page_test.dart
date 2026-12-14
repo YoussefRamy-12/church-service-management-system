@@ -2,7 +2,9 @@ import 'package:church_service_management_system/core/network/connectivity_servi
 import 'package:church_service_management_system/features/auth/auth.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/system_admin_profile.dart';
 import 'package:church_service_management_system/features/points_store/domain/entities/points_analytics.dart';
+import 'package:church_service_management_system/features/points_store/domain/exceptions/points_analytics_exception.dart';
 import 'package:church_service_management_system/features/points_store/domain/repositories/points_analytics_repository.dart';
+import 'package:church_service_management_system/features/points_store/presentation/points_analytics_error_messages.dart';
 import 'package:church_service_management_system/features/points_store/presentation/points_analytics_page.dart';
 import 'package:church_service_management_system/features/points_store/presentation/points_analytics_providers.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -194,13 +196,25 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('analytics_summary_mean')),
-          matching: find.text(NumberFormat('0.0', 'ar').format(43.3)),
-        ),
-        findsOneWidget,
-      );
+      final expectedValues = <String, String>{
+        'members_count': NumberFormat.decimalPattern('ar').format(3),
+        'mean': NumberFormat('0.0', 'ar').format(43.3),
+        'median': NumberFormat('0.0', 'ar').format(40),
+        'min': NumberFormat('0.0', 'ar').format(0),
+        'max': NumberFormat('0.0', 'ar').format(90),
+        'range': NumberFormat('0.0', 'ar').format(90),
+        'q1': NumberFormat('0.0', 'ar').format(20),
+        'q3': NumberFormat('0.0', 'ar').format(65),
+      };
+      for (final entry in expectedValues.entries) {
+        expect(
+          find.descendant(
+            of: find.byKey(Key('analytics_summary_${entry.key}')),
+            matching: find.text(entry.value),
+          ),
+          findsOneWidget,
+        );
+      }
       expect(find.byType(BarChart), findsOneWidget);
       expect(find.byType(LineChart), findsOneWidget);
       expect(find.text('مينا فؤاد'), findsOneWidget);
@@ -341,6 +355,29 @@ void main() {
       expect(find.byKey(const Key('points_analytics_scroll')), findsOneWidget);
       expect(find.byType(BarChart), findsOneWidget);
       expect(find.byType(LineChart), findsOneWidget);
+    });
+  });
+
+  group('pointsAnalyticsErrorMessage', () {
+    test('maps authorization failures without exposing backend text', () {
+      expect(
+        pointsAnalyticsErrorMessage(
+          const PointsAnalyticsException(
+            code: '42501',
+            backendMessage: 'points_analytics_access_denied',
+          ),
+        ),
+        'لا تملك صلاحية عرض تحليلات النقاط لهذه الخدمة.',
+      );
+      expect(
+        pointsAnalyticsErrorMessage(
+          const PointsAnalyticsException(
+            code: 'P0002',
+            backendMessage: 'points_analytics_season_not_found',
+          ),
+        ),
+        'الموسم المحدد غير موجود أو لم يعد متاحًا.',
+      );
     });
   });
 
