@@ -62,6 +62,7 @@ class _FakePosRepository implements PointsStorePosRepository {
   int historyCalls = 0;
   int operatorLookupCalls = 0;
   bool operatorActive = false;
+  Object? operatorLookupError;
   int balance = 120;
   Object? spendError;
   Object? undoError;
@@ -89,6 +90,7 @@ class _FakePosRepository implements PointsStorePosRepository {
     required String userId,
   }) async {
     operatorLookupCalls++;
+    if (operatorLookupError != null) throw operatorLookupError!;
     return operatorActive;
   }
 
@@ -443,8 +445,11 @@ void main() {
     Future<bool> allowedFor(
       SessionIdentity? identity, {
       bool operatorActive = false,
+      Object? operatorLookupError,
     }) async {
-      final repository = _FakePosRepository()..operatorActive = operatorActive;
+      final repository = _FakePosRepository()
+        ..operatorActive = operatorActive
+        ..operatorLookupError = operatorLookupError;
       final container = ProviderContainer(
         overrides: [
           pointsStorePosRepositoryProvider.overrideWithValue(repository),
@@ -452,10 +457,13 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      final allowed = await container.read(
-        pointsStorePosAccessProvider(_serviceId).future,
-      );
-      return allowed;
+      try {
+        return await container.read(
+          pointsStorePosAccessProvider(_serviceId).future,
+        );
+      } catch (_) {
+        return false;
+      }
     }
 
     ServantProfile profile(String role, {String serviceId = _serviceId}) =>
@@ -503,6 +511,23 @@ void main() {
         await allowedFor(
           ServantIdentity(profile('class_servant')),
           operatorActive: false,
+        ),
+        isFalse,
+      );
+      expect(
+        await allowedFor(
+          ServantIdentity(profile('stage_leader')),
+          operatorActive: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('operator lookup failure fails closed', () async {
+      expect(
+        await allowedFor(
+          ServantIdentity(profile('class_servant')),
+          operatorLookupError: StateError('network failure'),
         ),
         isFalse,
       );
