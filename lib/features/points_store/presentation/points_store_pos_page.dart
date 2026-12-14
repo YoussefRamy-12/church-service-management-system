@@ -42,6 +42,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
   bool _undoBusy = false;
   bool _historyBusy = false;
   bool _historyLoaded = false;
+  int _activeTabIndex = 0;
   bool _isRefunded = false;
   bool _spendOutcomeUnknown = false;
   String _amountInput = '';
@@ -117,6 +118,8 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       if (!online) {
         _history = const [];
         _historyLoaded = false;
+        _historyBusy = false;
+        _lookupBusy = false;
         if (_spendOperationId == null) {
           _studentId = null;
           _student = null;
@@ -132,6 +135,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
       }
     });
     if (shouldRefreshPendingStudent) _refreshPendingStudent();
+    if (online && _activeTabIndex == 1) _loadHistory();
   }
 
   Future<void> _refreshPendingStudent() async {
@@ -141,7 +145,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     try {
       final student = await ref.read(pointsStorePosRepositoryProvider)
           .lookupStudent(serviceId: widget.serviceId, studentId: studentId);
-      if (!mounted) return;
+      if (!mounted || !_isOnline) return;
       setState(() {
         _student = student;
         _lookupBusy = false;
@@ -209,7 +213,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     try {
       final student = await ref.read(pointsStorePosRepositoryProvider)
           .lookupStudent(serviceId: widget.serviceId, studentId: studentId);
-      if (!mounted) return;
+      if (!mounted || !_isOnline) return;
       setState(() {
         _studentId = studentId;
         _student = student;
@@ -217,7 +221,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
         _lookupBusy = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || !_isOnline) return;
       setState(() {
         _lookupError = pointsStorePosErrorMessage(error);
         _lookupBusy = false;
@@ -352,7 +356,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
     try {
       final rows = await ref.read(pointsStorePosRepositoryProvider)
           .getMyTransactions(serviceId: widget.serviceId, limit: 50);
-      if (!mounted) return;
+      if (!mounted || !_isOnline) return;
       setState(() {
         _history = rows;
         _historyLoaded = true;
@@ -492,6 +496,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
           title: const Text('نقطة البيع'),
           bottom: TabBar(
             onTap: (index) {
+              _activeTabIndex = index;
               if (index == 1) _loadHistory();
             },
             tabs: const [
@@ -848,7 +853,7 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
                 _receiptAmount.toString() + ' نقطة',
               ),
               _detailRow(
-                'الرصيد الحالي',
+                'الرصيد بعد العملية',
                 (refund?.newBalance ?? receipt.newBalance).toString() + ' نقطة',
                 emphasize: true,
               ),
