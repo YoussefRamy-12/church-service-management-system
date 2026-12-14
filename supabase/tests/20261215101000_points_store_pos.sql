@@ -46,6 +46,7 @@ SELECT
   gen_random_uuid() AS spend_operation_exact,
   gen_random_uuid() AS spend_operation_admin,
   gen_random_uuid() AS spend_operation_reset,
+  gen_random_uuid() AS refund_operation_a,
   gen_random_uuid() AS old_spend_cashier_id,
   gen_random_uuid() AS old_spend_admin_id,
   NULL::uuid AS spend_transaction_a,
@@ -550,14 +551,13 @@ DO $cashier_undo$
 DECLARE v_result jsonb; v_replay jsonb; v_refund uuid;
 BEGIN
   SELECT public.pos_undo_spend(
-    service_a, spend_transaction_a, gen_random_uuid()
+    service_a, spend_transaction_a, refund_operation_a
   ) INTO v_result FROM points_pos_test_ids;
   v_refund := (v_result ->> 'transaction_id')::uuid;
   UPDATE points_pos_test_ids SET refund_transaction_a = v_refund;
 
   SELECT public.pos_undo_spend(
-    service_a, spend_transaction_a,
-    (SELECT operation_id FROM public.points_transactions WHERE id = v_refund)
+    service_a, spend_transaction_a, refund_operation_a
   ) INTO v_replay FROM points_pos_test_ids;
 
   IF (v_replay ->> 'transaction_id')::uuid <> v_refund
