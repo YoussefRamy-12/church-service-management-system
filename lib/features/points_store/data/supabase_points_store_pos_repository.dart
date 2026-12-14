@@ -133,6 +133,8 @@ class SupabasePointsStorePosRepository implements PointsStorePosRepository {
                   row['student_display_name'] as String? ?? '',
               note: row['note'] as String?,
               createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
+              sourceId: row['source_id'] as String?,
+              isRefunded: row['is_refunded'] as bool? ?? false,
             );
           })
           .toList(growable: false);

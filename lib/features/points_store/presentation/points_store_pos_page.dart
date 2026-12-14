@@ -350,7 +350,14 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
 
   Future<void> _undoReceipt() async {
     final receipt = _receipt;
-    if (!_isOnline || receipt == null || _undoBusy || _isRefunded) return;
+    if (!_isOnline ||
+        receipt == null ||
+        _undoBusy ||
+        _isRefunded ||
+        (_undoRemaining(receipt.createdAt) == Duration.zero &&
+            _undoOperationId == null)) {
+      return;
+    }
     final retryingUncertainUndo = _undoOperationId != null;
     final operationId = _undoOperationId ?? _uuid.v4();
     _undoOperationId = operationId;
@@ -403,11 +410,22 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
           requestGeneration != _historyGeneration) {
         return;
       }
+      final receiptId = _receipt?.transactionId;
+      final refundSourceIds = rows
+          .where((row) => row.isRefund && row.sourceId != null)
+          .map((row) => row.sourceId!)
+          .toSet();
+      final receiptIsRefunded = receiptId != null &&
+          (rows.any(
+                (row) => row.transactionId == receiptId && row.isRefunded,
+              ) ||
+              refundSourceIds.contains(receiptId));
       setState(() {
         _history = rows;
         _historyLoaded = true;
         _historyBusy = false;
         _now = DateTime.now();
+        if (receiptIsRefunded) _isRefunded = true;
       });
     } catch (error) {
       if (!mounted || requestGeneration != _historyGeneration) {
@@ -424,7 +442,9 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
 
   Future<void> _undoHistorySpend(PosTransaction transaction) async {
     final spendId = transaction.transactionId;
-    if (!_isOnline || !transaction.isSpend ||
+    if (!_isOnline ||
+        !transaction.isSpend ||
+        transaction.isRefunded ||
         _historyUndoBusyIds.contains(spendId) ||
         _locallyRefundedSpendIds.contains(spendId)) {
       return;
@@ -988,21 +1008,22 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
               textAlign: TextAlign.center,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-          FilledButton.tonal(
-            key: const Key('pos_undo_receipt'),
-            onPressed: _isOnline && !_undoBusy ? _undoReceipt : null,
-            child: _undoBusy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    _undoOperationId == null
-                        ? 'التراجع عن الخصم'
-                        : 'إعادة المحاولة',
-                  ),
-          ),
+          if (remaining > Duration.zero || _undoOperationId != null)
+            FilledButton.tonal(
+              key: const Key('pos_undo_receipt'),
+              onPressed: _isOnline && !_undoBusy ? _undoReceipt : null,
+              child: _undoBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      _undoOperationId == null
+                          ? 'التراجع عن الخصم'
+                          : 'إعادة المحاولة',
+                    ),
+            ),
         ],
         FilledButton(
           key: const Key('pos_new_sale'),
@@ -1058,19 +1079,29 @@ class _PointsStorePosPageState extends ConsumerState<PointsStorePosPage>
           if (index == 0) {
             return AppCard(
               child: Text(
-                'يعرض السجل عملياتك أنت فقط، وقد يظهر الاسترداد كسجل مستقل عن الخصم الأصلي. يتحقق الخادم من حالة العملية عند طلب التراجع.',
+                'يعرض السجل عملياتك أنت فقط. تُحدَّث حالة الخصم الأصلي من سجل الاسترداد المحفوظ على الخادم.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             );
           }
           final transaction = _history[index - 1];
           final locallyRefunded = _locallyRefundedSpendIds.contains(transaction.transactionId);
-          final status = transaction.isRefund || locallyRefunded
+          final refundSourceIds = _history
+              .where((row) => row.isRefund && row.sourceId != null)
+              .map((row) => row.sourceId!)
+              .toSet();
+          final isRefunded = transaction.isRefunded ||
+              locallyRefunded ||
+              refundSourceIds.contains(transaction.transactionId);
+          final status = transaction.isRefund || isRefunded
               ? 'تم الاسترداد'
               : 'تم الخصم';
-          final canUndo = transaction.isSpend &&
-              !locallyRefunded &&
+          final withinUndoWindow =
               _now.difference(transaction.createdAt) < _undoWindow;
+          final canUndo = transaction.isSpend &&
+              !isRefunded &&
+              (withinUndoWindow ||
+                  _historyUndoOperationIds.containsKey(transaction.transactionId));
           final busy = _historyUndoBusyIds.contains(transaction.transactionId);
           final pointsText = transaction.points.toString();
           final signedPoints = transaction.isRefund
