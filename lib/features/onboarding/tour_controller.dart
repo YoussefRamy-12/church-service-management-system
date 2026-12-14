@@ -2,35 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import 'tour_step.dart';
+import 'seen_tracking.dart';
 import 'tours/class_servant_tour.dart';
-
-const onboardingSeenClassServantV1Key = 'onboarding_seen_class_servant_v1';
-
-final onboardingSeenTrackingProvider = Provider<OnboardingSeenTracking>(
-  (ref) => OnboardingSeenTracking(),
-);
-
-final onboardingTourControllerProvider = Provider<OnboardingTourController>(
-  (ref) => OnboardingTourController(ref),
-);
-
-/// Local-only completion tracking. No backend or sync integration.
-class OnboardingSeenTracking {
-  Future<bool> hasSeen(String key) async {
-    final preferences = await SharedPreferences.getInstance();
-    return preferences.getBool(key) ?? false;
-  }
-
-  Future<void> markSeen(String key) async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(key, true);
-  }
-}
 
 List<TourStep> tourStepsForRole(String? role, {required bool isMobile}) {
   if (role != ClassServantTour.role) return const [];
