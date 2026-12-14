@@ -67,7 +67,13 @@ class _PointsStoreQrScannerState extends State<PointsStoreQrScanner>
   Future<void> _startCameraInternal() async {
     try {
       await _controller.start();
-      if (!mounted || _closing || _disposed || _handlingCode) {
+      final lifecycleState = WidgetsBinding.instance.lifecycleState;
+      if (!mounted ||
+          _closing ||
+          _disposed ||
+          _handlingCode ||
+          (lifecycleState != null &&
+              lifecycleState != AppLifecycleState.resumed)) {
         await _stopCamera();
         return;
       }
