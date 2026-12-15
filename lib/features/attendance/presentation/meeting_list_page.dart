@@ -143,8 +143,10 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
             }
             if (rawMeetings.isEmpty) {
               return TourTarget(
-                id: AttendanceTourIds.firstMeetingCard,
-                child: Center(
+                id: AttendanceTourIds.meetingList,
+                child: TourTarget(
+                  id: AttendanceTourIds.firstMeetingCard,
+                  child: Center(
                   child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: GlassCard(
@@ -195,6 +197,7 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                         ],
                       ],
                     ),
+                  ),
                   ),
                 ),
               ),
