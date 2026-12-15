@@ -22,14 +22,20 @@ class TourRuntime {
     required String role,
     Future<void> Function()? onReplay,
   }) {
-    _screens.removeWhere((screen) => identical(screen.token, token));
-    _screens.add(_CurrentScreenTour(
+    final registration = _CurrentScreenTour(
       token: token,
       context: context,
       tour: tour,
       role: role,
       onReplay: onReplay,
-    ));
+    );
+    final existingIndex =
+        _screens.indexWhere((screen) => identical(screen.token, token));
+    if (existingIndex >= 0) {
+      _screens[existingIndex] = registration;
+    } else {
+      _screens.add(registration);
+    }
   }
 
   void unregisterScreen(Object token) {
