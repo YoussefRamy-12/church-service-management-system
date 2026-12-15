@@ -26,39 +26,39 @@ import '../data/online_student_repository.dart';
 import '../domain/entities/sensitive_student_data.dart';
 import '../domain/entities/student_candidate.dart';
 
-typedef FindStudentCandidatesFn = Future<List<StudentCandidate>> Function({
-  required String serviceId,
-  required String name,
-  DateTime? birthDate,
-  String? phone,
-});
+typedef FindStudentCandidatesFn =
+    Future<List<StudentCandidate>> Function({
+      required String serviceId,
+      required String name,
+      DateTime? birthDate,
+      String? phone,
+    });
 
-typedef RegisterServiceStudentV2Fn = Future<StudentRegistrationV2Result> Function({
-  required String serviceId,
-  required String name,
-  DateTime? birthDate,
-  String? phone,
-  String? school,
-  String? grade,
-  bool isDeacon,
-  String? notes,
-  String? proposedClassId,
-  required StudentRegistrationDecision decision,
-  String? existingStudentId,
-  required String idempotencyKey,
-});
+typedef RegisterServiceStudentV2Fn =
+    Future<StudentRegistrationV2Result> Function({
+      required String serviceId,
+      required String name,
+      DateTime? birthDate,
+      String? phone,
+      String? school,
+      String? grade,
+      bool isDeacon,
+      String? notes,
+      String? proposedClassId,
+      required StudentRegistrationDecision decision,
+      String? existingStudentId,
+      required String idempotencyKey,
+    });
 
-typedef UpsertStudentSensitiveDataFn = Future<void> Function(
-  String studentId,
-  Map<String, dynamic> data,
-);
+typedef UpsertStudentSensitiveDataFn =
+    Future<void> Function(String studentId, Map<String, dynamic> data);
 
 final upsertStudentSensitiveDataProvider =
     Provider<UpsertStudentSensitiveDataFn>((ref) {
-  return (studentId, data) =>
-      OnlineStudentRepository(Supabase.instance.client)
-          .upsertSensitiveData(studentId, data);
-});
+      return (studentId, data) => OnlineStudentRepository(
+        Supabase.instance.client,
+      ).upsertSensitiveData(studentId, data);
+    });
 
 final findStudentCandidatesProvider = Provider<FindStudentCandidatesFn>((ref) {
   return ({
@@ -66,17 +66,17 @@ final findStudentCandidatesProvider = Provider<FindStudentCandidatesFn>((ref) {
     required String name,
     DateTime? birthDate,
     String? phone,
-  }) =>
-      OnlineStudentRepository(Supabase.instance.client).findStudentCandidates(
-        serviceId: serviceId,
-        name: name,
-        birthDate: birthDate,
-        phone: phone,
-      );
+  }) => OnlineStudentRepository(Supabase.instance.client).findStudentCandidates(
+    serviceId: serviceId,
+    name: name,
+    birthDate: birthDate,
+    phone: phone,
+  );
 });
 
-final registerServiceStudentV2Provider =
-    Provider<RegisterServiceStudentV2Fn>((ref) {
+final registerServiceStudentV2Provider = Provider<RegisterServiceStudentV2Fn>((
+  ref,
+) {
   return ({
     required String serviceId,
     required String name,
@@ -90,9 +90,8 @@ final registerServiceStudentV2Provider =
     required StudentRegistrationDecision decision,
     String? existingStudentId,
     required String idempotencyKey,
-  }) =>
-      OnlineStudentRepository(Supabase.instance.client)
-          .registerServiceStudentV2(
+  }) => OnlineStudentRepository(Supabase.instance.client)
+      .registerServiceStudentV2(
         serviceId: serviceId,
         name: name,
         birthDate: birthDate,
@@ -367,7 +366,8 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                         ElevatedButton(
                           onPressed: () {
                             setState(() {
-                              _decision = StudentRegistrationDecision.linkExisting;
+                              _decision =
+                                  StudentRegistrationDecision.linkExisting;
                               _existingStudentId = c.studentId;
                             });
                             Navigator.of(context).pop();
@@ -479,9 +479,9 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         .where((item) => item.id == _selectedClassId)
         .toList();
     if (matchingClasses.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تحديد الصف الدراسي.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذر تحديد الصف الدراسي.')));
       return;
     }
     final selectedClass = matchingClasses.first;
@@ -611,7 +611,9 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         'p_idempotency_key': _idempotencyKey,
       };
 
-      await ref.read(syncQueueRepositoryProvider).enqueue(
+      await ref
+          .read(syncQueueRepositoryProvider)
+          .enqueue(
             SyncOperation(
               operationId: _idempotencyKey,
               entityType: 'student',
@@ -656,7 +658,9 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('تعذر تسجيل التلميذ: ${NetworkErrorFormatter.format(error)}'),
+            content: Text(
+              'تعذر تسجيل التلميذ: ${NetworkErrorFormatter.format(error)}',
+            ),
             backgroundColor: AppDesignColors.lightError,
           ),
         );
@@ -671,7 +675,8 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
     final profileState = ref.watch(currentServantProfileProvider);
     final profile = profileState.hasValue ? profileState.value : null;
     final isSuperAdmin = ref.watch(isSuperAdminProvider);
-    final tourRole = profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated');
+    final tourRole =
+        profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated');
 
     final currentStageClasses = _selectedStageId != null
         ? (_stageClasses[_selectedStageId] ?? [])
@@ -682,13 +687,13 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
       role: tourRole,
       mode: TourLaunchMode.prompt,
       child: Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'إضافة طالب جديد',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        appBar: AppBar(
+          title: const Text(
+            'إضافة طالب جديد',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
         ),
-      ),
-      body: Center(
+        body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 860),
             child: _loadingStructure
@@ -728,8 +733,9 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary
-                                      .withValues(alpha: 0.1),
+                                  color: theme.colorScheme.primary.withValues(
+                                    alpha: 0.1,
+                                  ),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
@@ -785,25 +791,25 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                 id: 'add_student_name',
                                 child: TextFormField(
                                   key: const Key('add_student_name'),
-                                controller: _name,
-                                keyboardType: TextInputType.name,
-                                decoration: const InputDecoration(
-                                  labelText: 'الاسم الكامل للطالب *',
-                                  hintText: 'مثال: كيرلس أمير عزيز خليل',
-                                  prefixIcon: Icon(Icons.badge_outlined),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.trim().isEmpty) {
-                                    return 'الاسم بالكامل إلزامي';
-                                  }
-                                  final words = value.trim().split(
-                                    RegExp(r'\s+'),
-                                  );
-                                  if (words.length < 2) {
-                                    return 'يجب إدخال اسم ثنائي أو ثلاثي على الأقل';
-                                  }
-                                  return null;
-                                },
+                                  controller: _name,
+                                  keyboardType: TextInputType.name,
+                                  decoration: const InputDecoration(
+                                    labelText: 'الاسم الكامل للطالب *',
+                                    hintText: 'مثال: كيرلس أمير عزيز خليل',
+                                    prefixIcon: Icon(Icons.badge_outlined),
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'الاسم بالكامل إلزامي';
+                                    }
+                                    final words = value.trim().split(
+                                      RegExp(r'\s+'),
+                                    );
+                                    if (words.length < 2) {
+                                      return 'يجب إدخال اسم ثنائي أو ثلاثي على الأقل';
+                                    }
+                                    return null;
+                                  },
                                   textInputAction: TextInputAction.next,
                                 ),
                               ),
@@ -905,15 +911,18 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: isDark
-                                                ? AppDesignColors.darkSurfaceSubtle
-                                                : AppDesignColors.lightSurfaceSubtle,
+                                                ? AppDesignColors
+                                                      .darkSurfaceSubtle
+                                                : AppDesignColors
+                                                      .lightSurfaceSubtle,
                                             borderRadius: BorderRadius.circular(
                                               12,
                                             ),
                                             border: Border.all(
                                               color: isDark
                                                   ? AppDesignColors.darkBorder
-                                                  : AppDesignColors.lightBorderSubtle,
+                                                  : AppDesignColors
+                                                        .lightBorderSubtle,
                                             ),
                                           ),
                                           child: Row(
@@ -938,9 +947,12 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.w700,
                                                   color: _isDeacon
-                                                      ? theme.colorScheme.primary
-                                                      : theme.colorScheme
-                                                          .onSurfaceVariant,
+                                                      ? theme
+                                                            .colorScheme
+                                                            .primary
+                                                      : theme
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
                                                 ),
                                               ),
                                               const SizedBox(width: 6),
@@ -966,311 +978,323 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                         ),
 
                         if (!ref.watch(offlineSyncEnabledProvider)) ...[
-                        // ==========================================
-                        // Section 2: العنوان
-                        // ==========================================
-                        _buildSectionHeader(
-                          '2. العنوان',
-                          Icons.location_on_outlined,
-                        ),
-                        SolidCard(
-                          padding: const EdgeInsets.all(20),
-                          margin: const EdgeInsets.only(bottom: 24),
-                          child: Column(
-                            children: [
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final isWide = constraints.maxWidth > 500;
-                                  return Flex(
-                                    direction: isWide
-                                        ? Axis.horizontal
-                                        : Axis.vertical,
-                                    children: [
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _addressNumber,
-                                          decoration: const InputDecoration(
-                                            labelText: 'رقم (العقار)',
-                                            hintText: 'مثال: 14',
-                                            prefixIcon: Icon(
-                                              Icons.numbers_outlined,
-                                            ),
-                                          ),
-                                          keyboardType: TextInputType.text,
-                                          textInputAction: TextInputAction.next,
-                                        ),
-                                      ),
-                                      if (isWide)
-                                        const SizedBox(width: 16)
-                                      else
-                                        const SizedBox(height: 14),
-                                      Expanded(
-                                        flex: isWide ? 2 : 0,
-                                        child: TextFormField(
-                                          controller: _street,
-                                          decoration: const InputDecoration(
-                                            labelText: 'شارع',
-                                            hintText: 'مثال: شارع عياد بك',
-                                            prefixIcon: Icon(
-                                              Icons.add_road_outlined,
-                                            ),
-                                          ),
-                                          textInputAction: TextInputAction.next,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 14),
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final isWide = constraints.maxWidth > 500;
-                                  return Flex(
-                                    direction: isWide
-                                        ? Axis.horizontal
-                                        : Axis.vertical,
-                                    children: [
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _floor,
-                                          decoration: const InputDecoration(
-                                            labelText: 'دور',
-                                            hintText: 'مثال: 3',
-                                            prefixIcon: Icon(
-                                              Icons.stairs_outlined,
-                                            ),
-                                          ),
-                                          keyboardType: TextInputType.text,
-                                          textInputAction: TextInputAction.next,
-                                        ),
-                                      ),
-                                      if (isWide)
-                                        const SizedBox(width: 16)
-                                      else
-                                        const SizedBox(height: 14),
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _apartment,
-                                          decoration: const InputDecoration(
-                                            labelText: 'شقة',
-                                            hintText: 'مثال: 6',
-                                            prefixIcon: Icon(
-                                              Icons.door_front_door_outlined,
-                                            ),
-                                          ),
-                                          keyboardType: TextInputType.text,
-                                          textInputAction: TextInputAction.next,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
+                          // ==========================================
+                          // Section 2: العنوان
+                          // ==========================================
+                          _buildSectionHeader(
+                            '2. العنوان',
+                            Icons.location_on_outlined,
                           ),
-                        ),
-
-                        // ==========================================
-                        // Section 3: بيانات الأسرة
-                        // ==========================================
-                        _buildSectionHeader(
-                          '3. بيانات الأسرة',
-                          Icons.family_restroom_outlined,
-                        ),
-                        SolidCard(
-                          padding: const EdgeInsets.all(20),
-                          margin: const EdgeInsets.only(bottom: 24),
-                          child: Column(
-                            children: [
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final isWide = constraints.maxWidth > 500;
-                                  return Flex(
-                                    direction: isWide
-                                        ? Axis.horizontal
-                                        : Axis.vertical,
-                                    children: [
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _fatherJob,
-                                          decoration: const InputDecoration(
-                                            labelText: 'وظيفة الأب',
-                                            hintText: 'مثال: محاسب',
-                                            prefixIcon: Icon(
-                                              Icons.work_outline_rounded,
+                          SolidCard(
+                            padding: const EdgeInsets.all(20),
+                            margin: const EdgeInsets.only(bottom: 24),
+                            child: Column(
+                              children: [
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final isWide = constraints.maxWidth > 500;
+                                    return Flex(
+                                      direction: isWide
+                                          ? Axis.horizontal
+                                          : Axis.vertical,
+                                      children: [
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _addressNumber,
+                                            decoration: const InputDecoration(
+                                              labelText: 'رقم (العقار)',
+                                              hintText: 'مثال: 14',
+                                              prefixIcon: Icon(
+                                                Icons.numbers_outlined,
+                                              ),
                                             ),
+                                            keyboardType: TextInputType.text,
+                                            textInputAction:
+                                                TextInputAction.next,
                                           ),
-                                          textInputAction: TextInputAction.next,
                                         ),
-                                      ),
-                                      if (isWide)
-                                        const SizedBox(width: 16)
-                                      else
-                                        const SizedBox(height: 14),
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _fatherPhone,
-                                          decoration: const InputDecoration(
-                                            labelText: 'تليفون الأب',
-                                            hintText: '01xxxxxxxxx',
-                                            prefixIcon: Icon(
-                                              Icons.phone_outlined,
+                                        if (isWide)
+                                          const SizedBox(width: 16)
+                                        else
+                                          const SizedBox(height: 14),
+                                        Expanded(
+                                          flex: isWide ? 2 : 0,
+                                          child: TextFormField(
+                                            controller: _street,
+                                            decoration: const InputDecoration(
+                                              labelText: 'شارع',
+                                              hintText: 'مثال: شارع عياد بك',
+                                              prefixIcon: Icon(
+                                                Icons.add_road_outlined,
+                                              ),
                                             ),
+                                            textInputAction:
+                                                TextInputAction.next,
                                           ),
-                                          keyboardType: TextInputType.phone,
-                                          textInputAction: TextInputAction.next,
                                         ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 14),
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final isWide = constraints.maxWidth > 500;
-                                  return Flex(
-                                    direction: isWide
-                                        ? Axis.horizontal
-                                        : Axis.vertical,
-                                    children: [
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _motherName,
-                                          keyboardType: TextInputType.name,
-                                          decoration: const InputDecoration(
-                                            labelText: 'اسم الأم',
-                                            hintText: 'مثال: مريم نبيل',
-                                            prefixIcon: Icon(
-                                              Icons.face_3_outlined,
-                                            ),
-                                          ),
-                                          textInputAction: TextInputAction.next,
-                                        ),
-                                      ),
-                                      if (isWide)
-                                        const SizedBox(width: 16)
-                                      else
-                                        const SizedBox(height: 14),
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _motherJob,
-                                          decoration: const InputDecoration(
-                                            labelText: 'وظيفة الأم',
-                                            hintText: 'مثال: ربة منزل / معلمة',
-                                            prefixIcon: Icon(
-                                              Icons.work_history_outlined,
-                                            ),
-                                          ),
-                                          textInputAction: TextInputAction.next,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 14),
-                              TextFormField(
-                                controller: _motherPhone,
-                                decoration: const InputDecoration(
-                                  labelText: 'تليفون الأم',
-                                  hintText: '01xxxxxxxxx',
-                                  prefixIcon: Icon(
-                                    Icons.contact_phone_outlined,
-                                  ),
+                                      ],
+                                    );
+                                  },
                                 ),
-                                keyboardType: TextInputType.phone,
-                                textInputAction: TextInputAction.next,
-                              ),
-                              const SizedBox(height: 14),
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final isWide = constraints.maxWidth > 500;
-                                  return Flex(
-                                    direction: isWide
-                                        ? Axis.horizontal
-                                        : Axis.vertical,
-                                    children: [
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _familySize,
-                                          decoration: const InputDecoration(
-                                            labelText: 'عدد أفراد الأسرة',
-                                            hintText: 'مثال: 5',
-                                            prefixIcon: Icon(
-                                              Icons.groups_outlined,
+                                const SizedBox(height: 14),
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final isWide = constraints.maxWidth > 500;
+                                    return Flex(
+                                      direction: isWide
+                                          ? Axis.horizontal
+                                          : Axis.vertical,
+                                      children: [
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _floor,
+                                            decoration: const InputDecoration(
+                                              labelText: 'دور',
+                                              hintText: 'مثال: 3',
+                                              prefixIcon: Icon(
+                                                Icons.stairs_outlined,
+                                              ),
                                             ),
+                                            keyboardType: TextInputType.text,
+                                            textInputAction:
+                                                TextInputAction.next,
                                           ),
-                                          keyboardType: TextInputType.number,
-                                          textInputAction: TextInputAction.next,
-                                          validator: (val) {
-                                            if (val != null &&
-                                                val.trim().isNotEmpty) {
-                                              final n = int.tryParse(
-                                                val.trim(),
-                                              );
-                                              if (n == null || n <= 0) {
-                                                return 'يجب أن يكون رقمًا موجبًا';
-                                              }
-                                            }
-                                            return null;
-                                          },
                                         ),
-                                      ),
-                                      if (isWide)
-                                        const SizedBox(width: 16)
-                                      else
-                                        const SizedBox(height: 14),
-                                      Expanded(
-                                        flex: isWide ? 1 : 0,
-                                        child: TextFormField(
-                                          controller: _birthOrder,
-                                          decoration: const InputDecoration(
-                                            labelText: 'ترتيب الطالب بين إخوته',
-                                            hintText: 'مثال: 2',
-                                            prefixIcon: Icon(
-                                              Icons
-                                                  .format_list_numbered_rounded,
+                                        if (isWide)
+                                          const SizedBox(width: 16)
+                                        else
+                                          const SizedBox(height: 14),
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _apartment,
+                                            decoration: const InputDecoration(
+                                              labelText: 'شقة',
+                                              hintText: 'مثال: 6',
+                                              prefixIcon: Icon(
+                                                Icons.door_front_door_outlined,
+                                              ),
                                             ),
+                                            keyboardType: TextInputType.text,
+                                            textInputAction:
+                                                TextInputAction.next,
                                           ),
-                                          keyboardType: TextInputType.number,
-                                          textInputAction: TextInputAction.next,
-                                          validator: (val) {
-                                            if (val != null &&
-                                                val.trim().isNotEmpty) {
-                                              final n = int.tryParse(
-                                                val.trim(),
-                                              );
-                                              if (n == null || n <= 0) {
-                                                return 'يجب أن يكون رقمًا موجبًا';
-                                              }
-                                              final fam = int.tryParse(
-                                                _familySize.text.trim(),
-                                              );
-                                              if (fam != null && n > fam) {
-                                                return 'لا يتجاوز عدد أفراد الأسرة ($fam)';
-                                              }
-                                            }
-                                            return null;
-                                          },
                                         ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+
+                          // ==========================================
+                          // Section 3: بيانات الأسرة
+                          // ==========================================
+                          _buildSectionHeader(
+                            '3. بيانات الأسرة',
+                            Icons.family_restroom_outlined,
+                          ),
+                          SolidCard(
+                            padding: const EdgeInsets.all(20),
+                            margin: const EdgeInsets.only(bottom: 24),
+                            child: Column(
+                              children: [
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final isWide = constraints.maxWidth > 500;
+                                    return Flex(
+                                      direction: isWide
+                                          ? Axis.horizontal
+                                          : Axis.vertical,
+                                      children: [
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _fatherJob,
+                                            decoration: const InputDecoration(
+                                              labelText: 'وظيفة الأب',
+                                              hintText: 'مثال: محاسب',
+                                              prefixIcon: Icon(
+                                                Icons.work_outline_rounded,
+                                              ),
+                                            ),
+                                            textInputAction:
+                                                TextInputAction.next,
+                                          ),
+                                        ),
+                                        if (isWide)
+                                          const SizedBox(width: 16)
+                                        else
+                                          const SizedBox(height: 14),
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _fatherPhone,
+                                            decoration: const InputDecoration(
+                                              labelText: 'تليفون الأب',
+                                              hintText: '01xxxxxxxxx',
+                                              prefixIcon: Icon(
+                                                Icons.phone_outlined,
+                                              ),
+                                            ),
+                                            keyboardType: TextInputType.phone,
+                                            textInputAction:
+                                                TextInputAction.next,
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final isWide = constraints.maxWidth > 500;
+                                    return Flex(
+                                      direction: isWide
+                                          ? Axis.horizontal
+                                          : Axis.vertical,
+                                      children: [
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _motherName,
+                                            keyboardType: TextInputType.name,
+                                            decoration: const InputDecoration(
+                                              labelText: 'اسم الأم',
+                                              hintText: 'مثال: مريم نبيل',
+                                              prefixIcon: Icon(
+                                                Icons.face_3_outlined,
+                                              ),
+                                            ),
+                                            textInputAction:
+                                                TextInputAction.next,
+                                          ),
+                                        ),
+                                        if (isWide)
+                                          const SizedBox(width: 16)
+                                        else
+                                          const SizedBox(height: 14),
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _motherJob,
+                                            decoration: const InputDecoration(
+                                              labelText: 'وظيفة الأم',
+                                              hintText:
+                                                  'مثال: ربة منزل / معلمة',
+                                              prefixIcon: Icon(
+                                                Icons.work_history_outlined,
+                                              ),
+                                            ),
+                                            textInputAction:
+                                                TextInputAction.next,
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                                TextFormField(
+                                  controller: _motherPhone,
+                                  decoration: const InputDecoration(
+                                    labelText: 'تليفون الأم',
+                                    hintText: '01xxxxxxxxx',
+                                    prefixIcon: Icon(
+                                      Icons.contact_phone_outlined,
+                                    ),
+                                  ),
+                                  keyboardType: TextInputType.phone,
+                                  textInputAction: TextInputAction.next,
+                                ),
+                                const SizedBox(height: 14),
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final isWide = constraints.maxWidth > 500;
+                                    return Flex(
+                                      direction: isWide
+                                          ? Axis.horizontal
+                                          : Axis.vertical,
+                                      children: [
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _familySize,
+                                            decoration: const InputDecoration(
+                                              labelText: 'عدد أفراد الأسرة',
+                                              hintText: 'مثال: 5',
+                                              prefixIcon: Icon(
+                                                Icons.groups_outlined,
+                                              ),
+                                            ),
+                                            keyboardType: TextInputType.number,
+                                            textInputAction:
+                                                TextInputAction.next,
+                                            validator: (val) {
+                                              if (val != null &&
+                                                  val.trim().isNotEmpty) {
+                                                final n = int.tryParse(
+                                                  val.trim(),
+                                                );
+                                                if (n == null || n <= 0) {
+                                                  return 'يجب أن يكون رقمًا موجبًا';
+                                                }
+                                              }
+                                              return null;
+                                            },
+                                          ),
+                                        ),
+                                        if (isWide)
+                                          const SizedBox(width: 16)
+                                        else
+                                          const SizedBox(height: 14),
+                                        Expanded(
+                                          flex: isWide ? 1 : 0,
+                                          child: TextFormField(
+                                            controller: _birthOrder,
+                                            decoration: const InputDecoration(
+                                              labelText:
+                                                  'ترتيب الطالب بين إخوته',
+                                              hintText: 'مثال: 2',
+                                              prefixIcon: Icon(
+                                                Icons
+                                                    .format_list_numbered_rounded,
+                                              ),
+                                            ),
+                                            keyboardType: TextInputType.number,
+                                            textInputAction:
+                                                TextInputAction.next,
+                                            validator: (val) {
+                                              if (val != null &&
+                                                  val.trim().isNotEmpty) {
+                                                final n = int.tryParse(
+                                                  val.trim(),
+                                                );
+                                                if (n == null || n <= 0) {
+                                                  return 'يجب أن يكون رقمًا موجبًا';
+                                                }
+                                                final fam = int.tryParse(
+                                                  _familySize.text.trim(),
+                                                );
+                                                if (fam != null && n > fam) {
+                                                  return 'لا يتجاوز عدد أفراد الأسرة ($fam)';
+                                                }
+                                              }
+                                              return null;
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
 
                         // ==========================================
@@ -1293,10 +1317,12 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                     padding: const EdgeInsets.all(12),
                                     margin: const EdgeInsets.only(bottom: 16),
                                     decoration: BoxDecoration(
-                                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                                      color: theme.colorScheme.primary
+                                          .withValues(alpha: 0.08),
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                        color: theme.colorScheme.primary.withValues(alpha: 0.2),
+                                        color: theme.colorScheme.primary
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     child: Row(
@@ -1399,32 +1425,34 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                                   key: const Key(
                                                     'add_student_class_dropdown',
                                                   ),
-                                                isExpanded: true,
-                                                initialValue: _selectedClassId,
-                                                decoration:
-                                                    const InputDecoration(
-                                                      labelText: 'الفصل *',
-                                                      prefixIcon: Icon(
-                                                        Icons.class_outlined,
+                                                  isExpanded: true,
+                                                  initialValue:
+                                                      _selectedClassId,
+                                                  decoration:
+                                                      const InputDecoration(
+                                                        labelText: 'الفصل *',
+                                                        prefixIcon: Icon(
+                                                          Icons.class_outlined,
+                                                        ),
                                                       ),
-                                                    ),
-                                                items: [
-                                                  for (final c
-                                                      in currentStageClasses)
-                                                    DropdownMenuItem(
-                                                      value: c.id,
-                                                      child: Text(c.name),
-                                                    ),
-                                                ],
-                                                validator: (val) => val == null
-                                                    ? 'اختر الفصل'
-                                                    : null,
-                                                onChanged: (newClassId) =>
-                                                    setState(
-                                                      () => _selectedClassId =
-                                                          newClassId,
-                                                    ),
-                                              ),
+                                                  items: [
+                                                    for (final c
+                                                        in currentStageClasses)
+                                                      DropdownMenuItem(
+                                                        value: c.id,
+                                                        child: Text(c.name),
+                                                      ),
+                                                  ],
+                                                  validator: (val) =>
+                                                      val == null
+                                                      ? 'اختر الفصل'
+                                                      : null,
+                                                  onChanged: (newClassId) =>
+                                                      setState(
+                                                        () => _selectedClassId =
+                                                            newClassId,
+                                                      ),
+                                                ),
                                           ),
                                         ),
                                       ],
@@ -1448,66 +1476,70 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                         ),
 
                         if (!ref.watch(offlineSyncEnabledProvider)) ...[
-                        // ==========================================
-                        // Section 5: البيانات الصحية والحساسة
-                        // ==========================================
-                        _buildSectionHeader(
-                          '5. البيانات الصحية والحساسة',
-                          Icons.health_and_safety_outlined,
-                        ),
-                        SolidCard(
-                          padding: const EdgeInsets.all(20),
-                          margin: const EdgeInsets.only(bottom: 24),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TextFormField(
-                                controller: _medicalNotes,
-                                keyboardType: TextInputType.multiline,
-                                decoration: const InputDecoration(
-                                  labelText: 'ملاحظات صحية أو حساسية',
-                                  hintText:
-                                      'حساسية طعام، أدوية مستمرة، أمراض مزمنة...',
-                                  prefixIcon: Icon(
-                                    Icons.medical_services_outlined,
-                                  ),
-                                ),
-                                textInputAction: TextInputAction.next,
-                              ),
-                              const SizedBox(height: 16),
-                              DropdownButtonFormField<String>(
-                                key: const Key('add_student_financial_status'),
-                                initialValue: _financialStatus,
-                                decoration: const InputDecoration(
-                                  labelText: 'الحالة المادية للأسرة',
-                                  prefixIcon: Icon(
-                                    Icons.account_balance_wallet_outlined,
-                                  ),
-                                ),
-                                items: const [
-                                  DropdownMenuItem(
-                                    value: null,
-                                    child: Text('غير محدد'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: FinancialStatus.natural,
-                                    child: Text(FinancialStatus.natural),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: FinancialStatus.brothersOfLord,
-                                    child: Text(FinancialStatus.brothersOfLord),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: FinancialStatus.hiddenFamily,
-                                    child: Text(FinancialStatus.hiddenFamily),
-                                  ),
-                                ],
-                                onChanged: (val) =>
-                                    setState(() => _financialStatus = val),
-                              ),
-                            ],
+                          // ==========================================
+                          // Section 5: البيانات الصحية والحساسة
+                          // ==========================================
+                          _buildSectionHeader(
+                            '5. البيانات الصحية والحساسة',
+                            Icons.health_and_safety_outlined,
                           ),
-                        ),
+                          SolidCard(
+                            padding: const EdgeInsets.all(20),
+                            margin: const EdgeInsets.only(bottom: 24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                TextFormField(
+                                  controller: _medicalNotes,
+                                  keyboardType: TextInputType.multiline,
+                                  decoration: const InputDecoration(
+                                    labelText: 'ملاحظات صحية أو حساسية',
+                                    hintText:
+                                        'حساسية طعام، أدوية مستمرة، أمراض مزمنة...',
+                                    prefixIcon: Icon(
+                                      Icons.medical_services_outlined,
+                                    ),
+                                  ),
+                                  textInputAction: TextInputAction.next,
+                                ),
+                                const SizedBox(height: 16),
+                                DropdownButtonFormField<String>(
+                                  key: const Key(
+                                    'add_student_financial_status',
+                                  ),
+                                  initialValue: _financialStatus,
+                                  decoration: const InputDecoration(
+                                    labelText: 'الحالة المادية للأسرة',
+                                    prefixIcon: Icon(
+                                      Icons.account_balance_wallet_outlined,
+                                    ),
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: null,
+                                      child: Text('غير محدد'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: FinancialStatus.natural,
+                                      child: Text(FinancialStatus.natural),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: FinancialStatus.brothersOfLord,
+                                      child: Text(
+                                        FinancialStatus.brothersOfLord,
+                                      ),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: FinancialStatus.hiddenFamily,
+                                      child: Text(FinancialStatus.hiddenFamily),
+                                    ),
+                                  ],
+                                  onChanged: (val) =>
+                                      setState(() => _financialStatus = val),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
 
                         // ==========================================
@@ -1536,81 +1568,78 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                   ),
           ),
         ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          border: Border(
-            top: BorderSide(
-              color: theme.colorScheme.outlineVariant,
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            border: Border(
+              top: BorderSide(color: theme.colorScheme.outlineVariant),
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, -2),
+              ),
+            ],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: SafeArea(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 860),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _saving
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: SafeArea(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 860),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      child: const Text('إلغاء'),
                     ),
-                    child: const Text('إلغاء'),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  flex: 2,
-                  child: TourTarget(
-                    id: 'add_student_submit',
-                    child: FilledButton.icon(
-                      key: const Key('add_student_submit'),
-                    onPressed: _saving ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      backgroundColor: theme.colorScheme.primary,
-                    ),
-                    icon: _saving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(
-                            Icons.check_circle_outline_rounded,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    flex: 2,
+                    child: TourTarget(
+                      id: 'add_student_submit',
+                      child: FilledButton.icon(
+                        key: const Key('add_student_submit'),
+                        onPressed: _saving ? null : _submit,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          backgroundColor: theme.colorScheme.primary,
+                        ),
+                        icon: _saving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.check_circle_outline_rounded),
+                        label: Text(
+                          _saving
+                              ? 'جاري الحفظ والترميز...'
+                              : 'تسجيل التلميذ في الخدمة',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
                           ),
-                    label: Text(
-                      _saving
-                          ? 'جاري الحفظ والترميز...'
-                          : 'تسجيل التلميذ في الخدمة',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
   }
 
   Widget _buildSectionHeader(String title, IconData icon) {

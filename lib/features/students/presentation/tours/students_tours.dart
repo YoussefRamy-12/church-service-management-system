@@ -189,7 +189,7 @@ class StudentsTours {
             targetId: 'import_excel_file_picker',
             titleAr: 'اختيار ملف Excel',
             bodyAr: 'اضغط لاختيار ملف Excel يحتوي على بيانات التلاميذ.',
-            expectedKind: TourTargetKind.button,
+            expectedKind: TourTargetKind.icon,
           ),
           TourStepDef(
             targetId: 'import_excel_confirm',

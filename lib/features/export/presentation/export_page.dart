@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/ui/app_ui.dart';
@@ -6,11 +7,13 @@ import '../../../app/ui/components/status_chip.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../service/presentation/service_providers.dart';
 import '../../students/presentation/student_providers.dart';
 import '../../students/domain/entities/sensitive_student_data.dart';
 import '../data/csv_export_repository.dart';
+import 'tours/export_tours.dart';
 
 class ExportPage extends ConsumerStatefulWidget {
   const ExportPage({
@@ -260,24 +263,27 @@ class _ExportPageState extends ConsumerState<ExportPage> {
   }
 
   Widget _buildExportButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton.icon(
-        onPressed: exporting ? null : _export,
-        icon: exporting
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Icons.download_rounded),
-        label: Text(exporting ? 'جاري التصدير...' : 'تصدير Excel'),
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+    return TourTarget(
+      id: ExportTourIds.actionButton,
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: exporting ? null : _export,
+          icon: exporting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.download_rounded),
+          label: Text(exporting ? 'جاري التصدير...' : 'تصدير Excel'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          ),
         ),
       ),
     );
@@ -329,6 +335,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
       body: AppContent(
         maxWidth: 760,
         child: ListView(
+          scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
           padding: EdgeInsets.fromLTRB(16, 20, 16, isMobile ? 104 : 24),
           children: [
             if (exporting)
@@ -342,18 +349,23 @@ class _ExportPageState extends ConsumerState<ExportPage> {
                 label: 'تم إنشاء ملف Excel بنجاح',
               ),
             if (exporting || _exportCompleted) const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: scope,
-              decoration: const InputDecoration(labelText: 'النطاق'),
-              items: scopeItems,
-              onChanged: (value) => setState(() {
-                scope = value!;
-                selectedStudentIds = {};
-              }),
+            TourTarget(
+              id: ExportTourIds.scopeSelector,
+              child: DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: scope,
+                decoration: const InputDecoration(labelText: 'النطاق'),
+                items: scopeItems,
+                onChanged: (value) => setState(() {
+                  scope = value!;
+                  selectedStudentIds = {};
+                }),
+              ),
             ),
             if (scope == 'stage') ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: stageId,
                 decoration: const InputDecoration(labelText: 'المرحلة'),
                 items: stages
@@ -374,6 +386,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
             if (scope == 'class' || scope == 'students') ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue:
                     visibleClasses.any((item) => item.id == selectedClassId)
                     ? selectedClassId
@@ -449,11 +462,20 @@ class _ExportPageState extends ConsumerState<ExportPage> {
                 ),
               ),
             const SizedBox(height: 14),
-            Text(
-              'الأعمدة المصدّرة',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+            TourTarget(
+              id: ExportTourIds.options,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 28),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    'الأعمدة المصدّرة',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
+                ),
+              ),
             ),
             const SizedBox(height: 6),
             Card(
