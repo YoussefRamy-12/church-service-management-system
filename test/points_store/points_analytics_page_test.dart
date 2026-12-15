@@ -9,6 +9,7 @@ import 'package:church_service_management_system/features/points_store/presentat
 import 'package:church_service_management_system/features/points_store/presentation/points_analytics_providers.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -174,6 +175,10 @@ ServantProfile _servant(String role, {String serviceId = _serviceId}) {
 }
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('ar');
+  });
+
   group('PointsAnalyticsPage', () {
     testWidgets('renders summary cards and both charts', (tester) async {
       final repository = _FakeAnalyticsRepository(result: _result());

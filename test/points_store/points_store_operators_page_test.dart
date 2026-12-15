@@ -139,8 +139,8 @@ void main() {
       expect(find.text('أمين الخدمة'), findsNWidgets(2));
       expect(find.text('خادم معلق'), findsNothing);
       expect(find.text('خادم غير نشط'), findsNothing);
-      expect(find.text('أمين المرحلة'), findsOneWidget);
-      expect(find.text('أمين الفصل'), findsOneWidget);
+      expect(find.text('أمين المرحلة'), findsNWidgets(2));
+      expect(find.text('أمين الفصل'), findsNWidgets(2));
       expect(find.text('يملك الصلاحية تلقائياً'), findsNWidgets(2));
       expect(
         find.byKey(const Key('points_store_switch_leader')),

@@ -224,9 +224,34 @@ Widget _page({
   );
 }
 
+Future<void> _pumpPosPage(
+  WidgetTester tester, {
+  required _FakePosRepository repository,
+  bool online = true,
+}) async {
+  // The POS keypad is a lazy GridView. Give the complete keypad a deterministic
+  // viewport so tests can tap its second row without depending on scroll state.
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(800, 1000);
+  addTearDown(tester.view.resetPhysicalSize);
+  await tester.pumpWidget(_page(repository: repository, online: online));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _enterAmountAndScan(WidgetTester tester, String amount) async {
   for (final digit in amount.split('')) {
-    await tester.tap(find.byKey(Key('pos_key_$digit')));
+    final key = find.byKey(Key('pos_key_$digit'));
+    if (key.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        key,
+        100,
+        scrollable: find.descendant(
+          of: find.byType(GridView),
+          matching: find.byType(Scrollable),
+        ),
+      );
+    }
+    await tester.tap(key);
     await tester.pump();
   }
   await tester.tap(find.byKey(const Key('pos_continue_to_scan')));
@@ -257,7 +282,7 @@ void main() {
       tester,
     ) async {
       final repository = _FakePosRepository();
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '50');
@@ -285,7 +310,7 @@ void main() {
 
     testWidgets('insufficient balance disables confirmation', (tester) async {
       final repository = _FakePosRepository()..balance = 20;
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '50');
@@ -303,7 +328,7 @@ void main() {
 
     testWidgets('invalid QR is ignored before any lookup', (tester) async {
       final repository = _FakePosRepository();
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '25');
@@ -319,7 +344,7 @@ void main() {
     ) async {
       final repository = _FakePosRepository()
         ..spendError = const PointsStoreRpcException(unknownOutcome: true);
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '50');
@@ -352,7 +377,7 @@ void main() {
     testWidgets('double tap sends one spend request', (tester) async {
       final repository = _FakePosRepository()
         ..spendGate = Completer<void>();
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '50');
@@ -370,7 +395,7 @@ void main() {
 
     testWidgets('undo success displays refunded receipt', (tester) async {
       final repository = _FakePosRepository();
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '50');
@@ -393,7 +418,7 @@ void main() {
     testWidgets('unknown undo retry reuses its operation ID', (tester) async {
       final repository = _FakePosRepository()
         ..undoError = const PointsStoreRpcException(unknownOutcome: true);
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '50');
@@ -421,7 +446,7 @@ void main() {
           code: '55000',
           backendMessage: 'pos_undo_window_expired',
         );
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '50');
@@ -443,7 +468,7 @@ void main() {
           code: '23505',
           backendMessage: 'spend_already_refunded',
         );
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await _enterAmountAndScan(tester, '50');
@@ -482,7 +507,7 @@ void main() {
             isRefunded: true,
           ),
         ];
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('عملياتي الأخيرة'));
@@ -508,7 +533,7 @@ void main() {
             createdAt: DateTime.now().subtract(const Duration(minutes: 11)),
           ),
         ];
-      await tester.pumpWidget(_page(repository: repository));
+      await _pumpPosPage(tester, repository: repository);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('عملياتي الأخيرة'));
@@ -519,7 +544,7 @@ void main() {
 
     testWidgets('offline blocks the complete POS screen', (tester) async {
       final repository = _FakePosRepository();
-      await tester.pumpWidget(_page(repository: repository, online: false));
+      await _pumpPosPage(tester, repository: repository, online: false);
       await tester.pumpAndSettle();
 
       expect(find.text('نقطة البيع تحتاج اتصالاً بالإنترنت'), findsOneWidget);

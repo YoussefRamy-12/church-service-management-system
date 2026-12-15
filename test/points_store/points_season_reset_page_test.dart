@@ -125,7 +125,15 @@ Widget _harness({
   ),
 );
 
+Future<void> _scrollToResetForm(WidgetTester tester) async {
+  // The form is in the final lazy ListView section and is below the initial
+  // viewport on the standard 800x600 widget-test surface.
+  await tester.drag(find.byType(ListView).first, const Offset(0, -1200));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _fillForm(WidgetTester tester) async {
+  await _scrollToResetForm(tester);
   await tester.enterText(find.byType(TextField).at(0), 'خدمة اختبار');
   await tester.enterText(find.byType(TextField).at(1), 'test-password');
   await tester.pump();
@@ -170,6 +178,7 @@ void main() {
   testWidgets('submit stays disabled until both required fields are filled', (tester) async {
     await tester.pumpWidget(_harness(resetRepository: _ResetRepository(), analytics: _Analytics()));
     await tester.pumpAndSettle();
+    await _scrollToResetForm(tester);
     expect(tester.widget<FilledButton>(
       find.byKey(const Key('points_season_reset_submit')),
     ).onPressed, isNull);
@@ -234,6 +243,7 @@ void main() {
       online: false,
     ));
     await tester.pumpAndSettle();
+    await _scrollToResetForm(tester);
 
     expect(find.text('هذه الشاشة تحتاج اتصالاً بالإنترنت'), findsAtLeastNWidgets(1));
     expect(tester.widget<FilledButton>(
