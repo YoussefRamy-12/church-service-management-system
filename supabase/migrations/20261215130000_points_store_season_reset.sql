@@ -63,12 +63,7 @@ AS $function$
   SELECT p_actor IS NOT NULL
     AND p_service_id IS NOT NULL
     AND (
-      EXISTS (
-        SELECT 1
-        FROM public.system_administrators sa
-        WHERE sa.auth_user_id = p_actor
-          AND sa.status = 'active'
-      )
+      (SELECT private.is_user_super_admin(p_actor))
       OR EXISTS (
         SELECT 1
         FROM public.servant_profiles sp
