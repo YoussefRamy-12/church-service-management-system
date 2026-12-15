@@ -15,10 +15,10 @@ abstract final class ServiceSettingsTourIds {
   static const systemSettingsOverview = 'system-settings-overview';
 }
 
-/// Guided tour for [ServiceSettingsPage] (excluded for `overall_helper`).
+/// Guided tour for [ServiceSettingsPage], matching its page access gate.
 final serviceSettingsTour = ScreenTour(
   screenId: 'service_settings',
-  rolePredicate: (role) => role != 'overall_helper',
+  rolePredicate: (role) => role == 'super_admin' || role == 'overall_leader',
   steps: const [
     TourStepDef(
       targetId: ServiceSettingsTourIds.serviceSettingsOverview,

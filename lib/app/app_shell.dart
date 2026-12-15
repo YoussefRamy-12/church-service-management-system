@@ -5,11 +5,22 @@ import 'package:go_router/go_router.dart';
 import '../core/sync/sync_engine_provider.dart';
 import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/auth/servant_role_normalization.dart';
 import '../core/tour/tour.dart';
-import 'tours/shell_tour.dart';
+import '../core/sync/sync_tours.dart';
+import '../features/attendance/presentation/tours/attendance_tours.dart';
+import '../features/export/presentation/tours/export_tours.dart';
+import '../features/follow_up/presentation/tours/follow_up_tours.dart';
+import '../features/help/tours/help_tour.dart';
+import '../features/reports/presentation/tours/reports_tours.dart';
+import '../features/servants/presentation/tours/servants_tours.dart';
+import '../features/service/presentation/tours/dashboard_tours.dart';
+import '../features/service/presentation/tours/service_settings_tours.dart';
+import '../features/settings/presentation/tours/account_settings_tour.dart';
+import '../features/spiritual_notebook/presentation/tours/notebook_tours.dart';
+import '../features/students/presentation/tours/students_tours.dart';
+import '../features/weekly_prep/presentation/tours/weekly_prep_tours.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
@@ -18,6 +29,108 @@ import 'design/app_spacing.dart';
 import 'ui/app_ui.dart';
 import 'ui/components/sync_badge.dart';
 import 'ui/responsive.dart';
+
+({ScreenTour? tour, TourLaunchMode mode, bool ready}) _resolveServiceTour(
+  String location, {
+  required String serviceId,
+  required String role,
+  required bool canAddStudents,
+}) {
+  final prefix = '/service/$serviceId';
+  final path = location.startsWith(prefix)
+      ? location.substring(prefix.length)
+      : location;
+  if (path == '/dashboard') {
+    return (tour: dashboardTourForRole(role), mode: TourLaunchMode.automatic, ready: false);
+  }
+  if (path.startsWith('/stage/')) {
+    return (
+      tour: path.contains('/class/') ? classDashboardTour : stageDashboardTour,
+      mode: TourLaunchMode.prompt,
+      ready: true,
+    );
+  }
+  if (path == '/students') {
+    return (tour: StudentsTours.studentsTour(canAdd: canAddStudents), mode: TourLaunchMode.automatic, ready: false);
+  }
+  if (path == '/attendance') {
+    return (tour: meetingListTour, mode: TourLaunchMode.automatic, ready: true);
+  }
+  if (path.startsWith('/attendance/class-picker/')) {
+    return (tour: attendanceClassPickerTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path.startsWith('/attendance/session/')) {
+    return (tour: attendanceSessionTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/settings/meetings') {
+    return (tour: meetingSchedulesTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/follow-up') {
+    return (tour: followUpHubTour, mode: TourLaunchMode.automatic, ready: true);
+  }
+  if (path == '/reports') {
+    return (tour: reportsTour, mode: TourLaunchMode.automatic, ready: true);
+  }
+  if (path == '/prep') {
+    return (tour: weeklyPrepTour, mode: TourLaunchMode.automatic, ready: true);
+  }
+  if (path == '/spiritual-notebook') {
+    return (tour: spiritualNotebookTour, mode: TourLaunchMode.automatic, ready: true);
+  }
+  if (path.startsWith('/spiritual-notebook/student/')) {
+    return (tour: spiritualNotebookStudentTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path.startsWith('/help')) {
+    return (tour: helpTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/servants') {
+    return (tour: servantsTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/export') {
+    return (tour: exportTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/graduation') {
+    return (tour: graduationTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/my-settings') {
+    return (tour: accountSettingsTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/settings') {
+    return (tour: serviceSettingsTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/settings/branding') {
+    return (tour: serviceBrandingTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/settings/structure') {
+    return (tour: structureSettingsTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  if (path == '/settings/system') {
+    return (tour: systemSettingsTour, mode: TourLaunchMode.prompt, ready: true);
+  }
+  return (tour: null, mode: TourLaunchMode.prompt, ready: true);
+}
+
+Widget _buildScreenTourHost({
+  required String location,
+  required String serviceId,
+  required String role,
+  required bool canAddStudents,
+  required Widget child,
+}) {
+  final config = _resolveServiceTour(
+    location,
+    serviceId: serviceId,
+    role: role,
+    canAddStudents: canAddStudents,
+  );
+  return TourScreenHost(
+    tour: config.tour,
+    role: role,
+    mode: config.mode,
+    ready: config.ready,
+    child: child,
+  );
+}
 
 /// Responsive application navigation for service-scoped routes.
 class AppShell extends ConsumerWidget {
@@ -130,13 +243,21 @@ class AppShell extends ConsumerWidget {
             bottom: false,
             child: _ShellTopBar(
               title: pageTitle,
-              tourRole: isSuperAdmin ? 'system_admin' : (role ?? 'servant'),
               showSyncBadge: !isDesktop,
               onSyncTap: () => context.go('/sync'),
               onHelpTap: () => context.go('/service/$serviceId/help'),
             ),
           ),
-        Expanded(child: child),
+        Expanded(
+          child: _buildScreenTourHost(
+            location: location,
+            serviceId: serviceId,
+            role: isSuperAdmin ? 'super_admin' : (role ?? 'authenticated'),
+            canAddStudents:
+                isSuperAdmin || (profile != null && profile.isActive),
+            child: child,
+          ),
+        ),
       ],
     );
 
@@ -584,14 +705,12 @@ class _DestinationIcon extends StatelessWidget {
 class _ShellTopBar extends StatefulWidget {
   const _ShellTopBar({
     required this.title,
-    required this.tourRole,
     required this.showSyncBadge,
     required this.onSyncTap,
     required this.onHelpTap,
   });
 
   final String title;
-  final String tourRole;
   final bool showSyncBadge;
   final VoidCallback onSyncTap;
   final VoidCallback onHelpTap;
@@ -601,14 +720,6 @@ class _ShellTopBar extends StatefulWidget {
 }
 
 class _ShellTopBarState extends State<_ShellTopBar> {
-  TourRunner? _tourRunner;
-
-  @override
-  void dispose() {
-    _tourRunner?.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -645,26 +756,16 @@ class _ShellTopBarState extends State<_ShellTopBar> {
               if (value == 'help') {
                 widget.onHelpTap();
               } else if (value == 'tour') {
-                final scope = TourRegistryScope.maybeOf(context);
-                if (scope == null) {
+                final runtime = TourRuntimeScope.maybeOf(context);
+                if (runtime == null) return;
+                final replayed = await runtime.replayCurrentScreen();
+                if (!replayed && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('لا توجد جولة متاحة لهذه الشاشة حالياً.'),
                     ),
                   );
-                  return;
                 }
-                final prefs = await SharedPreferences.getInstance();
-                if (!context.mounted) return;
-                final runner = _tourRunner ??= TourRunner(
-                  preferences: TourPreferences(prefs),
-                );
-                await runner.enqueue(
-                  context,
-                  shellTour,
-                  role: widget.tourRole,
-                  forceReplay: true,
-                );
               }
             },
             itemBuilder: (context) => const [
