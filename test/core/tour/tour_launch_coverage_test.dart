@@ -63,7 +63,7 @@ void main() {
       ),
       'weekly_prep': ('lib/app/app_shell.dart', 'weeklyPrepTour'),
       'reports': ('lib/app/app_shell.dart', 'reportsTour'),
-      'servants': ('lib/app/app_shell.dart', 'servantsTour'),
+      'servants': ('lib/app/app_shell.dart', 'servantsTourForRole(role)'),
       'export': ('lib/app/app_shell.dart', 'tour: exportTour'),
       'graduation': ('lib/app/app_shell.dart', 'tour: graduationTour'),
       'service_settings': (

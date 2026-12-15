@@ -84,7 +84,7 @@ import 'ui/responsive.dart';
     return (tour: helpTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/servants') {
-    return (tour: servantsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+    return (tour: servantsTourForRole(role), mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/export') {
     return (tour: exportTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);

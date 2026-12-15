@@ -22,10 +22,6 @@ final ScreenTour servantsTour = ScreenTour(
       targetId: ServantsTourIds.addServant,
       titleAr: 'إضافة خادم',
       bodyAr: 'اضغط هنا لإضافة خادم جديد وتحديد دوره في الخدمة.',
-      permissionPredicate: (role) =>
-          role == 'super_admin' ||
-          role == 'overall_leader' ||
-          role == 'overall_helper',
     ),
     const TourStepDef(
       targetId: ServantsTourIds.filterButton,
@@ -39,3 +35,28 @@ final ScreenTour servantsTour = ScreenTour(
     ),
   ],
 );
+
+/// Returns the Servants tour with its management step gated by the real page
+/// permission for the active role.
+ScreenTour servantsTourForRole(String role) {
+  final canAssign = role == 'super_admin' ||
+      role == 'overall_leader' ||
+      role == 'overall_helper';
+  final addStep = servantsTour.steps.first;
+  return ScreenTour(
+    screenId: servantsTour.screenId,
+    rolePredicate: servantsTour.rolePredicate,
+    steps: [
+      TourStepDef(
+        targetId: addStep.targetId,
+        titleAr: addStep.titleAr,
+        bodyAr: addStep.bodyAr,
+        shape: addStep.shape,
+        align: addStep.align,
+        beforeStep: addStep.beforeStep,
+        permissionPredicate: () => canAssign,
+      ),
+      ...servantsTour.steps.skip(1),
+    ],
+  );
+}

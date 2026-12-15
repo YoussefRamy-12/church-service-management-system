@@ -38,7 +38,7 @@ final _promptCases = <_PromptTourCase>[
   _PromptTourCase('create follow-up case', createFollowUpCaseTour, 'overall_leader'),
   _PromptTourCase('follow-up case details', followUpCaseDetailsTour, 'overall_leader'),
   _PromptTourCase('help center', helpTour, 'class_servant'),
-  _PromptTourCase('servants read-only for class leader', servantsTour, 'class_leader'),
+  _PromptTourCase('servants read-only for class leader', servantsTourForRole('class_leader'), 'class_leader'),
   _PromptTourCase('service settings', serviceSettingsTour, 'overall_leader'),
   _PromptTourCase('structure settings', structureSettingsTour, 'overall_leader'),
   _PromptTourCase('service branding', serviceBrandingTour, 'overall_leader'),
@@ -206,9 +206,14 @@ void main() {
     }
 
     expect(servantsTour.rolePredicate!('class_leader'), isTrue);
-    final addServantStep = servantsTour.steps.first;
-    expect(addServantStep.permissionPredicate!('class_leader'), isFalse);
-    expect(addServantStep.permissionPredicate!('overall_helper'), isTrue);
+    expect(
+      servantsTourForRole('class_leader').steps.first.permissionPredicate!(),
+      isFalse,
+    );
+    expect(
+      servantsTourForRole('overall_helper').steps.first.permissionPredicate!(),
+      isTrue,
+    );
     expect(structureSettingsTour.rolePredicate!('overall_helper'), isTrue);
     expect(structureSettingsTour.rolePredicate!('class_servant'), isFalse);
     expect(structureSettingsTour.rolePredicate!('class_leader'), isFalse);
