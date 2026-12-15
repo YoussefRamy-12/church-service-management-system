@@ -48,24 +48,24 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
   }
 
   Future<void> _exportPointsCards() async {
+    var serviceName = 'خدمة التربية الكنسية';
     try {
       final service = await ref
           .read(serviceRepositoryProvider)
           .getService(widget.serviceId);
-      if (!mounted) return;
-      await showPointsCardsExportDialog(
-        context,
-        serviceId: widget.serviceId,
-        serviceName: service?.name ?? 'خدمة التربية الكنسية',
-        classId: widget.classId,
-        className: widget.className,
-      );
+      serviceName = service?.name ?? serviceName;
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تحميل بيانات الخدمة لتصدير البطاقات.')),
-      );
+      // The export dialog still checks connectivity and shows the required
+      // online-only message when service metadata cannot be refreshed.
     }
+    if (!mounted) return;
+    await showPointsCardsExportDialog(
+      context,
+      serviceId: widget.serviceId,
+      serviceName: serviceName,
+      classId: widget.classId,
+      className: widget.className,
+    );
   }
 
   Future<void> _downloadClassCards(List<Student> students) async {

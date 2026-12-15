@@ -5,6 +5,7 @@ import '../../../app/ui/app_ui.dart';
 import '../domain/entities/points_card.dart';
 import 'points_analytics_providers.dart';
 import 'points_cards_export_dialog.dart';
+import 'points_cards_providers.dart';
 
 class PointsCardsPage extends ConsumerStatefulWidget {
   const PointsCardsPage({
@@ -29,6 +30,7 @@ class _PointsCardsPageState extends ConsumerState<PointsCardsPage> {
   String _selectedClassId = _allClasses;
   bool _loading = true;
   bool _failed = false;
+  bool _offline = false;
 
   @override
   void initState() {
@@ -38,6 +40,16 @@ class _PointsCardsPageState extends ConsumerState<PointsCardsPage> {
 
   Future<void> _loadOptions() async {
     try {
+      final online = await ref.read(pointsCardsConnectivityProvider).isOnline;
+      if (!online) {
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _offline = true;
+          _failed = false;
+        });
+        return;
+      }
       final values = await Future.wait([
         widget.loadServiceName(),
         widget.loadClasses(),
@@ -48,6 +60,7 @@ class _PointsCardsPageState extends ConsumerState<PointsCardsPage> {
         _classes = values[1] as List<PointsCardsClass>;
         _loading = false;
         _failed = false;
+        _offline = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -87,6 +100,17 @@ class _PointsCardsPageState extends ConsumerState<PointsCardsPage> {
               const SizedBox(height: 18),
               if (_loading)
                 const Center(child: CircularProgressIndicator())
+              else if (_offline)
+                EmptyState(
+                  icon: Icons.wifi_off_rounded,
+                  title: 'غير متصل بالإنترنت',
+                  message: 'تصدير بطاقات النقاط يحتاج اتصالاً بالإنترنت',
+                  action: OutlinedButton.icon(
+                    onPressed: _loadOptions,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('إعادة المحاولة'),
+                  ),
+                )
               else if (_failed)
                 EmptyState(
                   icon: Icons.error_outline_rounded,

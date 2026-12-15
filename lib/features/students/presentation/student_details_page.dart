@@ -137,30 +137,29 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
   }
 
   Future<void> _exportPointsCard() async {
+    var serviceName = 'خدمة التربية الكنسية';
     try {
       final service = await ref
           .read(serviceRepositoryProvider)
           .getService(student.serviceId);
-      if (!mounted) return;
-      final className = _studentClassName == null
-          ? null
-          : (_studentStageName == null
-                ? _studentClassName
-                : '$_studentStageName • $_studentClassName');
-      await showPointsCardsExportDialog(
-        context,
-        serviceId: student.serviceId,
-        serviceName: service?.name ?? 'خدمة التربية الكنسية',
-        className: className,
-        studentIds: [student.id],
-        singleStudent: true,
-      );
+      serviceName = service?.name ?? serviceName;
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تحميل بيانات الخدمة لتصدير البطاقة.')),
-      );
+      // The export dialog reports the online-only requirement if disconnected.
     }
+    if (!mounted) return;
+    final className = _studentClassName == null
+        ? null
+        : (_studentStageName == null
+              ? _studentClassName
+              : '$_studentStageName • $_studentClassName');
+    await showPointsCardsExportDialog(
+      context,
+      serviceId: student.serviceId,
+      serviceName: serviceName,
+      className: className,
+      studentIds: [student.id],
+      singleStudent: true,
+    );
   }
 
   bool _canApprove(String role) =>
