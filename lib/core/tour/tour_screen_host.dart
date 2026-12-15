@@ -15,14 +15,14 @@ class TourScreenHost extends StatelessWidget {
     super.key,
     required this.child,
     required this.tour,
-    required this.role,
+    this.role,
     required this.mode,
     this.ready = true,
   });
 
   final Widget child;
   final ScreenTour? tour;
-  final String role;
+  final String? role;
   final TourLaunchMode mode;
   final bool ready;
 
@@ -32,7 +32,7 @@ class TourScreenHost extends StatelessWidget {
       child: _TourScreenLaunchLayer(
         child: child,
         tour: tour,
-        role: role,
+        role: role ?? TourRoleScope.maybeOf(context) ?? 'authenticated',
         mode: mode,
         ready: ready,
       ),
@@ -65,6 +65,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
   Timer? _retryTimer;
   bool _launchChecked = false;
   bool _promptVisible = false;
+  int _targetWaitAttempts = 0;
   TourRuntime? _runtime;
 
   @override
@@ -81,6 +82,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
         oldWidget.mode != widget.mode ||
         oldWidget.ready != widget.ready) {
       _launchChecked = false;
+      _targetWaitAttempts = 0;
       _promptVisible = false;
       _retryTimer?.cancel();
       _bindRuntime();
@@ -126,6 +128,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
     if (registry == null ||
         firstTarget == null ||
         !registry.isMounted(firstTarget)) {
+      if (_targetWaitAttempts++ >= 50) return;
       _retryTimer?.cancel();
       _retryTimer = Timer(const Duration(milliseconds: 120), () {
         if (mounted) _checkLaunch();

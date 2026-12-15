@@ -81,6 +81,20 @@ class _CurrentScreenTour {
   final String role;
 }
 
+/// Shares the authenticated user's normalized role with nested pushed pages.
+class TourRoleScope extends InheritedWidget {
+  const TourRoleScope({super.key, required this.role, required super.child});
+
+  final String role;
+
+  static String? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<TourRoleScope>()
+      ?.role;
+
+  @override
+  bool updateShouldNotify(TourRoleScope oldWidget) => role != oldWidget.role;
+}
+
 /// Provides one [TourRuntime] for the entire routed application.
 class TourRuntimeScope extends StatefulWidget {
   const TourRuntimeScope({super.key, required this.child});
