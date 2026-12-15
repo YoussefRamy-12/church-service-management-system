@@ -122,6 +122,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
       context: context,
       tour: tour,
       role: widget.role,
+      onReplay: _replayCurrentScreen,
     );
     _scheduleLaunchCheck();
   }
@@ -174,6 +175,21 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
         !runtime.preferences.isPromptDismissed(tour.screenId, widget.role)) {
       setState(() => _promptVisible = true);
     }
+  }
+
+  Future<void> _replayCurrentScreen() async {
+    final runtime = _runtime;
+    final tour = widget.tour;
+    if (runtime == null || tour == null) return;
+    if (_promptVisible && mounted) {
+      setState(() => _promptVisible = false);
+    }
+    await runtime.start(
+      context,
+      tour,
+      role: widget.role,
+      forceReplay: true,
+    );
   }
 
   Future<void> _startPromptTour() async {

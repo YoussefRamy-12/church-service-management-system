@@ -20,6 +20,7 @@ class TourRuntime {
     required BuildContext context,
     required ScreenTour tour,
     required String role,
+    Future<void> Function()? onReplay,
   }) {
     _screens.removeWhere((screen) => identical(screen.token, token));
     _screens.add(_CurrentScreenTour(
@@ -27,6 +28,7 @@ class TourRuntime {
       context: context,
       tour: tour,
       role: role,
+      onReplay: onReplay,
     ));
   }
 
@@ -50,12 +52,16 @@ class TourRuntime {
         _screens.removeLast();
         continue;
       }
-      await runner.enqueue(
-        current.context,
-        current.tour,
-        role: current.role,
-        forceReplay: true,
-      );
+      if (current.onReplay != null) {
+        await current.onReplay!();
+      } else {
+        await runner.enqueue(
+          current.context,
+          current.tour,
+          role: current.role,
+          forceReplay: true,
+        );
+      }
       return true;
     }
     return false;
@@ -73,12 +79,14 @@ class _CurrentScreenTour {
     required this.context,
     required this.tour,
     required this.role,
+    this.onReplay,
   });
 
   final Object token;
   final BuildContext context;
   final ScreenTour tour;
   final String role;
+  final Future<void> Function()? onReplay;
 }
 
 /// Shares the authenticated user's normalized role with nested pushed pages.
