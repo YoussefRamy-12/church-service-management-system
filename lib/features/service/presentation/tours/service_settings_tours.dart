@@ -28,8 +28,15 @@ final serviceSettingsTour = ScreenTour(
   ],
 );
 
+/// Only roles admitted by [StructureSettingsPage]'s management gate.
+bool _canManageStructureTour(String role) =>
+    role == 'super_admin' ||
+    role == 'overall_leader' ||
+    role == 'overall_helper';
+
 /// Guided tour for [StructureSettingsPage].
 const structureSettingsTour = ScreenTour(
+  rolePredicate: _canManageStructureTour,
   screenId: 'structure_settings',
   steps: [
     TourStepDef(

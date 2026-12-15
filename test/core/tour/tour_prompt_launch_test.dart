@@ -171,6 +171,9 @@ void main() {
     }
 
     expect(servantsTour.rolePredicate!('class_leader'), isTrue);
+    expect(structureSettingsTour.rolePredicate!('overall_helper'), isTrue);
+    expect(structureSettingsTour.rolePredicate!('class_servant'), isFalse);
+    expect(structureSettingsTour.rolePredicate!('class_leader'), isFalse);
     expect(systemSettingsTour.rolePredicate, isNull);
   });
 }
