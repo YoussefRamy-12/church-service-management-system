@@ -9,6 +9,7 @@ class TourPreferences {
   static const String autoToursEnabledKey = 'onboarding_auto_tours_enabled';
   static const String _seenPrefix = 'onboarding_seen_';
   static const String _seenSuffix = '_v1';
+  static const String _replayNextTourKey = 'onboarding_replay_next_tour';
 
   /// Builds the preference key for [screenId] and [role].
   static String seenKey(String screenId, String role) =>
@@ -32,6 +33,18 @@ class TourPreferences {
   /// Clears the seen flag for [screenId] and [role] (used on Replay).
   Future<bool> clearSeen(String screenId, String role) =>
       _prefs.remove(seenKey(screenId, role));
+
+  /// Requests one manual replay on the next screen that starts a tour.
+  /// This bypasses the automatic-tour preference for that one tour only.
+  Future<bool> requestReplayNextTour() =>
+      _prefs.setBool(_replayNextTourKey, true);
+
+  /// Consumes the one-time manual replay request, if present.
+  Future<bool> consumeReplayNextTour() async {
+    final shouldReplay = _prefs.getBool(_replayNextTourKey) ?? false;
+    if (shouldReplay) await _prefs.remove(_replayNextTourKey);
+    return shouldReplay;
+  }
 
   /// Clears all `onboarding_seen_*_v1` keys.
   Future<void> clearAllSeenTours() async {

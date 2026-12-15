@@ -177,6 +177,48 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+
+  testWidgets('manual replay request starts once when automatic tours are disabled', (tester) async {
+    const tour = ScreenTour(
+      screenId: 'manual_replay',
+      steps: [
+        TourStepDef(
+          targetId: 'target_1',
+          titleAr: 'إعادة الجولة',
+          bodyAr: 'تبدأ الجولة بطلب يدوي حتى عند إيقاف التلقائي.',
+        ),
+      ],
+    );
+
+    await tourPrefs.setAutoToursEnabled(false);
+    await tourPrefs.requestReplayNextTour();
+
+    await tester.pumpWidget(
+      buildHarness(
+        size: const Size(390, 844),
+        textScale: 1.0,
+        onReady: (ctx) => runner.enqueue(ctx, tour, role: 'admin'),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('start_tour_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('إعادة الجولة'), findsOneWidget);
+    expect(tourPrefs.isSeen('manual_replay', 'admin'), isTrue);
+
+    await tester.tap(find.text('تخطي الجولة'));
+    await tester.pumpAndSettle();
+
+    await runner.enqueue(
+      tester.element(find.byKey(const Key('start_tour_btn'))),
+      tour,
+      role: 'admin',
+    );
+    await tester.pumpAndSettle();
+    expect(runner.isRunning, isFalse);
+  });
+
   testWidgets('Esc key closes active tour', (tester) async {
     const tour = ScreenTour(
       screenId: 'esc_test',

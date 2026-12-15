@@ -89,7 +89,11 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                       key: const Key('help_replay_tour_button'),
                       onPressed: () async {
                         final prefs = await SharedPreferences.getInstance();
-                        await TourPreferences(prefs).clearAllSeenTours();
+                        if (!context.mounted) return;
+                        final tourPreferences = TourPreferences(prefs);
+                        await tourPreferences.clearAllSeenTours();
+                        if (!context.mounted) return;
+                        await tourPreferences.requestReplayNextTour();
                         if (!context.mounted) return;
                         final serviceId = servantProfile.value?.serviceId;
                         context.go(serviceId == null

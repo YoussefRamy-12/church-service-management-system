@@ -68,7 +68,10 @@ class TourRunner with WidgetsBindingObserver {
   }) async {
     if (_isDisposed) return;
 
-    if (forceReplay) {
+    final replayRequested = await preferences.consumeReplayNextTour();
+    final shouldForceReplay = forceReplay || replayRequested;
+
+    if (shouldForceReplay) {
       await preferences.clearSeen(tour.screenId, role);
     } else {
       if (!preferences.autoToursEnabled) return;
@@ -90,7 +93,7 @@ class TourRunner with WidgetsBindingObserver {
       context: context,
       tour: tour,
       role: role,
-      forceReplay: forceReplay,
+      forceReplay: shouldForceReplay,
     ));
 
     if (!_isRunning) {
