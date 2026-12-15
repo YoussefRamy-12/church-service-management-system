@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/ui/app_ui.dart';
 import '../domain/entities/points_card.dart';
 import 'points_cards_error_messages.dart';
 import 'points_cards_providers.dart';
@@ -134,25 +133,29 @@ class _PointsCardsExportDialogState
           children: [
             const Text('اختر قيمة النقاط التي ستظهر على البطاقة:'),
             const SizedBox(height: 8),
-            RadioListTile<PointsCardsMetric>(
-              key: const Key('points_cards_metric_balance'),
-              contentPadding: EdgeInsets.zero,
-              value: PointsCardsMetric.currentBalance,
+            RadioGroup<PointsCardsMetric>(
               groupValue: _metric,
               onChanged: _exporting
                   ? null
-                  : (value) => setState(() => _metric = value!),
-              title: const Text('الرصيد الحالي'),
-            ),
-            RadioListTile<PointsCardsMetric>(
-              key: const Key('points_cards_metric_earned'),
-              contentPadding: EdgeInsets.zero,
-              value: PointsCardsMetric.seasonEarned,
-              groupValue: _metric,
-              onChanged: _exporting
-                  ? null
-                  : (value) => setState(() => _metric = value!),
-              title: const Text('إجمالي المكتسب في الموسم'),
+                  : (value) {
+                      if (value != null) setState(() => _metric = value);
+                    },
+              child: Column(
+                children: [
+                  RadioListTile<PointsCardsMetric>(
+                    key: const Key('points_cards_metric_balance'),
+                    contentPadding: EdgeInsets.zero,
+                    value: PointsCardsMetric.currentBalance,
+                    title: const Text('الرصيد الحالي'),
+                  ),
+                  RadioListTile<PointsCardsMetric>(
+                    key: const Key('points_cards_metric_earned'),
+                    contentPadding: EdgeInsets.zero,
+                    value: PointsCardsMetric.seasonEarned,
+                    title: const Text('إجمالي المكتسب في الموسم'),
+                  ),
+                ],
+              ),
             ),
             Text(
               'الرصيد الحالي يشمل المكتسب والمرتجعات والمصروفات والتعديلات؛ إجمالي المكتسب يجمع عمليات الكسب والتعديلات فقط.',

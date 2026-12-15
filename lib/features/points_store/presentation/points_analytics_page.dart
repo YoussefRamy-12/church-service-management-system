@@ -669,7 +669,7 @@ class _PointsAnalyticsPageState extends ConsumerState<PointsAnalyticsPage> {
       isCurved: true,
       color: color,
       barWidth: 3,
-      dotData: FlDotData(show: true),
+      dotData: const FlDotData(show: true),
     );
   }
 

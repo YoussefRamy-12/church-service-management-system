@@ -97,16 +97,16 @@ void main() {
       findsOneWidget,
     );
     expect(
-      tester.widget<RadioListTile<PointsCardsMetric>>(
-        find.byKey(const Key('points_cards_metric_balance')),
+      tester.widget<RadioGroup<PointsCardsMetric>>(
+        find.byType(RadioGroup<PointsCardsMetric>),
       ).groupValue,
       PointsCardsMetric.currentBalance,
     );
     await tester.tap(find.byKey(const Key('points_cards_metric_earned')));
     await tester.pump();
     expect(
-      tester.widget<RadioListTile<PointsCardsMetric>>(
-        find.byKey(const Key('points_cards_metric_earned')),
+      tester.widget<RadioGroup<PointsCardsMetric>>(
+        find.byType(RadioGroup<PointsCardsMetric>),
       ).groupValue,
       PointsCardsMetric.seasonEarned,
     );
