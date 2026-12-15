@@ -119,6 +119,9 @@ class TourRuntimeScope extends StatefulWidget {
       .dependOnInheritedWidgetOfExactType<_TourRuntimeInherited>()
       ?.runtime;
 
+  static bool isPresent(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_TourRuntimeInherited>() != null;
+
   @override
   State<TourRuntimeScope> createState() => _TourRuntimeScopeState();
 }

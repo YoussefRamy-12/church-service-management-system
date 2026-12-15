@@ -139,6 +139,10 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
 
     final runtime = TourRuntimeScope.maybeOf(tourContext);
     if (runtime == null) {
+      if (!TourRuntimeScope.isPresent(tourContext)) {
+        _studentsTourPendingRole = null;
+        return;
+      }
       if (attempts >= 50) {
         _studentsTourPendingRole = null;
         return;

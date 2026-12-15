@@ -61,6 +61,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
     final runtime = TourRuntimeScope.maybeOf(tourContext);
     if (runtime == null) {
+      if (!TourRuntimeScope.isPresent(tourContext)) return;
       if (attempts >= 50) return;
       await Future<void>.delayed(const Duration(milliseconds: 120));
       if (!mounted || !tourContext.mounted) return;
