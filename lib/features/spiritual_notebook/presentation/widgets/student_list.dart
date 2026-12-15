@@ -85,7 +85,7 @@ class _StudentListState extends State<_StudentList> {
               id: NotebookTourIds.firstStudentRow,
               child: EmptyState(
                 icon: Icons.search_off_rounded,
-                title: statusFilter == 2 && query.isEmpty ? 'لا يوجد تلاميذ بانتظار التسجيل' : 'لم يتم العثور על תلميذ',
+                title: statusFilter == 2 && query.isEmpty ? 'لا يوجد تلاميذ بانتظار التسجيل' : 'لم يتم العثور على تلاميذ',
                 message: query.isNotEmpty ? 'لا يوجد تلميذ يطابق بحثك.' : 'جرّب عرض كل التلاميذ أو تغيير الفصل.',
                 action: statusFilter != 0 ? OutlinedButton(onPressed: () => setState(() => statusFilter = 0), child: const Text('عرض الكل')) : null,
               ),
