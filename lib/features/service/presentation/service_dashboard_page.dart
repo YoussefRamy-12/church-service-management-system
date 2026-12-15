@@ -33,6 +33,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   String? _assignedClassLabel;
   bool _scopeLoaded = false;
   String? _onboardingTourScheduledForRole;
+  TourRunner? _dashboardTourRunner;
 
   Future<void> _addStudent() async {
     final repository = ref.read(serviceRepositoryProvider);
@@ -69,6 +70,12 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   void initState() {
     super.initState();
     Future.microtask(_refreshDashboardData);
+  }
+
+  @override
+  void dispose() {
+    _dashboardTourRunner?.dispose();
+    super.dispose();
   }
 
   Future<void> _refreshDashboardData() async {
@@ -178,23 +185,32 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
               final isMobile = constraints.maxWidth < 600;
 
               final tour = role != null ? dashboardTourForRole(role) : null;
-              if (_scopeLoaded &&
-                  role != null &&
-                  (!isClassScoped || assignedClassId != null) &&
-                  _onboardingTourScheduledForRole != role &&
-                  tour != null) {
-                _onboardingTourScheduledForRole = role;
-                WidgetsBinding.instance.addPostFrameCallback((_) async {
-                  if (!mounted) return;
-                  final prefs = await SharedPreferences.getInstance();
-                  if (!context.mounted) return;
-                  final runner = TourRunner(preferences: TourPreferences(prefs));
-                  await runner.enqueue(context, tour, role: role);
-                });
-              }
-
               return TourRegistryScope(
-                child: ListView(
+                child: Builder(
+                  builder: (tourContext) {
+                    if (_scopeLoaded &&
+                        role != null &&
+                        (!isClassScoped || assignedClassId != null) &&
+                        _onboardingTourScheduledForRole != role &&
+                        tour != null) {
+                      _onboardingTourScheduledForRole = role;
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!mounted || !tourContext.mounted) return;
+                        final prefs = await SharedPreferences.getInstance();
+                        if (!mounted || !tourContext.mounted) return;
+                        final runner = TourRunner(
+                          preferences: TourPreferences(prefs),
+                        );
+                        _dashboardTourRunner = runner;
+                        await runner.enqueue(
+                          tourContext,
+                          tour,
+                          role: role,
+                        );
+                      });
+                    }
+
+                    return ListView(
                 // Keep the small set of onboarding targets mounted so the tour
                 // can scroll each one into view before highlighting it.
                 scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
@@ -929,6 +945,9 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                     ),
                   ],
                 ],
+                    ),
+                  );
+                },
               ),
             );
             },
