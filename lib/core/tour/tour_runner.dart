@@ -42,6 +42,10 @@ class TourRunner with WidgetsBindingObserver {
   final Queue<_QueuedTour> _queue = Queue<_QueuedTour>();
   bool _isRunning = false;
   bool _isDisposed = false;
+  bool _isProcessingQueue = false;
+  VoidCallback? _activeCompletion;
+  bool Function(KeyEvent)? _activeKeyHandler;
+  GlobalKey<_TourEscapeOverlayState>? _escapeOverlayKey;
 
   TutorialCoachMark? _activeCoachMark;
   OverlayEntry? _escapeOverlayEntry;
@@ -132,14 +136,23 @@ class TourRunner with WidgetsBindingObserver {
   }
 
   Future<void> _processQueue() async {
-    if (_isDisposed || _isRunning) return;
+    if (_isDisposed || _isRunning || _isProcessingQueue) return;
+    _isProcessingQueue = true;
 
-    while (_queue.isNotEmpty && !_isDisposed) {
-      final next = _queue.removeFirst();
-      if (!next.context.mounted) continue;
+    try {
+      while (_queue.isNotEmpty && !_isDisposed) {
+        final next = _queue.removeFirst();
+        if (!next.context.mounted) continue;
 
-      _isRunning = true;
-      await _runTour(next);
+        _isRunning = true;
+        await _runTour(next);
+      }
+    } finally {
+      _isProcessingQueue = false;
+      // An enqueue can arrive while the active processor is unwinding.
+      if (!_isDisposed && !_isRunning && _queue.isNotEmpty) {
+        unawaited(_processQueue());
+      }
     }
   }
 
@@ -154,7 +167,7 @@ class TourRunner with WidgetsBindingObserver {
 
     final resolvedSteps = <_ResolvedStep>[];
     for (final step in tour.steps) {
-      if (_isDisposed || !context.mounted) break;
+      if (!_isRunning || _isDisposed || !context.mounted) break;
       if (step.permissionPredicate != null && !step.permissionPredicate!()) {
         continue;
       }
@@ -194,7 +207,7 @@ class TourRunner with WidgetsBindingObserver {
       resolvedSteps.add(_ResolvedStep(step: step, key: key));
     }
 
-    if (resolvedSteps.isEmpty || _isDisposed || !context.mounted) {
+    if (resolvedSteps.isEmpty || !_isRunning || _isDisposed || !context.mounted) {
       _isRunning = false;
       return;
     }
@@ -205,11 +218,29 @@ class TourRunner with WidgetsBindingObserver {
     final completer = Completer<void>();
 
     void completeTour() {
+      if (completer.isCompleted) return;
+
+      // Complete first so TutorialCoachMark.finish() can safely invoke
+      // onFinish without recursively completing this tour.
+      completer.complete();
+      final coachMark = _activeCoachMark;
+      _activeCoachMark = null;
+      coachMark?.finish();
       _cleanupActiveResources();
-      if (!completer.isCompleted) {
-        completer.complete();
-      }
     }
+
+    _activeCompletion = completeTour;
+    bool handleEscape(KeyEvent event) {
+      if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
+          event.logicalKey == LogicalKeyboardKey.escape) {
+        completeTour();
+        return true;
+      }
+      return false;
+    }
+
+    _activeKeyHandler = handleEscape;
+    HardwareKeyboard.instance.addHandler(handleEscape);
 
     final targets = <TargetFocus>[];
     for (var i = 0; i < resolvedSteps.length; i++) {
@@ -220,37 +251,28 @@ class TourRunner with WidgetsBindingObserver {
           resolved: resolved,
           index: i,
           total: resolvedSteps.length,
-          onSkip: () {
-            _activeCoachMark?.skip();
-            completeTour();
-          },
+          onSkip: completeTour,
         ),
       );
     }
 
     _installEscapeOverlay(
       context: context,
-      onSkip: () {
-        _activeCoachMark?.skip();
-        completeTour();
-      },
+      onSkip: completeTour,
     );
 
-    _startWatchdog(onTimeout: () {
-      _activeCoachMark?.skip();
-      completeTour();
-    });
+    _startWatchdog(onTimeout: completeTour);
 
     // Persist as soon as the tour is about to become visible, not when
     // the user finishes or skips it. Replay clears this flag in enqueue().
     await preferences.markSeen(tour.screenId, item.role);
-    if (_isDisposed || !context.mounted) {
-      _cleanupActiveResources();
+    if (!_isRunning || _isDisposed || !context.mounted) {
+      completeTour();
       _isRunning = false;
       return;
     }
 
-    _activeCoachMark = TutorialCoachMark(
+    final coachMark = TutorialCoachMark(
       targets: targets,
       hideSkip: true,
       pulseEnable: false,
@@ -261,7 +283,9 @@ class TourRunner with WidgetsBindingObserver {
         completeTour();
         return true;
       },
-    )..show(context: context);
+    );
+    _activeCoachMark = coachMark;
+    coachMark.show(context: context);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_isDisposed && _isRunning && context.mounted) {
@@ -271,9 +295,6 @@ class TourRunner with WidgetsBindingObserver {
 
     await completer.future;
     _isRunning = false;
-    if (!_isDisposed && _queue.isNotEmpty) {
-      await _processQueue();
-    }
   }
 
   TargetFocus _buildTargetFocus({
@@ -434,11 +455,22 @@ class TourRunner with WidgetsBindingObserver {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
 
+    final escapeKey = GlobalKey<_TourEscapeOverlayState>();
+    _escapeOverlayKey = escapeKey;
     _escapeOverlayEntry = OverlayEntry(
-      builder: (_) => _TourEscapeOverlay(onSkip: onSkip),
+      builder: (_) => _TourEscapeOverlay(
+        key: escapeKey,
+        onSkip: onSkip,
+      ),
     );
 
     overlay.insert(_escapeOverlayEntry!);
+    escapeKey.currentState?.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (identical(_escapeOverlayKey, escapeKey)) {
+        escapeKey.currentState?.requestFocus();
+      }
+    });
   }
 
   void _startWatchdog({required VoidCallback onTimeout}) {
@@ -461,8 +493,15 @@ class TourRunner with WidgetsBindingObserver {
   }
 
   void _finishActiveTour() {
-    _activeCoachMark?.skip();
-    _cleanupActiveResources();
+    final complete = _activeCompletion;
+    if (complete != null) {
+      complete();
+    } else {
+      final coachMark = _activeCoachMark;
+      _activeCoachMark = null;
+      coachMark?.finish();
+      _cleanupActiveResources();
+    }
     _isRunning = false;
   }
 
@@ -471,6 +510,13 @@ class TourRunner with WidgetsBindingObserver {
     _watchdogTimer = null;
     _escapeOverlayEntry?.remove();
     _escapeOverlayEntry = null;
+    _escapeOverlayKey = null;
+    final keyHandler = _activeKeyHandler;
+    if (keyHandler != null) {
+      HardwareKeyboard.instance.removeHandler(keyHandler);
+      _activeKeyHandler = null;
+    }
+    _activeCompletion = null;
     _activeCoachMark = null;
     _activeContext = null;
     _activeScreenSize = null;
@@ -482,7 +528,7 @@ class TourRunner with WidgetsBindingObserver {
 /// available above the coach-mark barrier. The focus node is owned by this
 /// widget and is explicitly requested both before and after the first frame.
 class _TourEscapeOverlay extends StatefulWidget {
-  const _TourEscapeOverlay({required this.onSkip});
+  const _TourEscapeOverlay({super.key, required this.onSkip});
 
   final VoidCallback onSkip;
 
@@ -493,12 +539,16 @@ class _TourEscapeOverlay extends StatefulWidget {
 class _TourEscapeOverlayState extends State<_TourEscapeOverlay> {
   final FocusNode _focusNode = FocusNode(debugLabel: 'Tour escape controls');
 
+  void requestFocus() {
+    if (mounted) _focusNode.requestFocus();
+  }
+
   @override
   void initState() {
     super.initState();
-    _focusNode.requestFocus();
+    requestFocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusNode.requestFocus();
+      requestFocus();
     });
   }
 
