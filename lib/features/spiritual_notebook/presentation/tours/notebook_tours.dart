@@ -34,7 +34,7 @@ const spiritualNotebookTour = ScreenTour(
     TourStepDef(
       targetId: NotebookTourIds.firstStudentRow,
       titleAr: 'اختيار تلميذ',
-      bodyAr: 'اضغط على أي تلميذ لفتح دفتره الروحي وتسجيل نقاط الأسبوع.',
+      bodyAr: 'تظهر هنا قائمة التلاميذ؛ افتح دفتر أي تلميذ لتسجيل نقاط الأسبوع.',
     ),
     TourStepDef(
       targetId: NotebookTourIds.leaderboardTab,
