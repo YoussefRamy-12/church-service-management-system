@@ -1,0 +1,3 @@
+# Supabase Edge Function configuration.
+[functions.reset-points-season]
+verify_jwt = true
