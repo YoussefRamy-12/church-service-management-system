@@ -252,6 +252,61 @@ void main() {
     expect(find.byKey(const Key('start_tour_btn')), findsOneWidget);
   });
 
+  testWidgets('queues automatic tours with a cooldown after the active tour', (tester) async {
+    const firstTour = ScreenTour(
+      screenId: 'queue_first',
+      steps: [
+        TourStepDef(
+          targetId: 'target_1',
+          titleAr: 'الجولة الأولى',
+          bodyAr: 'تظهر الجولة الأولى قبل الثانية.',
+        ),
+      ],
+    );
+    const secondTour = ScreenTour(
+      screenId: 'queue_second',
+      steps: [
+        TourStepDef(
+          targetId: 'target_2',
+          titleAr: 'الجولة الثانية',
+          bodyAr: 'تبدأ بعد انتهاء مهلة الفصل بين الجولات.',
+        ),
+      ],
+    );
+
+    late BuildContext capturedContext;
+    await tester.pumpWidget(
+      buildHarness(
+        size: const Size(390, 844),
+        textScale: 1.0,
+        onReady: (ctx) {
+          capturedContext = ctx;
+          runner.enqueue(ctx, firstTour, role: 'admin');
+        },
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('start_tour_btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('الجولة الأولى'), findsOneWidget);
+
+    await runner.enqueue(capturedContext, secondTour, role: 'admin');
+    await tester.tap(find.text('تخطي الجولة'));
+    await tester.pumpAndSettle();
+
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(runner.isRunning, isFalse);
+    expect(find.text('الجولة الثانية'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(runner.isRunning, isTrue);
+    expect(find.text('الجولة الثانية'), findsOneWidget);
+
+    await tester.tap(find.text('تخطي الجولة'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Esc key closes active tour', (tester) async {
     const tour = ScreenTour(
       screenId: 'esc_test',
