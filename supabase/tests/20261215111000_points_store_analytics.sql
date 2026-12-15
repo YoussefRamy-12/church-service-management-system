@@ -517,7 +517,7 @@ INSERT INTO public.points_transactions (
 )
 SELECT p.service_c, p.membership_e, ps.id, 'earn', 7,
        'analytics_test_cairo_week', pg_catalog.gen_random_uuid(),
-       p.operation_g, 'Cairo week boundary', p.admin_c,
+       pg_catalog.gen_random_uuid(), 'Cairo week boundary', p.admin_c,
        TIMESTAMPTZ '2026-12-13 22:30:00+00'
 FROM points_analytics_test_ids p
 JOIN public.points_seasons ps
