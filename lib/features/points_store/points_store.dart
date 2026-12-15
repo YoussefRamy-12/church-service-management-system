@@ -27,3 +27,16 @@ export 'presentation/points_analytics_providers.dart'
         pointsStoreAnalyticsAccessProvider,
         pointsStoreAnalyticsCanAccess,
         pointsStoreAnalyticsRedirectTarget;
+
+export 'domain/entities/points_card.dart';
+export 'domain/exceptions/points_cards_exception.dart';
+export 'domain/repositories/points_cards_repository.dart';
+export 'presentation/points_cards_export_dialog.dart'
+    show PointsCardsExportDialog, showPointsCardsExportDialog;
+export 'presentation/points_cards_page.dart';
+export 'presentation/points_cards_pdf_service.dart';
+export 'presentation/points_cards_providers.dart'
+    show
+        pointsCardsRepositoryProvider,
+        pointsCardsConnectivityProvider,
+        pointsCardsPdfServiceProvider;
