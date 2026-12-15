@@ -127,6 +127,7 @@ Widget _buildScreenTourHost({
     role: role,
     mode: config.mode,
     ready: config.ready,
+    showHelpMenu: false,
     child: child,
   );
 }

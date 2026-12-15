@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'tour_models.dart';
 import 'tour_registry.dart';
@@ -17,6 +18,7 @@ class TourScreenHost extends StatelessWidget {
     this.role,
     required this.mode,
     this.ready = true,
+    this.showHelpMenu = true,
   });
 
   final Widget child;
@@ -24,6 +26,7 @@ class TourScreenHost extends StatelessWidget {
   final String? role;
   final TourLaunchMode mode;
   final bool ready;
+  final bool showHelpMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +37,7 @@ class TourScreenHost extends StatelessWidget {
         role: role ?? TourRoleScope.maybeOf(context) ?? 'authenticated',
         mode: mode,
         ready: ready,
+        showHelpMenu: showHelpMenu,
       ),
     );
   }
@@ -46,6 +50,7 @@ class _TourScreenLaunchLayer extends StatefulWidget {
     required this.role,
     required this.mode,
     required this.ready,
+    required this.showHelpMenu,
   });
 
   final Widget child;
@@ -53,6 +58,7 @@ class _TourScreenLaunchLayer extends StatefulWidget {
   final String role;
   final TourLaunchMode mode;
   final bool ready;
+  final bool showHelpMenu;
 
   @override
   State<_TourScreenLaunchLayer> createState() =>
@@ -186,6 +192,38 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
       fit: StackFit.expand,
       children: [
         widget.child,
+        if (widget.showHelpMenu)
+          PositionedDirectional(
+            top: MediaQuery.paddingOf(context).top + kToolbarHeight + 6,
+            end: 12,
+            child: Material(
+              elevation: 4,
+              color: Theme.of(context).colorScheme.surface,
+              shape: const CircleBorder(),
+              child: PopupMenuButton<String>(
+                tooltip: 'المساعدة',
+                icon: const Icon(Icons.help_outline_rounded),
+                onSelected: (value) async {
+                  final runtime = TourRuntimeScope.maybeOf(context);
+                  if (value == 'tour') {
+                    await runtime?.replayCurrentScreen();
+                  } else if (value == 'help') {
+                    GoRouter.of(context).go('/help');
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'tour',
+                    child: Text('جولة هذه الشاشة'),
+                  ),
+                  PopupMenuItem(
+                    value: 'help',
+                    child: Text('مركز المساعدة'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (_promptVisible)
           PositionedDirectional(
             start: 12,
