@@ -136,6 +136,7 @@ class TourRunner with WidgetsBindingObserver {
   }
 
   // Keep one processor across awaits so replay cannot race overlay teardown.
+  // enqueue() acknowledges scheduling; this processor owns the user-driven lifetime.
   Future<void> _processQueue() async {
     if (_isDisposed || _isRunning || _isProcessingQueue) return;
     _isProcessingQueue = true;
