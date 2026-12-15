@@ -29,7 +29,7 @@ import 'ui/app_ui.dart';
 import 'ui/components/sync_badge.dart';
 import 'ui/responsive.dart';
 
-({ScreenTour? tour, TourLaunchMode mode, bool ready}) _resolveServiceTour(
+({ScreenTour? tour, TourLaunchMode mode, bool ready, int requiredMountedTargets}) _resolveServiceTour(
   String location, {
   required String serviceId,
   required String role,
@@ -40,7 +40,7 @@ import 'ui/responsive.dart';
       ? location.substring(prefix.length)
       : location;
   if (path == '/dashboard') {
-    return (tour: dashboardTourForRole(role), mode: TourLaunchMode.automatic, ready: false);
+    return (tour: dashboardTourForRole(role), mode: TourLaunchMode.automatic, ready: false, requiredMountedTargets: 2);
   }
   if (path.startsWith('/stage/')) {
     return (
@@ -50,10 +50,10 @@ import 'ui/responsive.dart';
     );
   }
   if (path == '/students') {
-    return (tour: StudentsTours.studentsTour(canAdd: canAddStudents), mode: TourLaunchMode.automatic, ready: false);
+    return (tour: StudentsTours.studentsTour(canAdd: canAddStudents), mode: TourLaunchMode.automatic, ready: false, requiredMountedTargets: 3);
   }
   if (path == '/attendance') {
-    return (tour: meetingListTour, mode: TourLaunchMode.automatic, ready: true);
+    return (tour: meetingListTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
   }
   if (path.startsWith('/attendance/class-picker/')) {
     return (tour: attendanceClassPickerTour, mode: TourLaunchMode.prompt, ready: true);
@@ -65,16 +65,16 @@ import 'ui/responsive.dart';
     return (tour: meetingSchedulesTour, mode: TourLaunchMode.prompt, ready: true);
   }
   if (path == '/follow-up') {
-    return (tour: followUpHubTour, mode: TourLaunchMode.automatic, ready: true);
+    return (tour: followUpHubTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
   }
   if (path == '/reports') {
-    return (tour: reportsTour, mode: TourLaunchMode.automatic, ready: true);
+    return (tour: reportsTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);
   }
   if (path == '/prep') {
-    return (tour: weeklyPrepTour, mode: TourLaunchMode.automatic, ready: true);
+    return (tour: weeklyPrepTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
   }
   if (path == '/spiritual-notebook') {
-    return (tour: spiritualNotebookTour, mode: TourLaunchMode.automatic, ready: true);
+    return (tour: spiritualNotebookTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
   }
   if (path.startsWith('/spiritual-notebook/student/')) {
     return (tour: spiritualNotebookStudentTour, mode: TourLaunchMode.prompt, ready: true);
@@ -106,7 +106,7 @@ import 'ui/responsive.dart';
   if (path == '/settings/system') {
     return (tour: systemSettingsTour, mode: TourLaunchMode.prompt, ready: true);
   }
-  return (tour: null, mode: TourLaunchMode.prompt, ready: true);
+  return (tour: null, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
 }
 
 Widget _buildScreenTourHost({
@@ -127,6 +127,7 @@ Widget _buildScreenTourHost({
     role: role,
     mode: config.mode,
     ready: config.ready,
+    requiredMountedTargets: config.requiredMountedTargets,
     showHelpMenu: false,
     child: child,
   );

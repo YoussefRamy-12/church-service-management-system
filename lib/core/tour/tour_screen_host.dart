@@ -18,6 +18,7 @@ class TourScreenHost extends StatelessWidget {
     this.role,
     required this.mode,
     this.ready = true,
+    this.requiredMountedTargets = 1,
     this.showHelpMenu = true,
   });
 
@@ -26,6 +27,7 @@ class TourScreenHost extends StatelessWidget {
   final String? role;
   final TourLaunchMode mode;
   final bool ready;
+  final int requiredMountedTargets;
   final bool showHelpMenu;
 
   @override
@@ -37,6 +39,7 @@ class TourScreenHost extends StatelessWidget {
         role: role ?? TourRoleScope.maybeOf(context) ?? 'authenticated',
         mode: mode,
         ready: ready,
+        requiredMountedTargets: requiredMountedTargets,
         showHelpMenu: showHelpMenu,
       ),
     );
@@ -50,6 +53,7 @@ class _TourScreenLaunchLayer extends StatefulWidget {
     required this.role,
     required this.mode,
     required this.ready,
+    required this.requiredMountedTargets,
     required this.showHelpMenu,
   });
 
@@ -58,6 +62,7 @@ class _TourScreenLaunchLayer extends StatefulWidget {
   final String role;
   final TourLaunchMode mode;
   final bool ready;
+  final int requiredMountedTargets;
   final bool showHelpMenu;
 
   @override
@@ -85,7 +90,8 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
     if (oldWidget.tour != widget.tour ||
         oldWidget.role != widget.role ||
         oldWidget.mode != widget.mode ||
-        oldWidget.ready != widget.ready) {
+        oldWidget.ready != widget.ready ||
+        oldWidget.requiredMountedTargets != widget.requiredMountedTargets) {
       _launchChecked = false;
       _targetWaitAttempts = 0;
       _promptVisible = false;
@@ -130,10 +136,19 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
     if (runtime == null || tour == null) return;
 
     final registry = TourRegistryScope.maybeOf(context);
-    final hasMountedTarget =
-        registry != null &&
+    final requiredCount = widget.mode == TourLaunchMode.automatic
+        ? widget.requiredMountedTargets.clamp(1, tour.steps.length)
+        : 1;
+    final readyTargets = tour.steps.take(requiredCount).toList();
+    final hasRequiredTargets = registry != null &&
+        readyTargets.length == requiredCount &&
+        readyTargets.every((step) => registry.isMounted(step.targetId));
+    final hasAnyTarget = registry != null &&
         tour.steps.any((step) => registry.isMounted(step.targetId));
-    if (!hasMountedTarget) {
+    final targetsReady = widget.mode == TourLaunchMode.automatic
+        ? hasRequiredTargets
+        : hasAnyTarget;
+    if (!targetsReady) {
       if (_targetWaitAttempts++ >= 50) return;
       _retryTimer?.cancel();
       _retryTimer = Timer(const Duration(milliseconds: 120), () {
