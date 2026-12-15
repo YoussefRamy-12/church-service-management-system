@@ -60,7 +60,17 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
     }
 
     final runtime = TourRuntimeScope.maybeOf(tourContext);
-    if (runtime == null) return;
+    if (runtime == null) {
+      if (attempts >= 50) return;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted || !tourContext.mounted) return;
+      return _startDashboardTourWhenReady(
+        tourContext,
+        tour,
+        role,
+        attempts: attempts + 1,
+      );
+    }
     _dashboardTourRuntime = runtime;
     runtime.registerScreen(
       token: _dashboardTourRegistrationToken,

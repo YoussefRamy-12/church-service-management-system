@@ -137,11 +137,24 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
       );
     }
 
+    final runtime = TourRuntimeScope.maybeOf(tourContext);
+    if (runtime == null) {
+      if (attempts >= 50) {
+        _studentsTourPendingRole = null;
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted || !tourContext.mounted) return;
+      return _startStudentsTourWhenReady(
+        tourContext,
+        role: role,
+        canAdd: canAdd,
+        attempts: attempts + 1,
+      );
+    }
     if (_studentsTourScheduledForRole == role) return;
     _studentsTourScheduledForRole = role;
     _studentsTourPendingRole = null;
-    final runtime = TourRuntimeScope.maybeOf(tourContext);
-    if (runtime == null) return;
     final tour = StudentsTours.studentsTour(canAdd: canAdd);
     _studentsTourRuntime = runtime;
     runtime.registerScreen(

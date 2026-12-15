@@ -87,15 +87,19 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
   @override
   void didUpdateWidget(covariant _TourScreenLaunchLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.tour != widget.tour ||
+    final screenChanged = oldWidget.tour?.screenId != widget.tour?.screenId;
+    final launchConfigChanged = screenChanged ||
         oldWidget.role != widget.role ||
         oldWidget.mode != widget.mode ||
         oldWidget.ready != widget.ready ||
-        oldWidget.requiredMountedTargets != widget.requiredMountedTargets) {
+        oldWidget.requiredMountedTargets != widget.requiredMountedTargets;
+    if (launchConfigChanged) {
       _launchChecked = false;
       _targetWaitAttempts = 0;
       _promptVisible = false;
       _retryTimer?.cancel();
+    }
+    if (launchConfigChanged || oldWidget.tour != widget.tour) {
       _bindRuntime();
     }
   }
