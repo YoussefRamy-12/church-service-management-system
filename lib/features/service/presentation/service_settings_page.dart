@@ -1,6 +1,7 @@
 import 'package:church_service_management_system/app/ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,7 +13,9 @@ import '../../../core/sync/sync_engine_provider.dart';
 import '../../../core/utils/web_app_install.dart';
 import '../../attendance/presentation/meeting_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../../core/tour/tour.dart';
 import 'service_providers.dart';
+import 'tours/service_settings_tours.dart';
 
 class ServiceSettingsPage extends ConsumerStatefulWidget {
   const ServiceSettingsPage({super.key, required this.serviceId});
@@ -227,7 +230,15 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('إعدادات الخدمة')),
+      appBar: AppBar(
+        title: TourTarget(
+          id: ServiceSettingsTourIds.serviceSettingsOverview,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 28),
+            child: const Text('إعدادات الخدمة'),
+          ),
+        ),
+      ),
       body: FutureBuilder<List<CachedReportingPeriod>>(
         future: ref
             .read(serviceRepositoryProvider)
@@ -239,6 +250,7 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
           return AppContent(
             maxWidth: 800,
             child: ListView(
+              scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               children: [
                 if (kIsWeb && !isRunningAsInstalledApp)
@@ -290,34 +302,39 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
                             size: 22,
                           ),
                           const SizedBox(width: 10),
-                          const Text(
-                            'المظهر البصري والسمة',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
+                          const Expanded(
+                            child: Text(
+                              'المظهر البصري والسمة',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('الوضع الليلي (Dark Mode)'),
-                        subtitle: Text(
-                          currentThemeMode == ThemeMode.dark
-                              ? 'الوضع الليلي مفعّل'
-                              : 'الوضع النهاري مفعّل',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        trailing: Switch(
-                          value: currentThemeMode == ThemeMode.dark,
-                          onChanged: (isDark) {
-                            ref
-                                .read(themeModeProvider.notifier)
-                                .setThemeMode(
-                                  isDark ? ThemeMode.dark : ThemeMode.light,
-                                );
-                          },
+                      TourTarget(
+                        id: ServiceSettingsTourIds.serviceThemeToggle,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('الوضع الليلي (Dark Mode)'),
+                          subtitle: Text(
+                            currentThemeMode == ThemeMode.dark
+                                ? 'الوضع الليلي مفعّل'
+                                : 'الوضع النهاري مفعّل',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          trailing: Switch(
+                            value: currentThemeMode == ThemeMode.dark,
+                            onChanged: (isDark) {
+                              ref
+                                  .read(themeModeProvider.notifier)
+                                  .setThemeMode(
+                                    isDark ? ThemeMode.dark : ThemeMode.light,
+                                  );
+                            },
+                          ),
                         ),
                       ),
                     ],
@@ -339,11 +356,13 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
                             size: 22,
                           ),
                           const SizedBox(width: 10),
-                          const Text(
-                            'بيانات الخدمة والكنيسة',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
+                          const Expanded(
+                            child: Text(
+                              'بيانات الخدمة والكنيسة',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
                         ],
@@ -381,11 +400,13 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
                             size: 22,
                           ),
                           const SizedBox(width: 10),
-                          const Text(
-                            'جدول ومواعيد الاجتماع',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
+                          const Expanded(
+                            child: Text(
+                              'جدول ومواعيد الاجتماع',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
                         ],
@@ -395,10 +416,13 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
                       const SizedBox(height: 8),
                       SizedBox(
                         width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => context.go('/service/${widget.serviceId}/settings/meetings'),
-                          icon: const Icon(Icons.event_repeat_rounded),
-                          label: const Text('إدارة الاجتماعات المتعددة'),
+                        child: TourTarget(
+                          id: ServiceSettingsTourIds.serviceMeetingsButton,
+                          child: OutlinedButton.icon(
+                            onPressed: () => context.go('/service/${widget.serviceId}/settings/meetings'),
+                            icon: const Icon(Icons.event_repeat_rounded),
+                            label: const Text('إدارة الاجتماعات المتعددة'),
+                          ),
                         ),
                       ),
                       const Divider(height: 24),

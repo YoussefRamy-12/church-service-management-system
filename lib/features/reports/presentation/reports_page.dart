@@ -7,7 +7,9 @@ import '../../service/presentation/service_providers.dart';
 import '../domain/analytics_models.dart';
 import '../domain/service_report.dart';
 import 'pages/student_analytics_detail_page.dart';
+import '../../../../core/tour/tour.dart';
 import 'report_providers.dart';
+import 'tours/reports_tours.dart';
 import 'widgets/actionable_insights_card.dart';
 import 'widgets/attendance_trend_chart.dart';
 import 'widgets/class_comparison_table.dart';
@@ -101,17 +103,20 @@ class _ReportsPageState extends ConsumerState<ReportsPage>
         title: const Text('التقارير والإحصائيات'),
         actions: [
           reportAsync.maybeWhen(
-            data: (report) => MediaQuery.sizeOf(context).width >= 768
-                ? OutlinedButton.icon(
-                    onPressed: () => _openExportDialog(report),
-                    icon: const Icon(Icons.file_download_rounded, size: 18),
-                    label: const Text('تصدير Excel / PDF'),
-                  )
-                : IconButton(
-                    tooltip: 'تصدير التقرير',
-                    onPressed: () => _openExportDialog(report),
-                    icon: const Icon(Icons.file_download_outlined),
-                  ),
+            data: (report) => TourTarget(
+              id: ReportsTourIds.exportButton,
+              child: MediaQuery.sizeOf(context).width >= 768
+                  ? OutlinedButton.icon(
+                      onPressed: () => _openExportDialog(report),
+                      icon: const Icon(Icons.file_download_rounded, size: 18),
+                      label: const Text('تصدير Excel / PDF'),
+                    )
+                  : IconButton(
+                      tooltip: 'تصدير التقرير',
+                      onPressed: () => _openExportDialog(report),
+                      icon: const Icon(Icons.file_download_outlined),
+                    ),
+            ),
             orElse: () => const SizedBox.shrink(),
           ),
           const SizedBox(width: 8),
@@ -133,19 +138,22 @@ class _ReportsPageState extends ConsumerState<ReportsPage>
               serviceId: widget.serviceId,
               stages: stages,
               classes: classes,
+              tourTargetId: ReportsTourIds.filterBar,
             ),
 
             // 4 Primary Navigation Tabs
-            Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant,
-                  width: 1.2,
+            TourTarget(
+              id: ReportsTourIds.tabs,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant,
+                    width: 1.2,
+                  ),
                 ),
-              ),
-              child: TabBar(
+                child: TabBar(
                 controller: _tabController,
                 isScrollable: true,
                 indicatorSize: TabBarIndicatorSize.tab,
@@ -186,6 +194,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage>
                   ),
                 ],
               ),
+            ),
             ),
             const SizedBox(height: 20),
 
@@ -389,14 +398,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage>
             final isTablet = width >= 600 && width < 900;
 
             final cards = [
-              ReportKpiCard(
-                title: 'معدل الحضور العام',
-                value: '${report.attendancePercentage.toStringAsFixed(1)}%',
-                icon: Icons.check_circle_outline_rounded,
-                color: AppColors.of(context).present.foreground,
-                changePercentage: report.attendanceChange,
-                subtitle:
-                    'حضر ${report.present} من أصل ${report.expectedAttendance} متوقع',
+              TourTarget(
+                id: ReportsTourIds.summaryCards,
+                child: ReportKpiCard(
+                  title: 'معدل الحضور العام',
+                  value: '${report.attendancePercentage.toStringAsFixed(1)}%',
+                  icon: Icons.check_circle_outline_rounded,
+                  color: AppColors.of(context).present.foreground,
+                  changePercentage: report.attendanceChange,
+                  subtitle:
+                      'حضر ${report.present} من أصل ${report.expectedAttendance} متوقع',
+                ),
               ),
               ReportKpiCard(
                 title: 'حضور مبكر',

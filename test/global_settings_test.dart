@@ -104,7 +104,7 @@ void main() {
       // Check user profile data is displayed
       expect(find.text('مينا كمال'), findsOneWidget);
       expect(find.text('mina@example.com'), findsOneWidget);
-      expect(find.text('خادم'), findsOneWidget); // role label for class_servant
+      expect(find.text('خادم الفصل'), findsOneWidget); // role label for class_servant
       expect(find.text('نشط'), findsOneWidget);
 
       // Check appearance controls exist

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/tour/tour.dart';
 import '../../domain/report_filter.dart';
 import '../report_providers.dart';
 
@@ -12,12 +13,14 @@ class ReportFilterBar extends ConsumerWidget {
     required this.stages,
     required this.classes,
     this.forceExpanded = false,
+    this.tourTargetId,
   });
 
   final String serviceId;
   final List<dynamic> stages;
   final List<dynamic> classes;
   final bool forceExpanded;
+  final String? tourTargetId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,9 +61,11 @@ class ReportFilterBar extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Period Selector Bar
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: LayoutBuilder(
+          Builder(
+            builder: (context) {
+              final bar = Padding(
+                padding: const EdgeInsets.all(12),
+                child: LayoutBuilder(
               builder: (context, constraints) {
                 final isCompact = constraints.maxWidth < 640;
 
@@ -189,6 +194,11 @@ class ReportFilterBar extends ConsumerWidget {
                 );
               },
             ),
+              );
+              return !forceExpanded && tourTargetId != null
+                  ? TourTarget(id: tourTargetId!, child: bar)
+                  : bar;
+            },
           ),
           const Divider(height: 1),
           // Multi-Criteria Dropdown Filter Row
@@ -354,66 +364,73 @@ class ReportFilterBar extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Icon(Icons.filter_alt_outlined,
-                      color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'الفلاتر النشطة',
-                      style: theme.textTheme.titleSmall,
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      builder: (sheetContext) => SafeArea(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            left: 16,
-                            right: 16,
-                            top: 16,
-                            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 16,
-                          ),
-                          child: SingleChildScrollView(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
+              Builder(
+                builder: (context) {
+                  final row = Row(
+                    children: [
+                      Icon(Icons.filter_alt_outlined,
+                          color: theme.colorScheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'الفلاتر النشطة',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          useSafeArea: true,
+                          builder: (sheetContext) => SafeArea(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                left: 16,
+                                right: 16,
+                                top: 16,
+                                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 16,
+                              ),
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    Expanded(
-                                      child: Text(
-                                        'تصفية التقارير',
-                                        style: theme.textTheme.titleLarge,
-                                      ),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            'تصفية التقارير',
+                                            style: theme.textTheme.titleLarge,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'إغلاق',
+                                          onPressed: () => Navigator.pop(sheetContext),
+                                          icon: const Icon(Icons.close_rounded),
+                                        ),
+                                      ],
                                     ),
-                                    IconButton(
-                                      tooltip: 'إغلاق',
-                                      onPressed: () => Navigator.pop(sheetContext),
-                                      icon: const Icon(Icons.close_rounded),
+                                    ReportFilterBar(
+                                      serviceId: serviceId,
+                                      stages: stages,
+                                      classes: classes,
+                                      forceExpanded: true,
                                     ),
                                   ],
                                 ),
-                                ReportFilterBar(
-                                  serviceId: serviceId,
-                                  stages: stages,
-                                  classes: classes,
-                                  forceExpanded: true,
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
+                        icon: const Icon(Icons.tune_rounded, size: 18),
+                        label: const Text('تصفية'),
                       ),
-                    ),
-                    icon: const Icon(Icons.tune_rounded, size: 18),
-                    label: const Text('تصفية'),
-                  ),
-                ],
+                    ],
+                  );
+                  return tourTargetId != null
+                      ? TourTarget(id: tourTargetId!, child: row)
+                      : row;
+                },
               ),
               const SizedBox(height: 8),
               Align(

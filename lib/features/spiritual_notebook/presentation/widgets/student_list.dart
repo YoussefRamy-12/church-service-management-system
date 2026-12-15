@@ -80,12 +80,17 @@ class _StudentListState extends State<_StudentList> {
         ]),
       ),
       Expanded(child: matches.isEmpty
-        ? Center(child: EmptyState(
-            icon: Icons.search_off_rounded,
-            title: statusFilter == 2 && query.isEmpty ? 'لا يوجد تلاميذ بانتظار التسجيل' : 'لم يتم العثور على تلاميذ',
-            message: query.isNotEmpty ? 'لا يوجد تلميذ يطابق بحثك.' : 'جرّب عرض كل التلاميذ أو تغيير الفصل.',
-            action: statusFilter != 0 ? OutlinedButton(onPressed: () => setState(() => statusFilter = 0), child: const Text('عرض الكل')) : null,
-          ))
+        ? Center(
+            child: TourTarget(
+              id: NotebookTourIds.firstStudentRow,
+              child: EmptyState(
+                icon: Icons.search_off_rounded,
+                title: statusFilter == 2 && query.isEmpty ? 'لا يوجد تلاميذ بانتظار التسجيل' : 'لم يتم العثور على تلاميذ',
+                message: query.isNotEmpty ? 'لا يوجد تلميذ يطابق بحثك.' : 'جرّب عرض كل التلاميذ أو تغيير الفصل.',
+                action: statusFilter != 0 ? OutlinedButton(onPressed: () => setState(() => statusFilter = 0), child: const Text('عرض الكل')) : null,
+              ),
+            ),
+          )
         : ListView.builder(
             padding: EdgeInsetsDirectional.fromSTEB(widget.isMobile ? 12 : 20, 4, widget.isMobile ? 12 : 20, 16),
             itemCount: matches.length,
@@ -96,7 +101,7 @@ class _StudentListState extends State<_StudentList> {
               final done = points.containsKey(student['id']);
               final avatar = _avatarColors(context, name);
               final queueIndex = queueIds.indexOf(student['id'] as String);
-              return SolidCard(
+              final card = SolidCard(
                 margin: const EdgeInsetsDirectional.only(bottom: 6), padding: EdgeInsets.zero, borderRadius: 12,
                 child: InkWell(
                   onTap: () => widget.onOpen(student, queueIds, queueIndex < 0 ? 0 : queueIndex),
@@ -121,6 +126,9 @@ class _StudentListState extends State<_StudentList> {
                   )),
                 ),
               );
+              return i == 0
+                  ? TourTarget(id: NotebookTourIds.firstStudentRow, child: card)
+                  : card;
             },
           )),
     ]);

@@ -7,15 +7,21 @@ import 'package:go_router/go_router.dart';
 
 import '../core/sync/sync_conflict_page.dart';
 import '../core/sync/sync_center_page.dart';
+import '../core/sync/sync_tours.dart';
+import '../core/tour/tour.dart';
 import '../features/attendance/presentation/attendance_session_page.dart';
+import '../features/attendance/presentation/tours/attendance_tours.dart';
 import '../features/attendance/presentation/attendance_class_picker_page.dart';
 import '../features/attendance/presentation/meeting_list_page.dart';
 import '../features/attendance/presentation/meeting_schedules_page.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/session_gate.dart';
+import '../features/auth/presentation/tours/auth_admin_tours.dart';
 import '../features/export/presentation/export_page.dart';
 import '../features/follow_up/presentation/follow_up_hub_page.dart';
+import '../features/help/help_page.dart';
+import '../features/help/tours/help_tour.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/weekly_prep/presentation/weekly_prep_page.dart';
 import '../features/spiritual_notebook/presentation/spiritual_notebook_page.dart';
@@ -65,6 +71,11 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final textScaler = ref.watch(textScalerProvider);
+    final profileState = ref.watch(currentServantProfileProvider);
+    final isSuperAdmin = ref.watch(isSuperAdminProvider);
+    final tourRole = profileState.hasValue
+        ? (profileState.value?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated'))
+        : 'authenticated';
     ref.listen(authUserProvider, (previous, next) => _router.refresh());
     return MaterialApp.router(
       title: 'أسرة تلاميذ المسيح',
@@ -86,7 +97,10 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
           data: mediaQuery.copyWith(textScaler: textScaler),
           child: Directionality(
             textDirection: TextDirection.rtl,
-            child: child ?? const SizedBox.shrink(),
+            child: TourRoleScope(
+              role: tourRole,
+              child: TourRuntimeScope(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         );
       },
@@ -113,12 +127,41 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
     routes: [
       GoRoute(path: '/app', redirect: (context, state) => '/session'),
       GoRoute(
+        path: '/help',
+        builder: (context, state) => TourScreenHost(
+          tour: helpTour,
+          mode: TourLaunchMode.prompt,
+          child: HelpPage(
+            initialFaqId: state.uri.queryParameters['faqId'],
+            initialCategory: state.uri.queryParameters['category'],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/help/:faqId',
+        builder: (context, state) => TourScreenHost(
+          tour: helpTour,
+          mode: TourLaunchMode.prompt,
+          child: HelpPage(initialFaqId: state.pathParameters['faqId']),
+        ),
+      ),
+      GoRoute(
         path: '/admin',
-        builder: (context, state) => const SystemAdminHomePage(),
+        builder: (context, state) => TourScreenHost(
+          tour: systemAdminHomeTour,
+          role: 'super_admin',
+          mode: TourLaunchMode.prompt,
+          child: const SystemAdminHomePage(),
+        ),
       ),
       GoRoute(
         path: '/admin/servant-registrations',
-        builder: (context, state) => const ServantRegistrationRequestsPage(),
+        builder: (context, state) => TourScreenHost(
+          tour: servantRegistrationRequestsTour,
+          role: 'super_admin',
+          mode: TourLaunchMode.prompt,
+          child: const ServantRegistrationRequestsPage(),
+        ),
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
@@ -139,15 +182,27 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
       ),
       GoRoute(
         path: '/session',
-        builder: (context, state) => const SessionGate(),
+        builder: (context, state) => const TourScreenHost(
+          tour: sessionGateTour,
+          mode: TourLaunchMode.prompt,
+          child: SessionGate(),
+        ),
       ),
       GoRoute(
         path: '/sync/conflicts',
-        builder: (context, state) => const SyncConflictPage(),
+        builder: (context, state) => const TourScreenHost(
+          tour: syncConflictTour,
+          mode: TourLaunchMode.prompt,
+          child: SyncConflictPage(),
+        ),
       ),
       GoRoute(
         path: '/sync',
-        builder: (context, state) => const SyncCenterPage(),
+        builder: (context, state) => const TourScreenHost(
+          tour: syncCenterTour,
+          mode: TourLaunchMode.prompt,
+          child: SyncCenterPage(),
+        ),
       ),
       GoRoute(
         path: '/service/:serviceId',
@@ -200,6 +255,21 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
               ),
             ),
             routes: [
+              GoRoute(
+                path: 'help',
+                builder: (context, state) => HelpPage(
+                  initialFaqId: state.uri.queryParameters['faqId'],
+                  initialCategory: state.uri.queryParameters['category'],
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':faqId',
+                    builder: (context, state) => HelpPage(
+                      initialFaqId: state.pathParameters['faqId'],
+                    ),
+                  ),
+                ],
+              ),
               GoRoute(
                 path: 'dashboard',
                 builder: (context, state) => ServiceDashboardPage(
@@ -484,11 +554,15 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
       ),
       GoRoute(
         path: '/attendance/:meetingId/:classId',
-        builder: (context, state) => AttendanceSessionPage(
-          serviceId: state.uri.queryParameters['serviceId']!,
-          meetingId: state.pathParameters['meetingId']!,
-          classId: state.pathParameters['classId']!,
-          recordedBy: state.uri.queryParameters['recordedBy']!,
+        builder: (context, state) => TourScreenHost(
+          tour: attendanceSessionTour,
+          mode: TourLaunchMode.prompt,
+          child: AttendanceSessionPage(
+            serviceId: state.uri.queryParameters['serviceId']!,
+            meetingId: state.pathParameters['meetingId']!,
+            classId: state.pathParameters['classId']!,
+            recordedBy: state.uri.queryParameters['recordedBy']!,
+          ),
         ),
       ),
     ],

@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'student_providers.dart';
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
+import 'tours/students_tours.dart';
 import '../../attendance/presentation/meeting_picker_page.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../domain/entities/student.dart';
 import 'student_details_page.dart';
 import 'add_student_page.dart';
@@ -103,11 +106,21 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
     final stream = ref
         .watch(studentRepositoryProvider)
         .watchStudentsForClass(widget.classId);
+    final profile = ref.watch(currentServantProfileProvider).value;
+    final isSuperAdmin = ref.watch(isSuperAdminProvider);
+    final tourRole = profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated');
 
-    return Scaffold(
+    return TourScreenHost(
+      tour: StudentsTours.classStudentsTour(),
+      role: tourRole,
+      mode: TourLaunchMode.prompt,
+      child: Scaffold(
       key: const Key('students_class_page'),
       appBar: AppBar(
-        title: Text(widget.className),
+        title: TourTarget(
+          id: 'class_students_header',
+          child: Text(widget.className),
+        ),
         actions: [
           IconButton(
             key: const Key('import_students_excel'),
@@ -123,8 +136,10 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
               ),
             ),
           ),
-          IconButton(
-            key: const Key('download_class_qr_cards'),
+          TourTarget(
+            id: 'class_students_qr_export',
+            child: IconButton(
+              key: const Key('download_class_qr_cards'),
             icon: _downloadingClassCards
                 ? const SizedBox(
                     width: 20,
@@ -160,6 +175,7 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
                       );
                     }
                   },
+            ),
           ),
           IconButton(
             key: const Key('export_points_cards_class'),
@@ -255,19 +271,22 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-                  child: TextField(
-                    key: const Key('student_search'),
-                    onChanged: (value) => setState(() => query = value.trim()),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search),
-                      labelText: 'بحث باسم التلميذ',
-                      suffixIcon: query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'مسح البحث',
-                              onPressed: () => setState(() => query = ''),
-                              icon: const Icon(Icons.clear),
-                            ),
+                  child: TourTarget(
+                    id: 'class_students_search',
+                    child: TextField(
+                      key: const Key('student_search'),
+                      onChanged: (value) => setState(() => query = value.trim()),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        labelText: 'بحث باسم التلميذ',
+                        suffixIcon: query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'مسح البحث',
+                                onPressed: () => setState(() => query = ''),
+                                icon: const Icon(Icons.clear),
+                              ),
+                      ),
                     ),
                   ),
                 ),
@@ -321,7 +340,7 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
                           separatorBuilder: (_, _) => const Divider(height: 1),
                           itemBuilder: (_, index) {
                             final student = filteredRows[index];
-                            return ListTile(
+                            final tile = ListTile(
                               key: Key('student_item_' + student.id),
                               leading: CircleAvatar(
                                 child: Text(student.name.characters.first),
@@ -348,6 +367,13 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
                                 ),
                               ),
                             );
+                            if (index == 0) {
+                              return TourTarget(
+                                id: 'class_students_first_row',
+                                child: tile,
+                              );
+                            }
+                            return tile;
                           },
                         ),
                 ),
@@ -356,7 +382,7 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
           },
         ),
       ),
-    );
+    ));
   }
 
   Widget _filterChip(String value, String label, int count) => ChoiceChip(

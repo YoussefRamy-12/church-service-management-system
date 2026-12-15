@@ -27,16 +27,19 @@ extension _StudentNotebookBonusSection on _SpiritualNotebookStudentPageState {
                 ),
                 const SizedBox(height: 10),
                 if (isMobile) ...[
-                  TextField(
-                    controller: bonus,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'النقاط (أقصى $maxBonus)',
-                      prefixIcon: const Icon(
-                        Icons.star_outline_rounded,
+                  TourTarget(
+                    id: NotebookTourIds.studentBonusSection,
+                    child: TextField(
+                      controller: bonus,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'النقاط (أقصى $maxBonus)',
+                        prefixIcon: const Icon(
+                          Icons.star_outline_rounded,
+                        ),
                       ),
+                      onChanged: (_) => setState(() {}),
                     ),
-                    onChanged: (_) => setState(() {}),
                   ),
                   if (showReason) ...[
                     const SizedBox(height: 10),
@@ -50,36 +53,39 @@ extension _StudentNotebookBonusSection on _SpiritualNotebookStudentPageState {
                     ),
                   ],
                 ] else ...[
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 140,
-                        child: TextField(
-                          controller: bonus,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: 'النقاط (أقصى $maxBonus)',
-                            prefixIcon: const Icon(
-                              Icons.star_outline_rounded,
-                            ),
-                          ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                      if (showReason) ...[
-                        const SizedBox(width: 12),
-                        Expanded(
+                  TourTarget(
+                    id: NotebookTourIds.studentBonusSection,
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 140,
                           child: TextField(
-                            controller: reason,
-                            decoration: const InputDecoration(
-                              labelText: 'سبب الإضافة (مطلوب)',
-                              prefixIcon: Icon(Icons.comment_outlined),
+                            controller: bonus,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'النقاط (أقصى $maxBonus)',
+                              prefixIcon: const Icon(
+                                Icons.star_outline_rounded,
+                              ),
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
+                        if (showReason) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: reason,
+                              decoration: const InputDecoration(
+                                labelText: 'سبب الإضافة (مطلوب)',
+                                prefixIcon: Icon(Icons.comment_outlined),
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ],
               ],

@@ -45,12 +45,14 @@ class _LeaderboardState extends State<_Leaderboard> {
       child: Column(
         children: [
           // Sub Tabs (Weekly vs All-Time)
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.isMobile ? 12 : 24,
-              vertical: 4,
-            ),
-            child: TabBar(
+          TourTarget(
+            id: NotebookTourIds.leaderboardInnerTabs,
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.isMobile ? 12 : 24,
+                vertical: 4,
+              ),
+              child: TabBar(
               indicatorColor: Theme.of(context).colorScheme.primary,
               labelColor: Theme.of(context).colorScheme.primary,
               unselectedLabelColor: appMutedInk,
@@ -65,6 +67,7 @@ class _LeaderboardState extends State<_Leaderboard> {
                 ),
               ],
             ),
+          ),
           ),
 
           // Ready Class Filter Buttons for Leaderboard
