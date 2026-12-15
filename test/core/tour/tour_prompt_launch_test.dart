@@ -213,5 +213,33 @@ void main() {
     expect(structureSettingsTour.rolePredicate!('class_servant'), isFalse);
     expect(structureSettingsTour.rolePredicate!('class_leader'), isFalse);
     expect(systemSettingsTour.rolePredicate, isNull);
+    final readOnlyStudentTour =
+        StudentsTours.studentDetailsTour(canEdit: false);
+    final editableStudentTour =
+        StudentsTours.studentDetailsTour(canEdit: true);
+    expect(
+      readOnlyStudentTour.steps
+          .firstWhere((step) => step.targetId == 'student_edit')
+          .permissionPredicate!(),
+      isFalse,
+    );
+    expect(
+      readOnlyStudentTour.steps
+          .firstWhere((step) => step.targetId == 'student_archive')
+          .permissionPredicate!(),
+      isFalse,
+    );
+    expect(
+      editableStudentTour.steps
+          .firstWhere((step) => step.targetId == 'student_edit')
+          .permissionPredicate!(),
+      isTrue,
+    );
+    expect(
+      editableStudentTour.steps.any(
+        (step) => step.targetId == 'student_approve',
+      ),
+      isFalse,
+    );
   });
 }
