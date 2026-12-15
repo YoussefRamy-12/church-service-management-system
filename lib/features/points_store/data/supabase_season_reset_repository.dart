@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/entities/season_reset_result.dart';
@@ -49,7 +51,15 @@ class SupabaseSeasonResetRepository implements SeasonResetRepository {
     Object? payload, {
     int? status,
   }) {
-    final map = payload is Map ? payload : const <Object?, Object?>{};
+    Object? decoded = payload;
+    if (payload is String) {
+      try {
+        decoded = jsonDecode(payload);
+      } catch (_) {
+        decoded = null;
+      }
+    }
+    final map = decoded is Map ? decoded : const <Object?, Object?>{};
     final code = map['error']?.toString();
     if (code == null && status == 401) {
       return const PointsSeasonResetNotSignedInException();
