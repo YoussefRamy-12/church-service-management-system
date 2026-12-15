@@ -141,7 +141,11 @@ class TourRuntimeScope extends StatefulWidget {
 
 class _TourRuntimeScopeState extends State<TourRuntimeScope> {
   late final Future<TourRuntime> _runtimeFuture =
-      SharedPreferences.getInstance().then(TourRuntime.new);
+      SharedPreferences.getInstance().then((preferences) async {
+    final runtime = TourRuntime(preferences);
+    await runtime.preferences.migrateLegacyKeys();
+    return runtime;
+  });
 
   @override
   void dispose() {

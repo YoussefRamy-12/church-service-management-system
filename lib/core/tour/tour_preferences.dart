@@ -6,11 +6,57 @@ class TourPreferences {
 
   final SharedPreferences _prefs;
 
-  static const String autoToursEnabledKey = 'onboarding_auto_tours_enabled';
-  static const String _seenPrefix = 'onboarding_seen_';
+  static const String autoToursEnabledKey = 'screen_tours_auto_enabled_v1';
+  static const String _seenPrefix = 'screen_tour_seen_';
   static const String _seenSuffix = '_v1';
-  static const String _replayNextTourKey = 'onboarding_replay_next_tour';
+  static const String _replayNextTourKey = 'screen_tour_replay_next_v1';
   static const String _promptDismissedPrefix = 'screen_tour_prompt_dismissed_v1_';
+
+  // One-time compatibility inputs from the removed onboarding feature.
+  static const String _legacyAutoToursEnabledKey =
+      'onboarding_auto_tours_enabled';
+  static const String _legacySeenPrefix = 'onboarding_seen_';
+  static const String _legacyReplayNextTourKey =
+      'onboarding_replay_next_tour';
+
+  /// Migrates persisted keys from the removed onboarding feature.
+  ///
+  /// Existing values are preserved; current screen-tour keys always win.
+  /// Legacy keys are removed after their values have been copied.
+  Future<void> migrateLegacyKeys() async {
+    final legacyAutoToursEnabled =
+        _prefs.getBool(_legacyAutoToursEnabledKey);
+    if (!_prefs.containsKey(autoToursEnabledKey) &&
+        legacyAutoToursEnabled != null) {
+      await _prefs.setBool(autoToursEnabledKey, legacyAutoToursEnabled);
+    }
+
+    final legacySeenKeys = _prefs
+        .getKeys()
+        .where(
+          (key) =>
+              key.startsWith(_legacySeenPrefix) && key.endsWith(_seenSuffix),
+        )
+        .toList();
+    for (final legacyKey in legacySeenKeys) {
+      final suffix = legacyKey.substring(_legacySeenPrefix.length);
+      final currentKey = '$_seenPrefix$suffix';
+      final value = _prefs.getBool(legacyKey);
+      if (!_prefs.containsKey(currentKey) && value != null) {
+        await _prefs.setBool(currentKey, value);
+      }
+      await _prefs.remove(legacyKey);
+    }
+
+    final legacyReplayRequest = _prefs.getBool(_legacyReplayNextTourKey);
+    if (!_prefs.containsKey(_replayNextTourKey) &&
+        legacyReplayRequest != null) {
+      await _prefs.setBool(_replayNextTourKey, legacyReplayRequest);
+    }
+
+    await _prefs.remove(_legacyAutoToursEnabledKey);
+    await _prefs.remove(_legacyReplayNextTourKey);
+  }
 
   /// Builds the preference key for [screenId] and [role].
   static String seenKey(String screenId, String role) =>
@@ -55,11 +101,15 @@ class TourPreferences {
     return shouldReplay;
   }
 
-  /// Clears all `onboarding_seen_*_v1` keys.
+  /// Clears all current and legacy per-screen seen flags.
   Future<void> clearAllSeenTours() async {
     final keys = _prefs
         .getKeys()
-        .where((k) => k.startsWith(_seenPrefix) && k.endsWith(_seenSuffix))
+        .where(
+          (k) =>
+              (k.startsWith(_seenPrefix) || k.startsWith(_legacySeenPrefix)) &&
+              k.endsWith(_seenSuffix),
+        )
         .toList();
     for (final key in keys) {
       await _prefs.remove(key);
