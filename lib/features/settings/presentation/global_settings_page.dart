@@ -137,13 +137,16 @@ class _AutoToursSwitchState extends State<_AutoToursSwitch> {
   Widget build(BuildContext context) {
     return AppCard(
       padding: EdgeInsets.zero,
-      child: SwitchListTile(
-        key: const Key('settings_auto_tours_switch'),
-        title: const Text('الجولات التعريفية التلقائية'),
-        subtitle: const Text('عرض جولة سريعة تلقائياً عند فتح شاشة لأول مرة'),
-        secondary: const Icon(Icons.explore_outlined),
-        value: _enabled,
-        onChanged: _loaded ? _toggle : null,
+      child: Material(
+        color: Colors.transparent,
+        child: SwitchListTile(
+          key: const Key('settings_auto_tours_switch'),
+          title: const Text('الجولات التعريفية التلقائية'),
+          subtitle: const Text('عرض جولة سريعة تلقائياً عند فتح شاشة لأول مرة'),
+          secondary: const Icon(Icons.explore_outlined),
+          value: _enabled,
+          onChanged: _loaded ? _toggle : null,
+        ),
       ),
     );
   }
