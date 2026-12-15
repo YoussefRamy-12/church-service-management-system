@@ -66,6 +66,8 @@ class _CreateFollowUpCasePageState
         .watchForService(widget.serviceId);
 
     final profile = profileAsync.hasValue ? profileAsync.value : null;
+    final resolvedRole =
+        profile?.role ?? TourRoleScope.maybeOf(context) ?? 'authenticated';
     final isLeader =
         profile?.role == 'overall_leader' ||
         profile?.role == 'overall_helper' ||
@@ -73,8 +75,8 @@ class _CreateFollowUpCasePageState
         profile?.role == 'class_leader';
 
     return TourScreenHost(
-      tour: createFollowUpCaseTour,
-      role: profile?.role ?? TourRoleScope.maybeOf(context) ?? 'authenticated',
+      tour: createFollowUpCaseTourForRole(resolvedRole),
+      role: resolvedRole,
       mode: TourLaunchMode.prompt,
       child: Scaffold(
       appBar: AppBar(title: const Text('فتح حالة متابعة جديدة')),
@@ -146,8 +148,9 @@ class _CreateFollowUpCasePageState
                       .when(
                         data: (items) {
                           return TourTarget(
-                            id: 'create_case_student_selector',
+                            id: FollowUpTourIds.createStudent,
                             child: DropdownButtonFormField<Student>(
+                              isExpanded: true,
                               decoration: InputDecoration(
                                 hintText: 'اختر التلميذ من النطاق المصرح به...',
                                 filled: true,
@@ -230,7 +233,7 @@ class _CreateFollowUpCasePageState
                 ),
                 const SizedBox(height: 8),
                 TourTarget(
-                  id: 'create_case_priority_reason',
+                  id: FollowUpTourIds.createPriority,
                   child: Wrap(
                     spacing: 8,
                     children: CasePriority.values.map((p) {
@@ -306,7 +309,7 @@ class _CreateFollowUpCasePageState
                   ),
                   const SizedBox(height: 8),
                   TourTarget(
-                    id: 'create_case_assign_servants',
+                    id: FollowUpTourIds.createAssignServants,
                     child: StreamBuilder<List<ServantProfile>>(
                       stream: servantsStream,
                     builder: (context, snapshot) {
@@ -359,7 +362,7 @@ class _CreateFollowUpCasePageState
 
                 // 6. Submit Button
                 TourTarget(
-                  id: 'create_case_submit',
+                  id: FollowUpTourIds.createSubmit,
                   child: SizedBox(
                     width: double.infinity,
                     height: 48,

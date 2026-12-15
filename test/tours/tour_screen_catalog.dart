@@ -888,8 +888,13 @@ final List<TourScreenEntry> tourScreenCatalog = <TourScreenEntry>[
     inAppShell: false,
     selfHosted: true,
     mode: TourLaunchMode.prompt,
-    resolveTour: (_) => createFollowUpCaseTour,
+    resolveTour: createFollowUpCaseTourForRole,
     buildPage: (_) => const CreateFollowUpCasePage(serviceId: goldenServiceId),
+    extraOverrides: (_, _) => [
+      followUpStudentItemsProvider(goldenServiceId).overrideWith(
+        (ref) async => goldenFollowUpStudentItems,
+      ),
+    ],
   ),
   TourScreenEntry(
     screenId: 'follow_up_details',

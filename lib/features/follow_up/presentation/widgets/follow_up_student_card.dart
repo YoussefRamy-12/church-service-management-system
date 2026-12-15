@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/design/app_colors.dart';
 import '../../../../app/ui/app_ui.dart';
+import '../../../../core/tour/tour.dart';
 import '../../../../core/ui/phone_contact_actions.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../domain/entities/follow_up_student_item.dart';
@@ -11,11 +12,13 @@ class FollowUpStudentCard extends StatelessWidget {
     required this.item,
     required this.onTap,
     this.onLogFollowUp,
+    this.headerTourTargetId,
   });
 
   final FollowUpStudentItem item;
   final VoidCallback onTap;
   final VoidCallback? onLogFollowUp;
+  final String? headerTourTargetId;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +34,73 @@ class FollowUpStudentCard extends StatelessWidget {
         ? semantic.warning.foreground
         : theme.colorScheme.onSurfaceVariant;
 
+    final headerRow = Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primaryContainer,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: theme.colorScheme.primary.withValues(alpha: 0.25),
+            ),
+          ),
+          child: Center(
+            child: Text(
+              item.student.name.isNotEmpty
+                  ? item.student.name.characters.first
+                  : '؟',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.student.name,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  Icon(
+                    Icons.class_outlined,
+                    size: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      item.className,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
     return AppCard(
       borderRadius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -39,72 +109,10 @@ class FollowUpStudentCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Row 1: Avatar, name, class
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    item.student.name.isNotEmpty
-                        ? item.student.name.characters.first
-                        : '؟',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.student.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.class_outlined,
-                          size: 13,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            item.className,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          if (headerTourTargetId != null)
+            TourTarget(id: headerTourTargetId!, child: headerRow)
+          else
+            headerRow,
           const SizedBox(height: 8),
           // Row 2: Reason chips
           Wrap(
@@ -242,11 +250,14 @@ class FollowUpStudentCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           // Row 4: [call] [WhatsApp] (48px) + primary "تسجيل متابعة"
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (item.student.phone != null && item.student.phone!.isNotEmpty)
                 PhoneContactActions(phone: item.student.phone!, compact: false),
-              const Spacer(),
               if (onLogFollowUp != null)
                 FilledButton.icon(
                   onPressed: onLogFollowUp,

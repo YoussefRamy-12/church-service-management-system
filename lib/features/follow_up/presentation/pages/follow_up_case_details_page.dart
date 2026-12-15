@@ -1,5 +1,6 @@
 import 'package:church_service_management_system/core/utils/app_formatters.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/ui/app_ui.dart';
@@ -73,6 +74,7 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
               }
 
               return ListView(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
                 children: [
                   // 1. Case Header GlassCard
@@ -82,33 +84,34 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             CasePriorityBadge(priority: caseItem.priority),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                caseItem.title,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
-                                ),
+                            Text(
+                              caseItem.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
                               ),
                             ),
-                            const SizedBox(width: 8),
                             CaseStatusBadge(status: caseItem.status),
                           ],
                         ),
                         const SizedBox(height: 12),
                         // Student & Class
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Icon(
                               Icons.person_rounded,
                               size: 16,
                               color: theme.colorScheme.primary,
                             ),
-                            const SizedBox(width: 6),
                             Text(
                               caseItem.studentName ?? 'تلميذ',
                               style: TextStyle(
@@ -118,20 +121,17 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
                               ),
                             ),
                             if (caseItem.className != null) ...[
-                              const SizedBox(width: 8),
                               Text(
                                 '•',
                                 style: TextStyle(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                              const SizedBox(width: 8),
                               Icon(
                                 Icons.groups_rounded,
                                 size: 15,
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
-                              const SizedBox(width: 4),
                               Text(
                                 caseItem.className!,
                                 style: TextStyle(
@@ -163,33 +163,33 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
                         const Divider(height: 1),
                         const SizedBox(height: 10),
                         // Metadata & Status Changer Action
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.spaceBetween,
                           children: [
-                            Icon(
-                              Icons.account_circle_outlined,
-                              size: 14,
-                              color: theme.colorScheme.onSurfaceVariant,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.account_circle_outlined,
+                                  size: 14,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'أنشأها: ${caseItem.creatorName ?? "خادم"} • ${AppDateFormatter.format(caseItem.createdAt)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'أنشأها: ${caseItem.creatorName ?? "خادم"}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              '•  ${AppDateFormatter.format(caseItem.createdAt)}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const Spacer(),
                             // Status Transition Button
                             TourTarget(
-                              id: 'case_details_status_changer',
+                              id: FollowUpTourIds.detailsStatus,
                               child: _buildStatusChanger(
                                   context, ref, caseItem, userRole),
                             ),
@@ -202,51 +202,63 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
 
                   // 2. Assigned Servants Section
                   TourTarget(
-                    id: 'case_details_assigned_servants',
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.supervised_user_circle_rounded,
-                                size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              'الخدام المكلفون بالمتابعة',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
+                    id: FollowUpTourIds.detailsServants,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 28),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.supervised_user_circle_rounded,
+                                size: 20,
                               ),
-                            ),
-                          ],
-                        ),
-                        if (isLeader)
-                        assignmentsStream.when(
-                          data: (assignments) => TextButton.icon(
-                            icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
-                            label: const Text('إدارة التكليفات'),
-                            onPressed: () async {
-                              await showDialog(
-                                context: context,
-                                builder: (_) => AssignServantsDialog(
-                                  serviceId: serviceId,
-                                  caseId: caseItem.id,
-                                  classId: caseItem.classId,
-                                  assignedByProfileId: profile?.id ?? '',
-                                  currentAssignments: assignments,
+                              const SizedBox(width: 8),
+                              Text(
+                                'الخدام المكلفون بالمتابعة',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
                                 ),
-                              );
-                              invalidateFollowUpCaseData(
-                                ref,
-                                serviceId: serviceId,
-                                studentId: caseItem.studentId,
-                                caseId: caseItem.id,
-                              );
-                            },
+                              ),
+                            ],
                           ),
-                          loading: () => const SizedBox.shrink(),
-                          error: (_, _) => const SizedBox.shrink(),
-                        ),
-                      ],
+                          if (isLeader)
+                            assignmentsStream.when(
+                              data: (assignments) => TextButton.icon(
+                                icon: const Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text('إدارة التكليفات'),
+                                onPressed: () async {
+                                  await showDialog(
+                                    context: context,
+                                    builder: (_) => AssignServantsDialog(
+                                      serviceId: serviceId,
+                                      caseId: caseItem.id,
+                                      classId: caseItem.classId,
+                                      assignedByProfileId: profile?.id ?? '',
+                                      currentAssignments: assignments,
+                                    ),
+                                  );
+                                  invalidateFollowUpCaseData(
+                                    ref,
+                                    serviceId: serviceId,
+                                    studentId: caseItem.studentId,
+                                    caseId: caseItem.id,
+                                  );
+                                },
+                              ),
+                              loading: () => const SizedBox.shrink(),
+                              error: (_, _) => const SizedBox.shrink(),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -320,11 +332,15 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
 
                   // 3. Activity Timeline Section
                   TourTarget(
-                    id: 'case_details_activity_timeline',
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    id: FollowUpTourIds.detailsTimeline,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(Icons.history_rounded, size: 20),
                             const SizedBox(width: 8),

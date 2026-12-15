@@ -9,6 +9,7 @@ import 'follow_up_case_providers.dart';
 import 'pages/create_follow_up_case_page.dart';
 import 'pages/follow_up_case_details_page.dart';
 import 'pages/student_follow_up_profile_page.dart';
+import 'tours/follow_up_tours.dart';
 import 'weekly_follow_up_page.dart';
 import 'widgets/follow_up_activity_card.dart';
 import 'widgets/follow_up_case_card.dart';
@@ -88,9 +89,11 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(72.0),
           child: TourTarget(
-            id: 'follow_up_hub_tabs',
+            id: FollowUpTourIds.hubTabs,
             child: TabBar(
               controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.center,
               indicatorSize: TabBarIndicatorSize.tab,
               tabs: const [
                 Tab(icon: Icon(Icons.school_rounded, size: 18), text: 'الطلاب'),
@@ -178,7 +181,7 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
           children: [
             // Search Input
             TourTarget(
-              id: 'follow_up_hub_search',
+              id: FollowUpTourIds.hubFilter,
               child: TextField(
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
@@ -281,7 +284,7 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
 
             if (filtered.isEmpty)
               const TourTarget(
-                id: 'follow_up_hub_first_card',
+                id: FollowUpTourIds.hubFirstCard,
                 child: EmptyState(
                   icon: Icons.person_search_rounded,
                   title: 'لا يوجد طلاب يطابقون البحث أو الفلتر',
@@ -293,6 +296,9 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
                 final item = entry.value;
                 final card = FollowUpStudentCard(
                   item: item,
+                  headerTourTargetId: entry.key == 0
+                      ? FollowUpTourIds.hubFirstCard
+                      : null,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -314,9 +320,7 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
                 );
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: entry.key == 0
-                      ? TourTarget(id: 'follow_up_hub_first_card', child: card)
-                      : card,
+                  child: card,
                 );
               }),
           ],

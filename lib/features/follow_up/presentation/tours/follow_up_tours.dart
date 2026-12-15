@@ -25,11 +25,13 @@ final ScreenTour followUpHubTour = ScreenTour(
       targetId: FollowUpTourIds.hubTabs,
       titleAr: 'أقسام المتابعة',
       bodyAr: 'تنقّل بين المتابعة المفتوحة والمتابعة الأسبوعية وأولويات الغياب.',
+      expectedKind: TourTargetKind.tab,
     ),
     const TourStepDef(
       targetId: FollowUpTourIds.hubFilter,
       titleAr: 'البحث والتصفية',
       bodyAr: 'ابحث عن تلميذ أو صفِّ الحالات حسب الأولوية والحالة.',
+      expectedKind: TourTargetKind.field,
     ),
     const TourStepDef(
       targetId: FollowUpTourIds.hubFirstCard,
@@ -47,6 +49,7 @@ final ScreenTour createFollowUpCaseTour = ScreenTour(
       targetId: FollowUpTourIds.createStudent,
       titleAr: 'اختيار التلميذ',
       bodyAr: 'اختر التلميذ الذي تريد فتح حالة متابعة له.',
+      expectedKind: TourTargetKind.field,
     ),
     const TourStepDef(
       targetId: FollowUpTourIds.createPriority,
@@ -62,9 +65,31 @@ final ScreenTour createFollowUpCaseTour = ScreenTour(
       targetId: FollowUpTourIds.createSubmit,
       titleAr: 'حفظ الحالة',
       bodyAr: 'اضغط هنا لحفظ حالة المتابعة وبدء العمل عليها.',
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'إنشاء حالة المتابعة',
     ),
   ],
 );
+
+/// Role-aware tour for [CreateFollowUpCasePage].
+///
+/// Only leadership roles can assign servants to a new follow-up case.
+ScreenTour createFollowUpCaseTourForRole(String role) {
+  final isLeader =
+      role == 'overall_leader' ||
+      role == 'overall_helper' ||
+      role == 'stage_leader' ||
+      role == 'class_leader' ||
+      role == 'super_admin';
+  if (isLeader) return createFollowUpCaseTour;
+  return ScreenTour(
+    screenId: createFollowUpCaseTour.screenId,
+    rolePredicate: createFollowUpCaseTour.rolePredicate,
+    steps: createFollowUpCaseTour.steps
+        .where((s) => s.targetId != FollowUpTourIds.createAssignServants)
+        .toList(),
+  );
+}
 
 final ScreenTour followUpCaseDetailsTour = ScreenTour(
   screenId: 'follow_up_details',
@@ -74,6 +99,8 @@ final ScreenTour followUpCaseDetailsTour = ScreenTour(
       targetId: FollowUpTourIds.detailsStatus,
       titleAr: 'حالة المتابعة',
       bodyAr: 'تابع حالة القضية الحالية أو حدّثها وفق صلاحيتك.',
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'تغيير الحالة',
     ),
     const TourStepDef(
       targetId: FollowUpTourIds.detailsServants,
@@ -84,6 +111,8 @@ final ScreenTour followUpCaseDetailsTour = ScreenTour(
       targetId: FollowUpTourIds.detailsTimeline,
       titleAr: 'سجل الأنشطة',
       bodyAr: 'يعرض هذا القسم كل الزيارات والمكالمات المسجلة للحالة.',
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'تسجيل متابعة',
     ),
   ],
 );
