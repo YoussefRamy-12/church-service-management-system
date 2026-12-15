@@ -41,6 +41,7 @@ class AppShell extends ConsumerWidget {
     _NavItem('بيانات الخدمة', Icons.badge_outlined, 'settings/branding'),
     _NavItem('متجر النقاط', Icons.point_of_sale_rounded, 'settings/points-store/operators'),
     _NavItem('تحليلات النقاط', Icons.query_stats_rounded, 'points-store/analytics'),
+    _NavItem('بطاقات النقاط', Icons.badge_rounded, 'points-store/cards'),
     _NavItem('نقطة البيع', Icons.qr_code_scanner_rounded, 'points-store/pos'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
   ];
@@ -217,6 +218,7 @@ class AppShell extends ConsumerWidget {
       }
       if (item.segment == 'points-store/pos') return canUsePointsStorePos;
       if (item.segment == 'points-store/analytics') return canViewPointsAnalytics;
+      if (item.segment == 'points-store/cards') return canViewPointsAnalytics;
       if (item.segment == 'settings') {
         return isSuperAdmin ||
             role == 'overall_leader' ||
@@ -256,6 +258,7 @@ class AppShell extends ConsumerWidget {
     }
     if (path.endsWith('/points-store/pos')) return 'points-store/pos';
     if (path.endsWith('/points-store/analytics')) return 'points-store/analytics';
+    if (path.endsWith('/points-store/cards')) return 'points-store/cards';
     return switch (section) {
       'dashboard' || 'stage' => 'dashboard',
       'attendance' => 'attendance',

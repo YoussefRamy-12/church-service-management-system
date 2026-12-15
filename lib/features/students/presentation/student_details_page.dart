@@ -18,6 +18,7 @@ import '../../../core/ui/phone_contact_actions.dart';
 import 'widgets/student_attendance_tab.dart';
 import 'widgets/student_edit_dialog.dart';
 import 'widgets/student_follow_up_tab.dart';
+import '../../points_store/points_store.dart';
 
 export 'widgets/student_edit_dialog.dart';
 
@@ -132,6 +133,33 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
       }
     } finally {
       if (mounted) setState(() => _downloadingPdf = false);
+    }
+  }
+
+  Future<void> _exportPointsCard() async {
+    try {
+      final service = await ref
+          .read(serviceRepositoryProvider)
+          .getService(student.serviceId);
+      if (!mounted) return;
+      final className = _studentClassName == null
+          ? null
+          : (_studentStageName == null
+                ? _studentClassName
+                : '$_studentStageName • $_studentClassName');
+      await showPointsCardsExportDialog(
+        context,
+        serviceId: student.serviceId,
+        serviceName: service?.name ?? 'خدمة التربية الكنسية',
+        className: className,
+        studentIds: [student.id],
+        singleStudent: true,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر تحميل بيانات الخدمة لتصدير البطاقة.')),
+      );
     }
   }
 
@@ -582,6 +610,13 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                                 vertical: 12,
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            key: const Key('export_student_points_card'),
+                            onPressed: _exportPointsCard,
+                            icon: const Icon(Icons.stars_rounded),
+                            label: const Text('بطاقة النقاط'),
                           ),
                         ],
                       ),

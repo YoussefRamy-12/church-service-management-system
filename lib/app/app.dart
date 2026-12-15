@@ -348,6 +348,47 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                 ),
               ),
               GoRoute(
+                path: 'points-store/cards',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsStoreAnalyticsAccessProvider(serviceId).future,
+                    );
+                    return pointsStoreAnalyticsRedirectTarget(allowed);
+                  } catch (_) {
+                    return pointsStoreAnalyticsRedirectTarget(false);
+                  }
+                },
+                builder: (context, state) {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  return PointsCardsPage(
+                    serviceId: serviceId,
+                    loadServiceName: () async {
+                      final service = await ref
+                          .read(serviceRepositoryProvider)
+                          .getService(serviceId);
+                      return service?.name ?? 'خدمة التربية الكنسية';
+                    },
+                    loadClasses: () async {
+                      final repository = ref.read(serviceRepositoryProvider);
+                      final stages = await repository.getStages(serviceId);
+                      final classes = <PointsCardsClass>[];
+                      for (final stage in stages) {
+                        for (final item in await repository.getClasses(stage.id)) {
+                          classes.add(PointsCardsClass(
+                            id: item.id,
+                            name: '${stage.name} • ${item.name}',
+                          ));
+                        }
+                      }
+                      classes.sort((a, b) => a.name.compareTo(b.name));
+                      return classes;
+                    },
+                  );
+                },
+              ),
+              GoRoute(
                 path: 'points-store/pos',
                 redirect: (context, state) async {
                   final serviceId = state.pathParameters['serviceId']!;

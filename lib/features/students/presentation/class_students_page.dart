@@ -9,6 +9,8 @@ import '../domain/entities/student.dart';
 import 'student_details_page.dart';
 import 'add_student_page.dart';
 import 'import_students_excel_page.dart';
+import '../../service/presentation/service_providers.dart';
+import '../../points_store/points_store.dart';
 
 class ClassStudentsPage extends ConsumerStatefulWidget {
   const ClassStudentsPage({
@@ -43,6 +45,27 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
         /* Keep showing the local offline cache. */
       }
     });
+  }
+
+  Future<void> _exportPointsCards() async {
+    try {
+      final service = await ref
+          .read(serviceRepositoryProvider)
+          .getService(widget.serviceId);
+      if (!mounted) return;
+      await showPointsCardsExportDialog(
+        context,
+        serviceId: widget.serviceId,
+        serviceName: service?.name ?? 'خدمة التربية الكنسية',
+        classId: widget.classId,
+        className: widget.className,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر تحميل بيانات الخدمة لتصدير البطاقات.')),
+      );
+    }
   }
 
   Future<void> _downloadClassCards(List<Student> students) async {
@@ -147,6 +170,12 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
                       );
                     }
                   },
+          ),
+          IconButton(
+            key: const Key('export_points_cards_class'),
+            icon: const Icon(Icons.stars_rounded),
+            tooltip: 'تصدير بطاقات النقاط',
+            onPressed: _exportPointsCards,
           ),
           IconButton(
             key: const Key('attendance_open'),
