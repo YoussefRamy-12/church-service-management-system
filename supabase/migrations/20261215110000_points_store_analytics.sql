@@ -162,6 +162,9 @@ BEGIN
   summary AS (
     SELECT
       pg_catalog.count(*)::integer AS members_count,
+      CASE WHEN p_metric = 'balance'
+        THEN pg_catalog.count(*) FILTER (WHERE sm.metric_value > 0)::integer
+        ELSE 0 END AS positive_balance_members_count,
       COALESCE(pg_catalog.sum(sm.metric_value), 0)::numeric AS total,
       COALESCE(pg_catalog.round(pg_catalog.avg(sm.metric_value), 1), 0)::numeric AS mean,
       COALESCE(pg_catalog.round((
@@ -312,6 +315,7 @@ BEGIN
     ),
     'summary', pg_catalog.jsonb_build_object(
       'members_count', summary.members_count,
+      'positive_balance_members_count', summary.positive_balance_members_count,
       'total', summary.total,
       'mean', summary.mean,
       'median', summary.median,

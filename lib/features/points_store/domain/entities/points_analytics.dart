@@ -29,6 +29,7 @@ class PointsAnalyticsSeason {
 class PointsAnalyticsSummary {
   const PointsAnalyticsSummary({
     required this.membersCount,
+    this.positiveBalanceMembersCount = 0,
     required this.total,
     required this.mean,
     required this.median,
@@ -41,6 +42,7 @@ class PointsAnalyticsSummary {
   });
 
   final int membersCount;
+  final int positiveBalanceMembersCount;
   final num total;
   final num mean;
   final num median;

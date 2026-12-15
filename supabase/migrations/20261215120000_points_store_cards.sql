@@ -12,7 +12,8 @@ RETURNS TABLE (
   class_name text,
   balance bigint,
   earned_total bigint,
-  as_of timestamptz
+  as_of timestamptz,
+  as_of_date_cairo text
 )
 LANGUAGE plpgsql
 STABLE
@@ -123,7 +124,8 @@ BEGIN
     am.class_name,
     COALESCE(cl.balance, 0)::bigint,
     COALESCE(cl.earned_total, 0)::bigint,
-    pg_catalog.now()
+    pg_catalog.now(),
+    pg_catalog.to_char(pg_catalog.now() AT TIME ZONE 'Africa/Cairo', 'DD/MM/YYYY')
   FROM active_members am
   LEFT JOIN current_ledger cl ON cl.membership_id = am.membership_id
   ORDER BY am.class_name NULLS LAST, am.display_name, am.student_id;

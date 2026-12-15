@@ -34,6 +34,7 @@ class SupabasePointsCardsRepository implements PointsCardsRepository {
               balance: _asInt(row['balance']),
               earnedTotal: _asInt(row['earned_total']),
               asOf: DateTime.parse(row['as_of'] as String).toLocal(),
+              asOfDateCairo: row['as_of_date_cairo'] as String,
             );
           })
           .toList(growable: false);

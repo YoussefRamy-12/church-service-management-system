@@ -3,9 +3,13 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const allowedOrigin =
-  Deno.env.get("RESET_POINTS_ALLOWED_ORIGIN") ??
-  "https://church-services-management.web.app";
+const allowedOrigins = new Set(
+  (Deno.env.get("RESET_POINTS_ALLOWED_ORIGINS") ??
+    "https://church-services-management.web.app")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
 
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -19,26 +23,26 @@ function json(status: number, payload: Record<string, unknown>, origin?: string)
     "Content-Type": "application/json",
     "Cache-Control": "no-store",
   });
-  if (origin && origin === allowedOrigin) {
-    headers.set("Access-Control-Allow-Origin", allowedOrigin);
+  if (origin && allowedOrigins.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
   }
   return new Response(JSON.stringify(payload), { status, headers });
 }
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("Origin") ?? undefined;
-  if (origin && origin !== allowedOrigin) {
+  if (origin && !allowedOrigins.has(origin)) {
     return json(403, { error: "ORIGIN_NOT_ALLOWED" });
   }
   if (request.method === "OPTIONS") {
-    if (origin && origin !== allowedOrigin) {
+    if (origin && !allowedOrigins.has(origin)) {
       return json(403, { error: "ORIGIN_NOT_ALLOWED" });
     }
     return new Response("ok", {
       status: 200,
       headers: {
         ...corsHeaders,
-        ...(origin ? { "Access-Control-Allow-Origin": allowedOrigin } : {}),
+        ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
       },
     });
   }

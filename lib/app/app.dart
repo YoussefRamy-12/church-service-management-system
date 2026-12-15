@@ -383,6 +383,23 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                 ),
               ),
               GoRoute(
+                path: 'points-store/season-reset',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsSeasonResetAccessProvider(serviceId).future,
+                    );
+                    return pointsSeasonResetRedirectTarget(allowed);
+                  } catch (_) {
+                    return pointsSeasonResetRedirectTarget(false);
+                  }
+                },
+                builder: (context, state) => PointsSeasonResetPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
                 path: 'points-store/cards',
                 redirect: (context, state) async {
                   final serviceId = state.pathParameters['serviceId']!;

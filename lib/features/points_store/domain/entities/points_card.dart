@@ -6,6 +6,7 @@ class PointsCardStudent {
     required this.balance,
     required this.earnedTotal,
     required this.asOf,
+    required this.asOfDateCairo,
   });
 
   final String studentId;
@@ -14,6 +15,7 @@ class PointsCardStudent {
   final int balance;
   final int earnedTotal;
   final DateTime asOf;
+  final String asOfDateCairo;
 }
 
 class PointsCardsClass {

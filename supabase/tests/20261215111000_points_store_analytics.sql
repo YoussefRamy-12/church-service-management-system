@@ -272,7 +272,8 @@ BEGIN
     (SELECT service_a FROM points_analytics_test_ids), 'balance', NULL, false
   );
   v_summary := v_result -> 'summary';
-  IF (v_summary ->> 'total')::numeric <> 105
+  IF (v_summary ->> 'positive_balance_members_count')::integer <> 2
+     OR (v_summary ->> 'total')::numeric <> 105
      OR (v_summary ->> 'mean')::numeric <> 35
      OR (v_summary ->> 'median')::numeric <> 30
      OR (v_summary ->> 'min')::numeric <> 0

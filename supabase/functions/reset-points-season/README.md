@@ -9,7 +9,7 @@ Set these in the Supabase project's Edge Function secrets:
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `RESET_POINTS_ALLOWED_ORIGIN` — exact browser origin allowed by CORS, including scheme and host and without a trailing slash. The safe default in code is `https://church-services-management.web.app`. Override it if the production Flutter Web origin changes. Do not use `*` with credentialed requests.
+- `RESET_POINTS_ALLOWED_ORIGINS` — comma-separated exact browser origins allowed by CORS, including scheme and host and without trailing slashes. The safe default in code is `https://church-services-management.web.app`. Add additional approved Flutter Web origins explicitly (for example, a UAT hostname). Do not use `*`.
 
 The function uses only these four environment variables. The service-role key must never be exposed to Flutter.
 

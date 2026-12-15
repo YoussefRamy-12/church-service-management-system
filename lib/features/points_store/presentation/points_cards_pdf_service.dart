@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -164,7 +163,7 @@ class PointsCardsPdfService {
     required pw.Font boldFont,
     required bool compact,
   }) {
-    final date = DateFormat('dd/MM/yyyy').format(student.asOf.toLocal());
+    final date = student.asOfDateCairo;
     final points = metric.valueFor(student);
     return pw.Container(
       width: double.infinity,

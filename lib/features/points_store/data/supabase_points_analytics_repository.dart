@@ -70,6 +70,7 @@ class SupabasePointsAnalyticsRepository implements PointsAnalyticsRepository {
         allSeasons: scope['all_seasons'] as bool? ?? allSeasons,
         summary: PointsAnalyticsSummary(
           membersCount: _asInt(summary['members_count']),
+          positiveBalanceMembersCount: _asInt(summary['positive_balance_members_count']),
           total: _asNum(summary['total']),
           mean: _asNum(summary['mean']),
           median: _asNum(summary['median']),

@@ -204,6 +204,35 @@ END;
 $authorized$;
 RESET ROLE;
 
+-- An old-season POS spend cannot be undone after its season is closed.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub',
+  (SELECT overall_leader::text FROM points_reset_test_ids), true);
+SELECT set_config('request.jwt.claims', pg_catalog.jsonb_build_object(
+  'sub', (SELECT overall_leader::text FROM points_reset_test_ids),
+  'role', 'authenticated')::text, true);
+DO $closed_season_spend_undo$
+DECLARE
+  v_spend_id uuid;
+BEGIN
+  SELECT pt.id INTO v_spend_id
+  FROM public.points_transactions pt
+  WHERE pt.operation_id = (SELECT operation_b FROM points_reset_test_ids);
+
+  BEGIN
+    PERFORM public.pos_undo_spend(
+      (SELECT service_a FROM points_reset_test_ids),
+      v_spend_id,
+      pg_catalog.gen_random_uuid()
+    );
+    RAISE EXCEPTION 'TEST_ASSERTION_FAILED_closed_season_spend_undo';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'spend_season_is_closed' THEN RAISE; END IF;
+  END;
+END;
+$closed_season_spend_undo$;
+RESET ROLE;
+
 -- A helper must be allowed to reset independently; the next season has no ledger rows.
 SET LOCAL ROLE service_role;
 DO $helper_allowed$
