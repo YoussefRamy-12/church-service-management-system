@@ -263,32 +263,27 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
           PositionedDirectional(
             start: 12,
             end: 12,
-            bottom: 84,
+            bottom: 96,
             child: Align(
               alignment: AlignmentDirectional.bottomCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 380),
+                constraints: const BoxConstraints(maxWidth: 320),
                 child: Material(
                   elevation: 8,
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
+                    padding: const EdgeInsetsDirectional.fromSTEB(10, 2, 4, 2),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Expanded(
-                          child: Text(
-                            'هل تريد التعرف على أدوات هذه الشاشة؟',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
                         TextButton(
                           onPressed: _startPromptTour,
                           child: const Text('ابدأ جولة سريعة'),
                         ),
                         IconButton(
                           tooltip: 'إخفاء',
+                          visualDensity: VisualDensity.compact,
                           onPressed: _dismissPrompt,
                           icon: const Icon(Icons.close_rounded),
                         ),
