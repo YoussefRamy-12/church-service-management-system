@@ -34,7 +34,7 @@ final ScreenTour followUpHubTour = ScreenTour(
     const TourStepDef(
       targetId: FollowUpTourIds.hubFirstCard,
       titleAr: 'بطاقة الحالة',
-      bodyAr: 'اضغط على أي بطاقة لعرض تفاصيل المتابعة أو تسجيل تواصل جديد.',
+      bodyAr: 'تظهر هنا حالات المتابعة؛ اضغط على أي بطاقة لعرض التفاصيل أو تسجيل تواصل جديد.',
     ),
   ],
 );

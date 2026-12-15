@@ -66,7 +66,7 @@ import 'ui/responsive.dart';
     return (tour: meetingSchedulesTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/follow-up') {
-    return (tour: followUpHubTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
+    return (tour: followUpHubTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);
   }
   if (path == '/reports') {
     return (tour: reportsTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);

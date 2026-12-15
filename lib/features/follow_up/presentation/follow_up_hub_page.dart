@@ -280,10 +280,13 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
             const SizedBox(height: 14),
 
             if (filtered.isEmpty)
-              const EmptyState(
-                icon: Icons.person_search_rounded,
-                title: 'لا يوجد طلاب يطابقون البحث أو الفلتر',
-                message: 'جرّب تغيير عبارة البحث أو اختيار فلتر آخر.',
+              TourTarget(
+                id: 'follow_up_hub_first_card',
+                child: const EmptyState(
+                  icon: Icons.person_search_rounded,
+                  title: 'لا يوجد طلاب يطابقون البحث أو الفلتر',
+                  message: 'جرّب تغيير عبارة البحث أو اختيار فلتر آخر.',
+                ),
               )
             else
               ...filtered.asMap().entries.map((entry) {
