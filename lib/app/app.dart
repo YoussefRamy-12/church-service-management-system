@@ -35,6 +35,7 @@ import '../features/points_store/points_store.dart';
 import '../features/settings/presentation/global_settings_page.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/students/presentation/students_page.dart';
+import '../features/students/students.dart';
 import 'app_shell.dart';
 import 'design/service_theme_scope.dart';
 import 'theme.dart';
@@ -158,10 +159,43 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         },
         routes: [
           ShellRoute(
-            builder: (context, state, child) => ServiceThemeScope(
-              child: AppShell(
-                serviceId: state.pathParameters['serviceId']!,
-                child: child,
+            builder: (context, state, child) => ProviderScope(
+              overrides: [
+                studentPointsCardsExportCallbackProvider.overrideWithValue((
+                  {
+                    required BuildContext context,
+                    required String serviceId,
+                    String? classId,
+                    String? className,
+                    List<String>? studentIds,
+                    bool singleStudent = false,
+                  }
+                ) async {
+                  var serviceName = 'خدمة التربية الكنسية';
+                  try {
+                    final service = await ref
+                        .read(serviceRepositoryProvider)
+                        .getService(serviceId);
+                    serviceName = service?.name ?? serviceName;
+                  } catch (_) {
+                    // The export dialog still displays the online-only state.
+                  }
+                  await showPointsCardsExportDialog(
+                    context,
+                    serviceId: serviceId,
+                    serviceName: serviceName,
+                    classId: classId,
+                    className: className,
+                    studentIds: studentIds,
+                    singleStudent: singleStudent,
+                  );
+                }),
+              ],
+              child: ServiceThemeScope(
+                child: AppShell(
+                  serviceId: state.pathParameters['serviceId']!,
+                  child: child,
+                ),
               ),
             ),
             routes: [

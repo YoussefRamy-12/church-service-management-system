@@ -9,8 +9,7 @@ import '../domain/entities/student.dart';
 import 'student_details_page.dart';
 import 'add_student_page.dart';
 import 'import_students_excel_page.dart';
-import '../../service/service.dart';
-import '../../points_store/points_store.dart';
+import 'student_points_cards_export.dart';
 
 class ClassStudentsPage extends ConsumerStatefulWidget {
   const ClassStudentsPage({
@@ -48,21 +47,11 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
   }
 
   Future<void> _exportPointsCards() async {
-    var serviceName = 'خدمة التربية الكنسية';
-    try {
-      final service = await ref
-          .read(serviceRepositoryProvider)
-          .getService(widget.serviceId);
-      serviceName = service?.name ?? serviceName;
-    } catch (_) {
-      // The export dialog still checks connectivity and shows the required
-      // online-only message when service metadata cannot be refreshed.
-    }
-    if (!mounted) return;
-    await showPointsCardsExportDialog(
-      context,
+    final exporter = ref.read(studentPointsCardsExportCallbackProvider);
+    if (exporter == null) return;
+    await exporter(
+      context: context,
       serviceId: widget.serviceId,
-      serviceName: serviceName,
       classId: widget.classId,
       className: widget.className,
     );
