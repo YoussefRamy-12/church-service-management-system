@@ -13,32 +13,38 @@ class StudentsTours {
 
   /// Tour for [StudentsPage].
   static ScreenTour studentsTour({required bool canAdd}) => ScreenTour(
-        screenId: studentsScreenId,
-        steps: [
-          const TourStepDef(
-            targetId: 'students_search',
-            titleAr: 'البحث والتصفية',
-            bodyAr: 'ابحث عن التلاميذ بالاسم أو رقم الهاتف، أو صفِّ النتائج حسب حالة الاعتماد.',
-          ),
-          TourStepDef(
-            targetId: 'students_add',
-            titleAr: 'إضافة تلميذ جديد',
-            bodyAr: 'اضغط هنا لتسجيل تلميذ جديد في الخدمة.',
-            permissionPredicate: () => canAdd,
-          ),
-          TourStepDef(
-            targetId: 'students_import_excel',
-            titleAr: 'استيراد من Excel',
-            bodyAr: 'يمكنك استيراد قائمة تلاميذ دفعة واحدة من ملف Excel.',
-            permissionPredicate: () => canAdd,
-          ),
-          const TourStepDef(
-            targetId: 'students_first_row',
-            titleAr: 'بيانات التلميذ',
-            bodyAr: 'اضغط على أي تلميذ لعرض ملفه الشخصي وسجل الحضور والافتقاد.',
-          ),
-        ],
-      );
+    // Keep this literal: the route coverage audit reads ScreenTour screen IDs.
+    screenId: 'students',
+    steps: [
+      const TourStepDef(
+        targetId: 'students_search',
+        titleAr: 'البحث عن تلميذ',
+        bodyAr: 'ابحث عن التلاميذ بالاسم أو رقم الهاتف لتصل إلى الملف المطلوب بسرعة.',
+      ),
+      const TourStepDef(
+        targetId: 'students_status_filter',
+        titleAr: 'تصفية حسب حالة الاعتماد',
+        bodyAr: 'استخدم هذه الاختيارات لعرض كل التلاميذ أو المعتمدين أو المنتظر اعتمادهم.',
+      ),
+      const TourStepDef(
+        targetId: 'students_first_row',
+        titleAr: 'قائمة التلاميذ',
+        bodyAr: 'اضغط على اسم التلميذ لفتح ملفه وسجل الحضور والافتقاد.',
+      ),
+      TourStepDef(
+        targetId: 'students_add',
+        titleAr: 'إضافة تلميذ',
+        bodyAr: 'من هنا يمكنك تسجيل تلميذ جديد في الخدمة.',
+        permissionPredicate: () => canAdd,
+      ),
+      TourStepDef(
+        targetId: 'students_import_excel',
+        titleAr: 'استيراد من Excel',
+        bodyAr: 'استورد قائمة تلاميذ دفعة واحدة من ملف Excel ثم راجع البيانات.',
+        permissionPredicate: () => canAdd,
+      ),
+    ],
+  );
 
   /// Tour for [ClassStudentsPage].
   static ScreenTour classStudentsTour() => const ScreenTour(
