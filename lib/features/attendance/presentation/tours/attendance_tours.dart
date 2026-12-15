@@ -43,7 +43,7 @@ const meetingListTour = ScreenTour(
     TourStepDef(
       targetId: AttendanceTourIds.firstMeetingCard,
       titleAr: 'اختيار الاجتماع',
-      bodyAr: 'اضغط على أي اجتماع لفتح قائمة الفصول والبدء في تسجيل الحضور.',
+      bodyAr: 'اختر اجتماعًا من هذه المنطقة لفتح قائمة الفصول والبدء في تسجيل الحضور.',
     ),
   ],
 );

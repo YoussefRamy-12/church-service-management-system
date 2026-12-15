@@ -142,8 +142,10 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
               return const LoadingView(message: 'جاري تحميل الاجتماعات...');
             }
             if (rawMeetings.isEmpty) {
-              return Center(
-                child: Padding(
+              return TourTarget(
+                id: AttendanceTourIds.firstMeetingCard,
+                child: Center(
+                  child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: GlassCard(
                     borderRadius: 12,
