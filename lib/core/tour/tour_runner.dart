@@ -43,6 +43,10 @@ class TourRunner with WidgetsBindingObserver {
   bool _isRunning = false;
   bool _isDisposed = false;
   bool _isProcessingQueue = false;
+  String? _activeScreenId;
+  String? _activeRole;
+  DateTime? _lastTourFinishedAt;
+  static const Duration _betweenToursCooldown = Duration(milliseconds: 900);
   VoidCallback? _activeCompletion;
   bool Function(KeyEvent)? _activeKeyHandler;
   GlobalKey<_TourEscapeOverlayState>? _escapeOverlayKey;
@@ -84,9 +88,11 @@ class TourRunner with WidgetsBindingObserver {
       return;
     }
 
-    final alreadyQueued = _queue.any(
-      (item) => item.tour.screenId == tour.screenId && item.role == role,
-    );
+    final alreadyQueued =
+        (_activeScreenId == tour.screenId && _activeRole == role) ||
+        _queue.any(
+          (item) => item.tour.screenId == tour.screenId && item.role == role,
+        );
     if (alreadyQueued) return;
 
     _queue.add(_QueuedTour(
@@ -147,10 +153,26 @@ class TourRunner with WidgetsBindingObserver {
     try {
       while (_queue.isNotEmpty && !_isDisposed) {
         final next = _queue.removeFirst();
+        final lastFinished = _lastTourFinishedAt;
+        if (lastFinished != null) {
+          final remaining =
+              _betweenToursCooldown - DateTime.now().difference(lastFinished);
+          if (remaining > Duration.zero) await Future<void>.delayed(remaining);
+        }
         if (!next.context.mounted) continue;
+        if (!next.forceReplay &&
+            (!preferences.autoToursEnabled ||
+                preferences.isSeen(next.tour.screenId, next.role))) {
+          continue;
+        }
 
         _isRunning = true;
+        _activeScreenId = next.tour.screenId;
+        _activeRole = next.role;
         await _runTour(next);
+        _lastTourFinishedAt = DateTime.now();
+        _activeScreenId = null;
+        _activeRole = null;
       }
     } finally {
       _isProcessingQueue = false;

@@ -10,6 +10,7 @@ class TourPreferences {
   static const String _seenPrefix = 'onboarding_seen_';
   static const String _seenSuffix = '_v1';
   static const String _replayNextTourKey = 'onboarding_replay_next_tour';
+  static const String _promptDismissedPrefix = 'screen_tour_prompt_dismissed_v1_';
 
   /// Builds the preference key for [screenId] and [role].
   static String seenKey(String screenId, String role) =>
@@ -33,6 +34,14 @@ class TourPreferences {
   /// Clears the seen flag for [screenId] and [role] (used on Replay).
   Future<bool> clearSeen(String screenId, String role) =>
       _prefs.remove(seenKey(screenId, role));
+
+  /// Whether the first-visit prompt was dismissed for this screen and role.
+  bool isPromptDismissed(String screenId, String role) =>
+      _prefs.getBool('$_promptDismissedPrefix${screenId}_$role') ?? false;
+
+  /// Persists dismissal of the first-visit prompt for this screen and role.
+  Future<bool> markPromptDismissed(String screenId, String role) =>
+      _prefs.setBool('$_promptDismissedPrefix${screenId}_$role', true);
 
   /// Requests one manual replay on the next screen that starts a tour.
   /// This bypasses the automatic-tour preference for that one tour only.

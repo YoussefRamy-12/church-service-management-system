@@ -1,0 +1,131 @@
+import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'tour_models.dart';
+import 'tour_preferences.dart';
+import 'tour_runner.dart';
+
+/// Owns the single app-wide tour runner and the current screen's replay target.
+class TourRuntime {
+  TourRuntime(SharedPreferences preferences)
+      : preferences = TourPreferences(preferences),
+        runner = TourRunner(preferences: TourPreferences(preferences));
+
+  final TourPreferences preferences;
+  final TourRunner runner;
+  final List<_CurrentScreenTour> _screens = <_CurrentScreenTour>[];
+
+  void registerScreen({
+    required Object token,
+    required BuildContext context,
+    required ScreenTour tour,
+    required String role,
+  }) {
+    _screens.removeWhere((screen) => identical(screen.token, token));
+    _screens.add(_CurrentScreenTour(
+      token: token,
+      context: context,
+      tour: tour,
+      role: role,
+    ));
+  }
+
+  void unregisterScreen(Object token) {
+    _screens.removeWhere((screen) => identical(screen.token, token));
+  }
+
+  Future<void> start(
+    BuildContext context,
+    ScreenTour tour, {
+    required String role,
+    bool forceReplay = false,
+  }) =>
+      runner.enqueue(context, tour, role: role, forceReplay: forceReplay);
+
+  /// Replays the top-most currently mounted screen's tour.
+  Future<bool> replayCurrentScreen() async {
+    while (_screens.isNotEmpty) {
+      final current = _screens.last;
+      if (!current.context.mounted) {
+        _screens.removeLast();
+        continue;
+      }
+      await runner.enqueue(
+        current.context,
+        current.tour,
+        role: current.role,
+        forceReplay: true,
+      );
+      return true;
+    }
+    return false;
+  }
+
+  void dispose() {
+    runner.dispose();
+    _screens.clear();
+  }
+}
+
+class _CurrentScreenTour {
+  const _CurrentScreenTour({
+    required this.token,
+    required this.context,
+    required this.tour,
+    required this.role,
+  });
+
+  final Object token;
+  final BuildContext context;
+  final ScreenTour tour;
+  final String role;
+}
+
+/// Provides one [TourRuntime] for the entire routed application.
+class TourRuntimeScope extends StatefulWidget {
+  const TourRuntimeScope({super.key, required this.child});
+
+  final Widget child;
+
+  static TourRuntime? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_TourRuntimeInherited>()
+      ?.runtime;
+
+  @override
+  State<TourRuntimeScope> createState() => _TourRuntimeScopeState();
+}
+
+class _TourRuntimeScopeState extends State<TourRuntimeScope> {
+  late final Future<TourRuntime> _runtimeFuture =
+      SharedPreferences.getInstance().then(TourRuntime.new);
+
+  @override
+  void dispose() {
+    _runtimeFuture.then((runtime) => runtime.dispose());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<TourRuntime>(
+      future: _runtimeFuture,
+      builder: (context, snapshot) => _TourRuntimeInherited(
+        runtime: snapshot.data,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+class _TourRuntimeInherited extends InheritedWidget {
+  const _TourRuntimeInherited({
+    required this.runtime,
+    required super.child,
+  });
+
+  final TourRuntime? runtime;
+
+  @override
+  bool updateShouldNotify(_TourRuntimeInherited oldWidget) =>
+      runtime != oldWidget.runtime;
+}
