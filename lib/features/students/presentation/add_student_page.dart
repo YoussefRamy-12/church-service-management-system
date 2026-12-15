@@ -795,7 +795,6 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                 },
                                 textInputAction: TextInputAction.next,
                               ),
-                              ),
                               const SizedBox(height: 16),
                               LayoutBuilder(
                                 builder: (context, constraints) {
@@ -1427,7 +1426,6 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                 ),
                                 textInputAction: TextInputAction.next,
                               ),
-                              ),
                             ],
                           ),
                         ),
@@ -1458,7 +1456,6 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                   ),
                                 ),
                                 textInputAction: TextInputAction.next,
-                              ),
                               ),
                               const SizedBox(height: 16),
                               DropdownButtonFormField<String>(

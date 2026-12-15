@@ -653,7 +653,7 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if (showClassHeader)
+                                  if (showClassHeader) ...[
                                     Padding(
                                       padding: const EdgeInsets.fromLTRB(
                                         2,
@@ -730,8 +730,7 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
                                           }
                                         },
                                       ),
-                              
-                                  else
+                                  ] else
                                     AttendanceStudentTile(
                                     student: student,
                                     record: record,

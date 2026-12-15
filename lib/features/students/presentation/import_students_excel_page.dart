@@ -827,6 +827,7 @@ class _ImportStudentsExcelPageState
               minimumSize: const Size.fromHeight(52),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             ),
+            ),
           ),
         ),
         if (_needsReviewRows.isNotEmpty) ...[
