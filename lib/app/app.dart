@@ -198,7 +198,6 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         path: '/sync',
         builder: (context, state) => TourScreenHost(
           tour: syncCenterTour,
-          role: 'authenticated',
           mode: TourLaunchMode.prompt,
           child: const SyncCenterPage(),
         ),
@@ -409,7 +408,6 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         path: '/attendance/:meetingId/:classId',
         builder: (context, state) => TourScreenHost(
           tour: attendanceSessionTour,
-          role: 'authenticated',
           mode: TourLaunchMode.prompt,
           child: AttendanceSessionPage(
             serviceId: state.uri.queryParameters['serviceId']!,
