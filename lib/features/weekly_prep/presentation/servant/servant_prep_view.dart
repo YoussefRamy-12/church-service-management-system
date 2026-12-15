@@ -4,7 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/design/app_colors.dart';
 import '../../../../app/ui/app_ui.dart';
+import '../../../../core/tour/tour.dart';
 import '../../../auth/domain/entities/servant_profile.dart';
+import '../tours/weekly_prep_tours.dart';
 import '../../../service/domain/entities/stage.dart';
 import '../../domain/prep_date_formatter.dart';
 import '../../domain/preparation_status.dart';
@@ -280,27 +282,30 @@ class _ServantPrepViewState extends ConsumerState<ServantPrepView> {
                 child: SizedBox(
                   height: 48,
                   width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _submitting
-                        ? null
-                        : () =>
-                              _handleSubmit(lesson: lesson, prep: selectedPrep),
-                    icon: _submitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(
-                            selectedPrep.status ==
-                                    PreparationStatus.needsRevision
-                                ? Icons.refresh_rounded
-                                : Icons.send_rounded,
-                          ),
-                    label: Text(
-                      selectedPrep.status == PreparationStatus.needsRevision
-                          ? 'إعادة الإرسال'
-                          : 'إرسال التحضير',
+                  child: TourTarget(
+                    id: WeeklyPrepTourIds.checklist,
+                    child: FilledButton.icon(
+                      onPressed: _submitting
+                          ? null
+                          : () =>
+                                _handleSubmit(lesson: lesson, prep: selectedPrep),
+                      icon: _submitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              selectedPrep.status ==
+                                      PreparationStatus.needsRevision
+                                  ? Icons.refresh_rounded
+                                  : Icons.send_rounded,
+                            ),
+                      label: Text(
+                        selectedPrep.status == PreparationStatus.needsRevision
+                            ? 'إعادة الإرسال'
+                            : 'إرسال التحضير',
+                      ),
                     ),
                   ),
                 ),
@@ -314,20 +319,26 @@ class _ServantPrepViewState extends ConsumerState<ServantPrepView> {
           children: [
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 4,
                 children: [
                   if (widget.headerAction != null) widget.headerAction!,
-                  IconButton(
-                    onPressed: widget.refreshing ? null : widget.onRefresh,
-                    tooltip: 'تحديث',
-                    icon: widget.refreshing
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.refresh),
+                  TourTarget(
+                    id: WeeklyPrepTourIds.refreshButton,
+                    child: IconButton(
+                      onPressed: widget.refreshing ? null : widget.onRefresh,
+                      tooltip: 'تحديث',
+                      icon: widget.refreshing
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh),
+                    ),
                   ),
                 ],
               ),
@@ -558,59 +569,62 @@ class _ServantPrepViewState extends ConsumerState<ServantPrepView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: isCurrentWeek
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
+              TourTarget(
+                id: WeeklyPrepTourIds.lessonCard,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: isCurrentWeek
+                            ? Theme.of(context).colorScheme.primaryContainer
+                            : Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.menu_book_rounded,
+                        color: isCurrentWeek
+                            ? Theme.of(context).colorScheme.onPrimaryContainer
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.menu_book_rounded,
-                      color: isCurrentWeek
-                          ? Theme.of(context).colorScheme.onPrimaryContainer
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${stage != null ? '${stage.name} • ' : ''}${PrepDateFormatter.formatWeek(selectedWeek)}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isCurrentWeek
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${stage != null ? '${stage.name} • ' : ''}${PrepDateFormatter.formatWeek(selectedWeek)}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: isCurrentWeek
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                            ),
+                            softWrap: true,
                           ),
-                          softWrap: true,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          lesson.fileName,
-                          style: const TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w800,
+                          const SizedBox(height: 2),
+                          Text(
+                            lesson.fileName,
+                            style: const TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.fade,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.fade,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
               Align(

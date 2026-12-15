@@ -8,13 +8,16 @@ import '../../../app/ui/app_ui.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/sync/sync_engine_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../service/presentation/service_providers.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../../students/domain/entities/student.dart';
 import '../../students/presentation/student_providers.dart';
 import '../domain/entities/attendance_record.dart';
 import 'attendance_providers.dart';
 import 'meeting_providers.dart';
 import 'qr_scan_page.dart';
+import 'tours/attendance_tours.dart';
 import 'widgets/attendance_bottom_action_bar.dart';
 import 'widgets/attendance_filter.dart';
 import 'widgets/attendance_review_sheet.dart';
@@ -341,9 +344,14 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
           .first;
       if (!mounted) return;
 
+      final profile = await ref.read(currentServantProfileProvider.future);
+      if (!mounted) return;
+      final isSuperAdmin = ref.read(isSuperAdminProvider);
+      final tourRole = profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated');
       await Navigator.of(context, rootNavigator: true).push<void>(
             MaterialPageRoute(
               builder: (_) => QrScanPage(
+                tourRole: tourRole,
                 students: students,
                 presentStudentIds: attendance
                     .map((record) => record.studentId)
@@ -544,7 +552,9 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
               return Column(
                 children: [
                   // 1. Sticky Header
-                  AttendanceSessionHeader(
+                  TourTarget(
+                    id: AttendanceTourIds.sessionHeader,
+                    child: AttendanceSessionHeader(
                     className: displayClassName,
                     meetingName: _meetingName,
                     meetingDateFormatted: formattedDate,
@@ -561,9 +571,12 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
                           }
                         : null,
                   ),
+                  ),
 
                   // 2. Search & Filter Bar
-                  AttendanceSearchFilterBar(
+                  TourTarget(
+                    id: AttendanceTourIds.searchFilterBar,
+                    child: AttendanceSearchFilterBar(
                     query: query,
                     onQueryChanged: (v) => setState(() => query = v),
                     filter: _filter,
@@ -572,6 +585,7 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
                     presentCount: presentCount,
                     absentCount: absentCount,
                     pendingCount: pendingCount,
+                  ),
                   ),
 
                   // 3. Scrollable Student Roster
@@ -642,10 +656,39 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
                                   _allStudentsMode &&
                                   classId != previousClassId;
 
+                              final tile = AttendanceStudentTile(
+                                student: student,
+                                record: record,
+                                isBusy: isBusy,
+                                readOnly: _readOnly,
+                                classColor: classColor,
+                                classLabel: _allStudentsMode
+                                    ? _classLabelFor(student)
+                                    : '',
+                                attendanceTimingLabel: record != null
+                                    ? _attendanceLabel(record.checkedInAt)
+                                    : '',
+                                onCheckIn: () => _checkIn(student),
+                                onEditTime: () {
+                                  if (record != null) {
+                                    _editAttendance(
+                                      record.id,
+                                      record.checkedInAt,
+                                    );
+                                  }
+                                },
+                              );
+                              final wrappedTile = i == 0
+                                  ? TourTarget(
+                                      id: AttendanceTourIds.firstStudentCheckIn,
+                                      child: tile,
+                                    )
+                                  : tile;
+
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if (showClassHeader)
+                                  if (showClassHeader) ...[
                                     Padding(
                                       padding: const EdgeInsets.fromLTRB(
                                         2,
@@ -700,28 +743,8 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
                                         ],
                                       ),
                                     ),
-                                  AttendanceStudentTile(
-                                    student: student,
-                                    record: record,
-                                    isBusy: isBusy,
-                                    readOnly: _readOnly,
-                                    classColor: classColor,
-                                    classLabel: _allStudentsMode
-                                        ? _classLabelFor(student)
-                                        : '',
-                                    attendanceTimingLabel: record != null
-                                        ? _attendanceLabel(record.checkedInAt)
-                                        : '',
-                                    onCheckIn: () => _checkIn(student),
-                                    onEditTime: () {
-                                      if (record != null) {
-                                        _editAttendance(
-                                          record.id,
-                                          record.checkedInAt,
-                                        );
-                                      }
-                                    },
-                                  ),
+                                  ],
+                                  wrappedTile,
                                 ],
                               );
                             },
@@ -733,11 +756,14 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
           );
         },
       ),
-      bottomNavigationBar: AttendanceBottomActionBar(
-        readOnly: _readOnly,
-        openingQrScanner: openingQrScanner,
-        onOpenQrScanner: () => _openQrScanner(_studentsSnapshot),
-        onReview: () => _review(_studentsSnapshot),
+      bottomNavigationBar: TourTarget(
+        id: AttendanceTourIds.bottomReviewQrButtons,
+        child: AttendanceBottomActionBar(
+          readOnly: _readOnly,
+          openingQrScanner: openingQrScanner,
+          onOpenQrScanner: () => _openQrScanner(_studentsSnapshot),
+          onReview: () => _review(_studentsSnapshot),
+        ),
       ),
     );
   }

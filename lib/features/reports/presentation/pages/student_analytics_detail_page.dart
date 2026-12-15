@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/ui/app_ui.dart';
+import '../../../../core/tour/tour.dart';
 import '../../domain/analytics_models.dart';
+import '../tours/reports_tours.dart';
 
 class StudentAnalyticsDetailPage extends ConsumerWidget {
   const StudentAnalyticsDetailPage({
@@ -31,7 +33,9 @@ class StudentAnalyticsDetailPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
               // Hero Student Card
-              Container(
+              TourTarget(
+                id: ReportsTourIds.studentDetailSummary,
+                child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF131D33) : Colors.white,
@@ -110,6 +114,7 @@ class StudentAnalyticsDetailPage extends ConsumerWidget {
                     ],
                   ],
                 ),
+              ),
               ),
               const SizedBox(height: 20),
               // Diagnostic Info

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/domain/entities/session_identity.dart';
 import '../../auth/presentation/auth_providers.dart';
+import 'tours/service_settings_tours.dart';
 
 class SystemSettingsPage extends ConsumerWidget {
   const SystemSettingsPage({super.key, required this.serviceId});
@@ -59,10 +61,13 @@ class SystemSettingsPage extends ConsumerWidget {
                 Card(
                   child: Column(
                     children: [
-                      ListTile(
-                        leading: const Icon(Icons.badge_outlined),
-                        title: const Text('الدور'),
-                        subtitle: Text(role),
+                      TourTarget(
+                        id: ServiceSettingsTourIds.systemSettingsOverview,
+                        child: ListTile(
+                          leading: const Icon(Icons.badge_outlined),
+                          title: const Text('الدور'),
+                          subtitle: Text(role),
+                        ),
                       ),
                       const Divider(height: 1),
                       ListTile(
@@ -83,24 +88,30 @@ class SystemSettingsPage extends ConsumerWidget {
                 Card(
                   child: Column(
                     children: [
-                      ListTile(
-                        leading: const Icon(Icons.sync_rounded),
-                        title: const Text('مركز المزامنة'),
-                        subtitle: const Text(
-                          'الاتصال، التغييرات المعلقة والتعارضات',
+                      TourTarget(
+                        id: ServiceSettingsTourIds.systemSyncCenterTile,
+                        child: ListTile(
+                          leading: const Icon(Icons.sync_rounded),
+                          title: const Text('مركز المزامنة'),
+                          subtitle: const Text(
+                            'الاتصال، التغييرات المعلقة والتعارضات',
+                          ),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/sync'),
                         ),
-                        trailing: const Icon(Icons.chevron_left),
-                        onTap: () => context.go('/sync'),
                       ),
                       const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.warning_amber_rounded),
-                        title: const Text('تعارضات البيانات'),
-                        subtitle: const Text(
-                          'مراجعة التغييرات التي تحتاج قرارًا',
+                      TourTarget(
+                        id: ServiceSettingsTourIds.systemConflictsTile,
+                        child: ListTile(
+                          leading: const Icon(Icons.warning_amber_rounded),
+                          title: const Text('تعارضات البيانات'),
+                          subtitle: const Text(
+                            'مراجعة التغييرات التي تحتاج قرارًا',
+                          ),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/sync/conflicts'),
                         ),
-                        trailing: const Icon(Icons.chevron_left),
-                        onTap: () => context.go('/sync/conflicts'),
                       ),
                     ],
                   ),

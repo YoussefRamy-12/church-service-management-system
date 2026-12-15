@@ -9,6 +9,8 @@ import '../../auth/domain/entities/session_identity.dart';
 import '../../service/presentation/service_providers.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/sync/sync_status_widget.dart';
+import '../../../core/tour/tour.dart';
+import 'tours/attendance_tours.dart';
 
 class AttendanceClassPickerPage extends ConsumerStatefulWidget {
   const AttendanceClassPickerPage({
@@ -70,10 +72,13 @@ class _AttendanceClassPickerPageState
         title: const Text('اختيار الفصل للحضور'),
         actions: [
           const SyncStatusWidget(),
-          IconButton(
-            icon: const Icon(Icons.sync),
-            tooltip: 'تحديث المراحل',
-            onPressed: () => repository.refreshStages(widget.serviceId),
+          TourTarget(
+            id: AttendanceTourIds.refreshStagesButton,
+            child: IconButton(
+              icon: const Icon(Icons.sync),
+              tooltip: 'تحديث المراحل',
+              onPressed: () => repository.refreshStages(widget.serviceId),
+            ),
           ),
         ],
       ),
@@ -97,12 +102,27 @@ class _AttendanceClassPickerPageState
             child: ListView(
               padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
               children: [
-                Text(
-                  'اختر الفصل الذي ستسجل حضوره.',
-                  style: Theme.of(context).textTheme.titleMedium,
+                TourTarget(
+                  id: AttendanceTourIds.classList,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 32),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'اختر الفصل الذي ستسجل حضوره.',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'افتح المرحلة ثم اختر الفصل لبدء تسجيل الحضور.',
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                const Text('افتح المرحلة ثم اختر الفصل لبدء تسجيل الحضور.'),
                 const SizedBox(height: 16),
                 if (canUseServiceRoster)
                   Card(
@@ -133,6 +153,9 @@ class _AttendanceClassPickerPageState
                 for (final stage in visibleStages)
                   ExpansionTile(
                     key: Key('attendance_stage_' + stage.id),
+                    initiallyExpanded:
+                        visibleStages.isNotEmpty &&
+                        stage.id == visibleStages.first.id,
                     title: Text(stage.name),
                     onExpansionChanged: (expanded) {
                       if (expanded) repository.refreshClasses(stage.id);
@@ -144,28 +167,44 @@ class _AttendanceClassPickerPageState
                           final classes = classSnapshot.data ?? const [];
                           return Column(
                             children: [
-                              for (final item in classes)
-                                ListTile(
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 4,
-                                  ),
-                                  leading: const CircleAvatar(
-                                    child: Icon(Icons.class_outlined),
-                                  ),
-                                  key: Key('attendance_class_' + item.id),
-                                  title: Text(item.name),
-                                  trailing: const Icon(Icons.chevron_left),
-                                  onTap: () => context.go(
-                                    '/service/' +
-                                        widget.serviceId +
-                                        '/attendance/session/' +
-                                        widget.meetingId +
-                                        '/' +
-                                        item.id +
-                                        '?recordedBy=' +
-                                        recordedBy,
-                                  ),
+                              for (var classIdx = 0;
+                                  classIdx < classes.length;
+                                  classIdx++)
+                                Builder(
+                                  builder: (context) {
+                                    final item = classes[classIdx];
+                                    final tile = ListTile(
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 4,
+                                      ),
+                                      leading: const CircleAvatar(
+                                        child: Icon(Icons.class_outlined),
+                                      ),
+                                      key: Key('attendance_class_' + item.id),
+                                      title: Text(item.name),
+                                      trailing: const Icon(Icons.chevron_left),
+                                      onTap: () => context.go(
+                                        '/service/' +
+                                            widget.serviceId +
+                                            '/attendance/session/' +
+                                            widget.meetingId +
+                                            '/' +
+                                            item.id +
+                                            '?recordedBy=' +
+                                            recordedBy,
+                                      ),
+                                    );
+                                    if (classIdx == 0 &&
+                                        visibleStages.isNotEmpty &&
+                                        stage.id == visibleStages.first.id) {
+                                      return TourTarget(
+                                        id: AttendanceTourIds.firstClassTile,
+                                        child: tile,
+                                      );
+                                    }
+                                    return tile;
+                                  },
                                 ),
                             ],
                           );

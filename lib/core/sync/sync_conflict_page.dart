@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/ui/app_ui.dart';
 import '../../app/ui/components/status_chip.dart';
 import '../config/config_provider.dart';
+import '../tour/tour.dart';
 import 'sync_engine_provider.dart';
 import 'sync_queue_repository.dart';
+import 'sync_tours.dart';
 
 class SyncConflictPage extends ConsumerWidget {
   const SyncConflictPage({super.key});
@@ -15,23 +17,32 @@ class SyncConflictPage extends ConsumerWidget {
     final offlineSyncEnabled = ref.watch(offlineSyncEnabledProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('تعارضات المزامنة'),
+        title: TourTarget(
+          id: SyncTourIds.syncConflictOverview,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 28),
+            child: const Text('تعارضات المزامنة'),
+          ),
+        ),
         actions: [
-          IconButton(
-            tooltip: offlineSyncEnabled ? 'إعادة محاولة الكل' : 'المزامنة معطلة مؤقتًا',
-            icon: const Icon(Icons.refresh),
-            onPressed: offlineSyncEnabled
-                ? () async {
-                    await queue.retryAllConflicts();
-                    await ref.read(syncEngineProvider).syncNow();
-                  }
-                : () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('المزامنة معطلة مؤقتًا. ستبقى التعارضات محفوظة محليًا.'),
-                      ),
-                    );
-                  },
+          TourTarget(
+            id: SyncTourIds.syncConflictsRetryAllButton,
+            child: IconButton(
+              tooltip: offlineSyncEnabled ? 'إعادة محاولة الكل' : 'المزامنة معطلة مؤقتًا',
+              icon: const Icon(Icons.refresh),
+              onPressed: offlineSyncEnabled
+                  ? () async {
+                      await queue.retryAllConflicts();
+                      await ref.read(syncEngineProvider).syncNow();
+                    }
+                  : () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('المزامنة معطلة مؤقتًا. ستبقى التعارضات محفوظة محليًا.'),
+                        ),
+                      );
+                    },
+            ),
           ),
         ],
       ),
@@ -62,7 +73,7 @@ class SyncConflictPage extends ConsumerWidget {
                 );
               }
               final item = conflicts[offlineSyncEnabled ? index : index - 1];
-              return Card(
+              final card = Card(
                 child: ListTile(
                   leading: const Icon(Icons.warning_amber),
                   title: Text(_itemTitle(item)),
@@ -111,6 +122,13 @@ class SyncConflictPage extends ConsumerWidget {
                   ),
                 ),
               );
+              final isFirstItem = offlineSyncEnabled ? index == 0 : index == 1;
+              return isFirstItem
+                  ? TourTarget(
+                      id: SyncTourIds.syncConflictsFirstItem,
+                      child: card,
+                    )
+                  : card;
             },
           );
         },

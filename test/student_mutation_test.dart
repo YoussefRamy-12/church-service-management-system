@@ -228,6 +228,43 @@ void main() {
       );
     });
 
+    test('class_leader and class_servant without classId fail closed', () {
+      const classLeaderNoClass = ServantProfile(
+        id: 'p-cl-null',
+        authUserId: 'u-cl-null',
+        serviceId: 'srv-1',
+        name: 'أمين فصل بدون فصل',
+        role: 'class_leader',
+        classId: null,
+        accountStatus: 'active',
+      );
+      const classServantEmptyClass = ServantProfile(
+        id: 'p-cs-empty',
+        authUserId: 'u-cs-empty',
+        serviceId: 'srv-1',
+        name: 'خادم فصل فارغ',
+        role: 'class_servant',
+        classId: '',
+        accountStatus: 'active',
+      );
+      expect(
+        canEditOrDeleteStudent(
+          student: student,
+          profile: classLeaderNoClass,
+          isSuperAdmin: false,
+        ),
+        isFalse,
+      );
+      expect(
+        canEditOrDeleteStudent(
+          student: student,
+          profile: classServantEmptyClass,
+          isSuperAdmin: false,
+        ),
+        isFalse,
+      );
+    });
+
     test('overall leader/helper has service-wide permission', () {
       const leader = ServantProfile(
         id: 'p-3',

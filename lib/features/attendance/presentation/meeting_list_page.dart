@@ -9,7 +9,9 @@ import '../../../app/ui/app_ui.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/sync/sync_status_widget.dart';
+import '../../../core/tour/tour.dart';
 import '../../service/presentation/service_providers.dart';
+import 'tours/attendance_tours.dart';
 
 class MeetingListPage extends ConsumerStatefulWidget {
   const MeetingListPage({super.key, required this.serviceId});
@@ -113,21 +115,27 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
               onPressed: () => context.go('/service/${widget.serviceId}/settings/meetings'),
             ),
           const SyncStatusWidget(),
-          IconButton(
-            icon: const Icon(Icons.sync),
-            tooltip: 'تحديث الاجتماعات',
-            onPressed: () => repo.refresh(widget.serviceId),
+          TourTarget(
+            id: AttendanceTourIds.refreshMeetingsButton,
+            child: IconButton(
+              icon: const Icon(Icons.sync),
+              tooltip: 'تحديث الاجتماعات',
+              onPressed: () => repo.refresh(widget.serviceId),
+            ),
           ),
         ],
       ),
       floatingActionButton: canCreate
-          ? FloatingActionButton.extended(
-              onPressed: _createMeeting,
-              tooltip: 'إنشاء اجتماع',
-              icon: const Icon(Icons.add_rounded),
-              label: const Text(
-                'اجتماع جديد',
-                style: TextStyle(fontWeight: FontWeight.w700),
+          ? TourTarget(
+              id: AttendanceTourIds.createMeetingButton,
+              child: FloatingActionButton.extended(
+                onPressed: _createMeeting,
+                tooltip: 'إنشاء اجتماع',
+                icon: const Icon(Icons.add_rounded),
+                label: const Text(
+                  'اجتماع جديد',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             )
           : null,
@@ -140,8 +148,12 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
               return const LoadingView(message: 'جاري تحميل الاجتماعات...');
             }
             if (rawMeetings.isEmpty) {
-              return Center(
-                child: Padding(
+              return TourTarget(
+                id: AttendanceTourIds.meetingList,
+                child: TourTarget(
+                  id: AttendanceTourIds.firstMeetingCard,
+                  child: Center(
+                  child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: GlassCard(
                     borderRadius: 12,
@@ -192,8 +204,10 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                       ],
                     ),
                   ),
+                  ),
                 ),
-              );
+              ),
+            );
             }
 
             final meetings = List.of(rawMeetings)
@@ -208,10 +222,46 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
             }).toList();
             return AppContent(
               maxWidth: 900,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
-                itemCount: meetings.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                    child: TourTarget(
+                      id: AttendanceTourIds.meetingList,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 32),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.event_note_rounded,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'الاجتماعات المتاحة (${meetings.length})',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+                      itemCount: meetings.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (_, index) {
                   final meeting = meetings[index];
                   final meetingDay = DateTime(meeting.meetingDate.year, meeting.meetingDate.month, meeting.meetingDate.day);
@@ -231,7 +281,7 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                       .split(' ')
                       .first;
 
-                  return GlassCard(
+                  final card = GlassCard(
                     key: Key('attendance_meeting_' + meeting.id),
                     borderRadius: 12,
                     padding: const EdgeInsets.symmetric(
@@ -306,20 +356,20 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${meeting.name} — $dateParts',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                  Text(
+                                    '${meeting.name} — $dateParts',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
                                     ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(width: 8),
                                   if (isCurrent)
                                     const GlassBadge(
                                       label: 'الاجتماع الحالي',
@@ -348,14 +398,18 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                                     ).colorScheme.onSurfaceVariant,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    'بداية الاجتماع ${meeting.startTime}',
-                                    style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
+                                  Expanded(
+                                    child: Text(
+                                      'بداية الاجتماع ${meeting.startTime}',
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],
@@ -383,7 +437,17 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                       ],
                     ),
                   );
+                  if (index == 0) {
+                    return TourTarget(
+                      id: AttendanceTourIds.firstMeetingCard,
+                      child: card,
+                    );
+                  }
+                  return card;
                 },
+                    ),
+                  ),
+                ],
               ),
             );
           },

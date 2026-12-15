@@ -10,6 +10,7 @@ import '../data/supabase_auth_repository.dart';
 import '../domain/entities/auth_user.dart';
 import '../domain/entities/session_identity.dart';
 import '../domain/entities/servant_profile.dart';
+import '../../../core/auth/servant_role_normalization.dart';
 import '../domain/repositories/auth_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -56,11 +57,16 @@ final currentServantProfileProvider = FutureProvider<ServantProfile?>((
 ) async {
   final identity = await ref.watch(currentSessionIdentityProvider.future);
   return switch (identity) {
-    ServantIdentity(:final profile) => profile,
-    MultiServiceServantIdentity() => ref.watch(selectedServantProfileProvider),
+    ServantIdentity(:final profile) => _canonicalizeProfile(profile),
+    MultiServiceServantIdentity() => _canonicalizeProfile(
+      ref.watch(selectedServantProfileProvider),
+    ),
     _ => null,
   };
 });
+
+ServantProfile? _canonicalizeProfile(ServantProfile? profile) =>
+    profile?.copyWith(role: normalizeServantRole(profile.role));
 
 final selectedServantProfileProvider = StateProvider<ServantProfile?>(
   (ref) => null,

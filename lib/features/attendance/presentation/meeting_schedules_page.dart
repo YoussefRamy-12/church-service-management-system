@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/supabase_client_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/presentation/auth_providers.dart';
 import 'meeting_providers.dart';
+import 'tours/attendance_tours.dart';
 
 class MeetingSchedulesPage extends ConsumerStatefulWidget {
   const MeetingSchedulesPage({super.key, required this.serviceId});
@@ -205,13 +207,33 @@ class _MeetingSchedulesPageState extends ConsumerState<MeetingSchedulesPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('إعدادات اجتماعات الخدمة'),
-        actions: [IconButton(tooltip: 'تحديث', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+        actions: [
+          TourTarget(
+            id: AttendanceTourIds.refreshSchedulesButton,
+            child: IconButton(
+              tooltip: 'تحديث',
+              onPressed: _load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ),
+        ],
       ),
-      floatingActionButton: canManage ? FloatingActionButton.extended(
-        onPressed: _saving ? null : _createSchedule,
-        icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_rounded),
-        label: const Text('إضافة اجتماع'),
-      ) : null,
+      floatingActionButton: canManage
+          ? TourTarget(
+              id: AttendanceTourIds.addScheduleButton,
+              child: FloatingActionButton.extended(
+                onPressed: _saving ? null : _createSchedule,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.add_rounded),
+                label: const Text('إضافة اجتماع'),
+              ),
+            )
+          : null,
       body: AppContent(
         maxWidth: 900,
         child: _loading
@@ -225,16 +247,28 @@ class _MeetingSchedulesPageState extends ConsumerState<MeetingSchedulesPage> {
                       const SizedBox(height: 12),
                       if (_schedules.isEmpty)
                         const EmptyState(icon: Icons.event_note_rounded, title: 'لا توجد جداول اجتماعات', message: 'أضف اجتماعًا جديدًا لتحديد اسمه وموعده.'),
-                      for (final schedule in _schedules)
-                        Card(
-                          child: ListTile(
-                            leading: CircleAvatar(child: Icon((schedule['is_active'] as bool) ? Icons.event_available_rounded : Icons.pause_circle_outline_rounded)),
-                            title: Text(schedule['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
-                            subtitle: Text(
-                              '${schedule['frequency'] == 'weekly' ? 'أسبوعي — ${_weekdays[(schedule['weekday'] as int) - 1]}' : 'شهري — يوم ${schedule['month_day']}'} • ${(schedule['start_time'] as String).substring(0, 5)}${(schedule['is_active'] as bool) ? '' : ' • متوقف'}',
-                            ),
-                            trailing: const Icon(Icons.event_repeat_rounded),
-                          ),
+                      for (var i = 0; i < _schedules.length; i++)
+                        Builder(
+                          builder: (context) {
+                            final schedule = _schedules[i];
+                            final card = Card(
+                              child: ListTile(
+                                leading: CircleAvatar(child: Icon((schedule['is_active'] as bool) ? Icons.event_available_rounded : Icons.pause_circle_outline_rounded)),
+                                title: Text(schedule['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                subtitle: Text(
+                                  '${schedule['frequency'] == 'weekly' ? 'أسبوعي — ${_weekdays[(schedule['weekday'] as int) - 1]}' : 'شهري — يوم ${schedule['month_day']}'} • ${(schedule['start_time'] as String).substring(0, 5)}${(schedule['is_active'] as bool) ? '' : ' • متوقف'}',
+                                ),
+                                trailing: const Icon(Icons.event_repeat_rounded),
+                              ),
+                            );
+                            if (i == 0) {
+                              return TourTarget(
+                                id: AttendanceTourIds.firstScheduleRow,
+                                child: card,
+                              );
+                            }
+                            return card;
+                          },
                         ),
                     ],
                   ),

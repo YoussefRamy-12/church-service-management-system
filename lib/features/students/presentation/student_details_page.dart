@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,10 +10,12 @@ import '../domain/entities/sensitive_student_data.dart';
 import '../domain/entities/student.dart';
 import '../domain/student_permissions.dart';
 import 'student_providers.dart';
+import 'tours/students_tours.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/components/status_chip.dart';
 import '../../../core/config/config_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/ui/phone_contact_actions.dart';
 import 'widgets/student_attendance_tab.dart';
@@ -383,12 +386,23 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
       isSuperAdmin: isSuperAdmin,
     );
 
-    return DefaultTabController(
+    final canApproveAction = student.isPending && canApprove;
+    return TourScreenHost(
+      tour: StudentsTours.studentDetailsTour(
+        canEdit: canEdit && !canApproveAction,
+        canApprove: canApproveAction,
+      ),
+      role: profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated'),
+      mode: TourLaunchMode.prompt,
+      child: DefaultTabController(
       length: 3,
       child: Scaffold(
         key: const Key('student_details'),
         appBar: AppBar(
-          title: Text(student.name),
+          title: TourTarget(
+            id: 'student_details_header',
+            child: Text(student.name),
+          ),
           bottom: const TabBar(
             tabs: [
               Tab(
@@ -396,15 +410,21 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                 icon: Icon(Icons.person_outline),
                 text: 'الملف',
               ),
-              Tab(
-                key: Key('student_tab_attendance'),
-                icon: Icon(Icons.fact_check_outlined),
-                text: 'الحضور',
+              TourTarget(
+                id: 'student_tab_attendance',
+                child: Tab(
+                  key: Key('student_tab_attendance'),
+                  icon: Icon(Icons.fact_check_outlined),
+                  text: 'الحضور',
+                ),
               ),
-              Tab(
-                key: Key('student_tab_follow_up'),
-                icon: Icon(Icons.history_rounded),
-                text: 'المتابعة',
+              TourTarget(
+                id: 'student_tab_follow_up',
+                child: Tab(
+                  key: Key('student_tab_follow_up'),
+                  icon: Icon(Icons.history_rounded),
+                  text: 'المتابعة',
+                ),
               ),
             ],
           ),
@@ -413,24 +433,32 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
             if (student.isPending && canApprove)
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 8),
-                child: FilledButton.icon(
-                  key: const Key('student_approve'),
-                  onPressed: _isDeleting ? null : _approve,
-                  icon: const Icon(Icons.verified_outlined, size: 18),
-                  label: const Text('اعتماد'),
+                child: TourTarget(
+                  id: 'student_approve',
+                  child: FilledButton.icon(
+                    key: const Key('student_approve'),
+                    onPressed: _isDeleting ? null : _approve,
+                    icon: const Icon(Icons.verified_outlined, size: 18),
+                    label: const Text('اعتماد'),
+                  ),
                 ),
               )
             else if (canEdit)
-              IconButton(
-                key: const Key('student_edit'),
-                icon: const Icon(Icons.edit),
-                tooltip: 'تعديل',
-                onPressed: _isDeleting ? null : _edit,
+              TourTarget(
+                id: 'student_edit',
+                child: IconButton(
+                  key: const Key('student_edit'),
+                  icon: const Icon(Icons.edit),
+                  tooltip: 'تعديل',
+                  onPressed: _isDeleting ? null : _edit,
+                ),
               ),
             // Destructive & secondary in overflow
             if (canEdit)
-              PopupMenuButton<_StudentAction>(
-                key: const Key('student_overflow_menu'),
+              TourTarget(
+                id: 'student_archive',
+                child: PopupMenuButton<_StudentAction>(
+                  key: const Key('student_overflow_menu'),
                 tooltip: 'المزيد',
                 onSelected: (action) {
                   if (action == _StudentAction.assignClass) _changeClass();
@@ -463,6 +491,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                   ),
                 ],
               ),
+              ),
           ],
         ),
         body: TabBarView(
@@ -470,6 +499,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
             AppContent(
               maxWidth: 900,
               child: ListView(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
                 padding: const EdgeInsets.fromLTRB(0, 20, 0, 32),
                 children: [
                   _StudentProfileHeader(
@@ -547,8 +577,10 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          FilledButton.icon(
-                            key: const Key('download_student_qr_pdf'),
+                          TourTarget(
+                            id: 'student_qr_export',
+                            child: FilledButton.icon(
+                              key: const Key('download_student_qr_pdf'),
                             onPressed: _downloadingPdf
                                 ? null
                                 : _downloadStudentCardPdf,
@@ -582,6 +614,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                                 vertical: 12,
                               ),
                             ),
+                          ),
                           ),
                         ],
                       ),
@@ -670,7 +703,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _section(BuildContext context, String title, List<Widget> children) {

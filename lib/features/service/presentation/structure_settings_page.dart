@@ -4,8 +4,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/supabase_client_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/presentation/auth_providers.dart';
 import 'service_providers.dart';
+import 'tours/service_settings_tours.dart';
 
 class StructureSettingsPage extends ConsumerStatefulWidget {
   const StructureSettingsPage({super.key, required this.serviceId});
@@ -255,18 +257,24 @@ class _StructureSettingsPageState extends ConsumerState<StructureSettingsPage> {
       appBar: AppBar(
         title: const Text('المراحل والفصول'),
         actions: [
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () => repository.refreshStages(widget.serviceId),
-            icon: const Icon(Icons.refresh),
+          TourTarget(
+            id: ServiceSettingsTourIds.structureRefreshButton,
+            child: IconButton(
+              tooltip: 'تحديث',
+              onPressed: () => repository.refreshStages(widget.serviceId),
+              icon: const Icon(Icons.refresh),
+            ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('structure_add_stage'),
-        onPressed: saving ? null : _addStage,
-        icon: const Icon(Icons.add),
-        label: const Text('إضافة مرحلة'),
+      floatingActionButton: TourTarget(
+        id: ServiceSettingsTourIds.structureOverview,
+        child: FloatingActionButton.extended(
+          key: const Key('structure_add_stage'),
+          onPressed: saving ? null : _addStage,
+          icon: const Icon(Icons.add),
+          label: const Text('إضافة مرحلة'),
+        ),
       ),
       body: StreamBuilder(
         stream: repository.watchStages(widget.serviceId),
@@ -298,16 +306,29 @@ class _StructureSettingsPageState extends ConsumerState<StructureSettingsPage> {
                   'أضف المراحل والفصول التي ستُستخدم في تسجيل التلاميذ والحضور.',
                 ),
                 const SizedBox(height: 16),
-                for (final stage in stages)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ExpansionTile(
-                      key: Key('structure_stage_${stage.id}'),
-                      leading: const Icon(Icons.layers_outlined),
-                      title: Text(
-                        stage.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
+                for (var i = 0; i < stages.length; i++)
+                  Builder(
+                    builder: (context) {
+                      final stage = stages[i];
+                      final titleWidget = ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 28),
+                        child: Text(
+                          stage.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      );
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: ExpansionTile(
+                          key: Key('structure_stage_${stage.id}'),
+                          leading: const Icon(Icons.layers_outlined),
+                          title: i == 0
+                              ? TourTarget(
+                                  id: ServiceSettingsTourIds
+                                      .structureFirstStage,
+                                  child: titleWidget,
+                                )
+                              : titleWidget,
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -416,6 +437,8 @@ class _StructureSettingsPageState extends ConsumerState<StructureSettingsPage> {
                         ),
                       ],
                     ),
+                  );
+                    },
                   ),
               ],
             ),

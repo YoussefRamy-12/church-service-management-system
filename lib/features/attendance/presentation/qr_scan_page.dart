@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -6,7 +8,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/design/app_colors.dart';
 import '../../../app/design/app_radii.dart';
 import '../../../app/design/app_spacing.dart';
+import '../../../core/tour/tour.dart';
 import '../../students/domain/entities/student.dart';
+import 'tours/attendance_tours.dart';
 
 /// Full-screen mobile-optimized QR Scanner adhering to the Warm Navy design system.
 ///
@@ -22,6 +26,7 @@ class QrScanPage extends StatefulWidget {
     required this.students,
     required this.presentStudentIds,
     required this.onCheckIn,
+    this.tourRole = 'authenticated',
     @visibleForTesting this.initialCameraError,
     @visibleForTesting this.initialScannedStudent,
   });
@@ -31,6 +36,7 @@ class QrScanPage extends StatefulWidget {
   final Future<bool> Function(Student) onCheckIn;
   final String? initialCameraError;
   final Student? initialScannedStudent;
+  final String tourRole;
 
   @override
   State<QrScanPage> createState() => _QrScanPageState();
@@ -353,7 +359,11 @@ class _QrScanPageState extends State<QrScanPage>
     final alreadyPresent =
         student != null && _presentStudentIds.contains(student.id);
 
-    return PopScope<void>(
+    return TourScreenHost(
+      tour: qrScanTour,
+      role: widget.tourRole,
+      mode: TourLaunchMode.prompt,
+      child: PopScope<void>(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _closeScanner();
@@ -415,7 +425,10 @@ class _QrScanPageState extends State<QrScanPage>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               _buildViewfinder(
-                                size: 250.0,
+                                size: math.min(
+                                  240.0,
+                                  MediaQuery.sizeOf(context).height * 0.24,
+                                ),
                                 student: student,
                                 colors: colors,
                               ),
@@ -441,7 +454,7 @@ class _QrScanPageState extends State<QrScanPage>
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -529,16 +542,19 @@ class _QrScanPageState extends State<QrScanPage>
           const SizedBox(width: AppSpacing.xs),
 
           // Camera Direction Switch (Front/Back)
-          IconButton(
-            onPressed: _closing || _controllerDisposed
-                ? null
-                : () => _controller.switchCamera(),
-            icon: const Icon(Icons.flip_camera_ios_rounded, color: AppDesignColors.darkMutedInk),
-            tooltip: 'تبديل الكاميرا',
-            style: IconButton.styleFrom(
-              backgroundColor: AppDesignColors.darkSurfaceSubtle,
-              minimumSize: const Size(44, 44),
-              padding: const EdgeInsets.all(AppSpacing.xs),
+          TourTarget(
+            id: AttendanceTourIds.qrCameraSwitchButton,
+            child: IconButton(
+              onPressed: _closing || _controllerDisposed
+                  ? null
+                  : () => _controller.switchCamera(),
+              icon: const Icon(Icons.flip_camera_ios_rounded, color: AppDesignColors.darkMutedInk),
+              tooltip: 'تبديل الكاميرا',
+              style: IconButton.styleFrom(
+                backgroundColor: AppDesignColors.darkSurfaceSubtle,
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.all(AppSpacing.xs),
+              ),
             ),
           ),
         ],
@@ -603,12 +619,15 @@ class _QrScanPageState extends State<QrScanPage>
             ),
 
           // Precision Corner Reticles
-          CustomPaint(
-            painter: _ScannerReticlePainter(
-              color: borderColor,
-              borderRadius: AppRadii.card,
-              strokeWidth: 3.5,
-              reticleLength: 28.0,
+          TourTarget(
+            id: AttendanceTourIds.qrScannerReticle,
+            child: CustomPaint(
+              painter: _ScannerReticlePainter(
+                color: borderColor,
+                borderRadius: AppRadii.card,
+                strokeWidth: 3.5,
+                reticleLength: 28.0,
+              ),
             ),
           ),
 
@@ -865,17 +884,20 @@ class _QrScanPageState extends State<QrScanPage>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Flexible(
-            child: OutlinedButton.icon(
-              key: const Key('qr_manual_search_btn'),
-              onPressed: _openManualSearch,
-              icon: const Icon(Icons.search_rounded, size: 20),
-              label: const Text('بحث يدوي عن تلميذ بالاسم'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppDesignColors.darkInk,
-                side: const BorderSide(color: AppDesignColors.darkBorder),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.control),
+            child: TourTarget(
+              id: AttendanceTourIds.qrManualSearchButton,
+              child: OutlinedButton.icon(
+                key: const Key('qr_manual_search_btn'),
+                onPressed: _openManualSearch,
+                icon: const Icon(Icons.search_rounded, size: 20),
+                label: const Text('بحث يدوي عن تلميذ بالاسم'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppDesignColors.darkInk,
+                  side: const BorderSide(color: AppDesignColors.darkBorder),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                  ),
                 ),
               ),
             ),

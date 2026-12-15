@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/ui/app_ui.dart';
+import '../../../../core/tour/tour.dart';
 import '../../../auth/domain/entities/servant_profile.dart';
+import '../tours/weekly_prep_tours.dart';
 import '../../../service/domain/entities/stage.dart';
 import '../../domain/prep_date_formatter.dart';
 import '../../domain/preparation_status.dart';
@@ -125,25 +127,30 @@ class _LeadershipPrepDashboardState
 
     return Scaffold(
       body: AppContent(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: ListView(
           children: [
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 4,
                 children: [
                   if (widget.headerAction != null) widget.headerAction!,
-                  IconButton(
-                    onPressed: widget.refreshing ? null : widget.onRefresh,
-                    tooltip: 'تحديث',
-                    icon: widget.refreshing
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.refresh),
+                  TourTarget(
+                    id: WeeklyPrepTourIds.refreshButton,
+                    child: IconButton(
+                      onPressed: widget.refreshing ? null : widget.onRefresh,
+                      tooltip: 'تحديث',
+                      icon: widget.refreshing
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh),
+                    ),
                   ),
                   if (widget.canManageLessons)
                     PopupMenuButton<String>(
@@ -162,7 +169,10 @@ class _LeadershipPrepDashboardState
             const SizedBox(height: 14),
 
             // Metrics row
-            PreparationMetricsRow(counts: counts),
+            TourTarget(
+              id: WeeklyPrepTourIds.leadershipReview,
+              child: PreparationMetricsRow(counts: counts),
+            ),
 
             const SizedBox(height: 14),
 
@@ -182,7 +192,7 @@ class _LeadershipPrepDashboardState
 
             const SizedBox(height: 6),
 
-            Expanded(child: _buildPreparationsList(prepsAsync)),
+            _buildPreparationsList(prepsAsync),
           ],
         ),
       ),
@@ -194,6 +204,8 @@ class _LeadershipPrepDashboardState
   ) {
     return prepsAsync.when(
       loading: () => ListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
         itemCount: 6,
         itemBuilder: (context, index) => SolidCard(
           margin: const EdgeInsetsDirectional.only(bottom: 6),
@@ -245,14 +257,18 @@ class _LeadershipPrepDashboardState
       ),
       error: (error, _) {
         debugPrint('Failed to load weekly preparations: $error');
-        return EmptyState(
-          icon: Icons.error_outline_rounded,
-          title: 'تعذر تحميل التحضيرات',
-          message: 'تحقق من الاتصال ثم حاول مرة أخرى.',
-          action: OutlinedButton.icon(
-            onPressed: () => ref.invalidate(dashboardPreparationsProvider),
-            icon: const Icon(Icons.refresh),
-            label: const Text('إعادة المحاولة'),
+        return Center(
+          child: SingleChildScrollView(
+            child: EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'تعذر تحميل التحضيرات',
+              message: 'تحقق من الاتصال ثم حاول مرة أخرى.',
+              action: OutlinedButton.icon(
+                onPressed: () => ref.invalidate(dashboardPreparationsProvider),
+                icon: const Icon(Icons.refresh),
+                label: const Text('إعادة المحاولة'),
+              ),
+            ),
           ),
         );
       },
@@ -260,24 +276,30 @@ class _LeadershipPrepDashboardState
         final list = allPreps;
 
         if (list.isEmpty) {
-          return EmptyState(
-            icon: _selectedStatus == PreparationStatus.submitted
-                ? Icons.check_circle_outline_rounded
-                : Icons.menu_book_outlined,
-            title: _selectedStatus == PreparationStatus.submitted
-                ? 'لا توجد تحضيرات بانتظار المراجعة'
-                : 'لا توجد سجلات مطابقة',
-            message: 'حاول تغيير معايير التصفية أو اختيار أسبوع آخر.',
-            action: _selectedStatus != null
-                ? TextButton(
-                    onPressed: () => setState(() => _selectedStatus = null),
-                    child: const Text('عرض الكل'),
-                  )
-                : null,
+          return Center(
+            child: SingleChildScrollView(
+              child: EmptyState(
+                icon: _selectedStatus == PreparationStatus.submitted
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.menu_book_outlined,
+                title: _selectedStatus == PreparationStatus.submitted
+                    ? 'لا توجد تحضيرات بانتظار المراجعة'
+                    : 'لا توجد سجلات مطابقة',
+                message: 'حاول تغيير معايير التصفية أو اختيار أسبوع آخر.',
+                action: _selectedStatus != null
+                    ? TextButton(
+                        onPressed: () => setState(() => _selectedStatus = null),
+                        child: const Text('عرض الكل'),
+                      )
+                    : null,
+              ),
+            ),
           );
         }
 
         return ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
           itemCount: list.length,
           itemBuilder: (context, index) {
             final prep = list[index];

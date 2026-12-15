@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/ui/app_ui.dart';
+import '../../../../core/tour/tour.dart';
 import '../../../auth/domain/entities/servant_profile.dart';
 import '../../../auth/domain/entities/session_identity.dart';
 import '../../../auth/presentation/auth_providers.dart';
@@ -9,6 +10,7 @@ import '../../../servants/presentation/servant_providers.dart';
 import '../../../students/domain/entities/student.dart';
 import '../../domain/entities/case_priority.dart';
 import '../follow_up_case_providers.dart';
+import '../tours/follow_up_tours.dart';
 import 'follow_up_case_details_page.dart';
 
 class CreateFollowUpCasePage extends ConsumerStatefulWidget {
@@ -64,13 +66,19 @@ class _CreateFollowUpCasePageState
         .watchForService(widget.serviceId);
 
     final profile = profileAsync.hasValue ? profileAsync.value : null;
+    final resolvedRole =
+        profile?.role ?? TourRoleScope.maybeOf(context) ?? 'authenticated';
     final isLeader =
         profile?.role == 'overall_leader' ||
         profile?.role == 'overall_helper' ||
         profile?.role == 'stage_leader' ||
         profile?.role == 'class_leader';
 
-    return Scaffold(
+    return TourScreenHost(
+      tour: createFollowUpCaseTourForRole(resolvedRole),
+      role: resolvedRole,
+      mode: TourLaunchMode.prompt,
+      child: Scaffold(
       appBar: AppBar(title: const Text('فتح حالة متابعة جديدة')),
       body: AppContent(
         maxWidth: 680,
@@ -139,36 +147,40 @@ class _CreateFollowUpCasePageState
                       .watch(followUpStudentItemsProvider(widget.serviceId))
                       .when(
                         data: (items) {
-                          return DropdownButtonFormField<Student>(
-                            decoration: InputDecoration(
-                              hintText: 'اختر التلميذ من النطاق المصرح به...',
-                              filled: true,
-                              fillColor: theme
-                                  .colorScheme
-                                  .surfaceContainerHighest
-                                  .withValues(alpha: 0.35),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            items: items.map((item) {
-                              return DropdownMenuItem<Student>(
-                                value: item.student,
-                                child: Text(
-                                  '${item.student.name} (${item.className})',
+                          return TourTarget(
+                            id: FollowUpTourIds.createStudent,
+                            child: DropdownButtonFormField<Student>(
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                hintText: 'اختر التلميذ من النطاق المصرح به...',
+                                filled: true,
+                                fillColor: theme
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: 0.35),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                              );
-                            }).toList(),
-                            onChanged: (student) {
-                              setState(() {
-                                _selectedStudent = student;
-                                _selectedClassId = student?.currentClassId;
-                              });
-                            },
-                            validator: (val) {
-                              if (val == null) return 'يرجى اختيار التلميذ';
-                              return null;
-                            },
+                              ),
+                              items: items.map((item) {
+                                return DropdownMenuItem<Student>(
+                                  value: item.student,
+                                  child: Text(
+                                    '${item.student.name} (${item.className})',
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (student) {
+                                setState(() {
+                                  _selectedStudent = student;
+                                  _selectedClassId = student?.currentClassId;
+                                });
+                              },
+                              validator: (val) {
+                                if (val == null) return 'يرجى اختيار التلميذ';
+                                return null;
+                              },
+                            ),
                           );
                         },
                         loading: () => const LinearProgressIndicator(),
@@ -220,9 +232,11 @@ class _CreateFollowUpCasePageState
                   ),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: CasePriority.values.map((p) {
+                TourTarget(
+                  id: FollowUpTourIds.createPriority,
+                  child: Wrap(
+                    spacing: 8,
+                    children: CasePriority.values.map((p) {
                     final isSelected = _priority == p;
                     return ChoiceChip(
                       selected: isSelected,
@@ -250,6 +264,7 @@ class _CreateFollowUpCasePageState
                       },
                     );
                   }).toList(),
+                  ),
                 ),
                 const SizedBox(height: 20),
 
@@ -293,8 +308,10 @@ class _CreateFollowUpCasePageState
                     ),
                   ),
                   const SizedBox(height: 8),
-                  StreamBuilder<List<ServantProfile>>(
-                    stream: servantsStream,
+                  TourTarget(
+                    id: FollowUpTourIds.createAssignServants,
+                    child: StreamBuilder<List<ServantProfile>>(
+                      stream: servantsStream,
                     builder: (context, snapshot) {
                       final allServants = snapshot.data ?? const [];
                       final classId = _selectedClassId;
@@ -338,29 +355,33 @@ class _CreateFollowUpCasePageState
                         }).toList(),
                       );
                     },
+                    ),
                   ),
                   const SizedBox(height: 20),
                 ],
 
                 // 6. Submit Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton.icon(
-                    icon: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.check_rounded),
-                    label: Text(
-                      _saving ? 'جاري الفتح...' : 'إنشاء حالة المتابعة',
+                TourTarget(
+                  id: FollowUpTourIds.createSubmit,
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      icon: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check_rounded),
+                      label: Text(
+                        _saving ? 'جاري الفتح...' : 'إنشاء حالة المتابعة',
+                      ),
+                      onPressed: _saving ? null : _createCase,
                     ),
-                    onPressed: _saving ? null : _createCase,
                   ),
                 ),
               ],
@@ -368,7 +389,7 @@ class _CreateFollowUpCasePageState
           ),
         ),
       ),
-    );
+    ));
   }
 
   Future<void> _createCase() async {

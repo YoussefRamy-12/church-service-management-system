@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_colors.dart';
+import '../../../core/tour/tour.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/empty_state.dart' as comp;
 import '../../../app/ui/components/error_state.dart';
@@ -16,6 +17,7 @@ import 'class_students_page.dart';
 import 'import_students_excel_page.dart';
 import 'student_details_page.dart';
 import 'student_providers.dart';
+import 'tours/students_tours.dart';
 
 class StudentsPage extends ConsumerStatefulWidget {
   const StudentsPage({super.key, required this.serviceId});
@@ -33,6 +35,10 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
   String _sortColumn = 'name';
   bool _sortAscending = true;
   Map<String, String> _classDisplayNames = {};
+  String? _studentsTourScheduledForRole;
+  String? _studentsTourPendingRole;
+  TourRuntime? _studentsTourRuntime;
+  final Object _studentsTourRegistrationToken = Object();
 
   @override
   void initState() {
@@ -58,6 +64,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
 
   @override
   void dispose() {
+    _studentsTourRuntime?.unregisterScreen(_studentsTourRegistrationToken);
     _searchController.dispose();
     super.dispose();
   }
@@ -79,6 +86,92 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
     } catch (_) {}
   }
 
+
+  void _scheduleStudentsTour(
+    BuildContext tourContext, {
+    required String role,
+    required bool canAdd,
+  }) {
+    if (_studentsTourScheduledForRole == role ||
+        _studentsTourPendingRole == role) {
+      return;
+    }
+    _studentsTourPendingRole = role;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startStudentsTourWhenReady(
+        tourContext,
+        role: role,
+        canAdd: canAdd,
+        attempts: 0,
+      );
+    });
+  }
+
+  Future<void> _startStudentsTourWhenReady(
+    BuildContext tourContext, {
+    required String role,
+    required bool canAdd,
+    required int attempts,
+  }) async {
+    if (!mounted || !tourContext.mounted) return;
+    if (!TourRuntimeScope.isPresent(tourContext)) {
+      _studentsTourPendingRole = null;
+      return;
+    }
+    final registry = TourRegistryScope.maybeOf(tourContext);
+    final ready = registry != null &&
+        registry.isMounted('students_search') &&
+        registry.isMounted('students_status_filter') &&
+        (registry.isMounted('students_first_row') ||
+            registry.isMounted('students_empty_state'));
+    if (!ready) {
+      if (attempts >= 50) {
+        _studentsTourPendingRole = null;
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted || !tourContext.mounted) return;
+      return _startStudentsTourWhenReady(
+        tourContext,
+        role: role,
+        canAdd: canAdd,
+        attempts: attempts + 1,
+      );
+    }
+
+    final runtime = TourRuntimeScope.maybeOf(tourContext);
+    if (runtime == null) {
+      if (!TourRuntimeScope.isPresent(tourContext)) {
+        _studentsTourPendingRole = null;
+        return;
+      }
+      if (attempts >= 50) {
+        _studentsTourPendingRole = null;
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted || !tourContext.mounted) return;
+      return _startStudentsTourWhenReady(
+        tourContext,
+        role: role,
+        canAdd: canAdd,
+        attempts: attempts + 1,
+      );
+    }
+    if (_studentsTourScheduledForRole == role) return;
+    _studentsTourScheduledForRole = role;
+    _studentsTourPendingRole = null;
+    final tour = StudentsTours.studentsTour(canAdd: canAdd);
+    _studentsTourRuntime = runtime;
+    runtime.registerScreen(
+      token: _studentsTourRegistrationToken,
+      context: tourContext,
+      tour: tour,
+      role: role,
+    );
+    await runtime.start(tourContext, tour, role: role);
+  }
+
   @override
   Widget build(BuildContext context) {
     final repository = ref.watch(serviceRepositoryProvider);
@@ -87,43 +180,53 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
     final isClassScoped =
         (profile?.role == 'class_servant' || profile?.role == 'class_leader') &&
         profile?.classId != null;
-    final canAdd =
-        ref.watch(isSuperAdminProvider) ||
-        (profile != null && profile.isActive);
+    final isSuperAdmin = ref.watch(isSuperAdminProvider);
+    final role = profile?.role ?? (isSuperAdmin ? 'super_admin' : null);
+    final canAdd = isSuperAdmin || (profile != null && profile.isActive);
     final isMobile = context.isMobile;
 
-    return Scaffold(
+    return TourRegistryScope(
+      child: Scaffold(
       floatingActionButton: canAdd && isMobile
-          ? FloatingActionButton.extended(
-              key: const Key('students_add'),
-              onPressed: _addStudent,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: const Text('إضافة تلميذ'),
+          ? TourTarget(
+              id: 'students_add',
+              child: FloatingActionButton.extended(
+                key: const Key('students_add'),
+                onPressed: _addStudent,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('إضافة تلميذ'),
+              ),
             )
           : null,
       appBar: AppBar(
         title: const Text('التلاميذ'),
         actions: [
           if (canAdd)
-            IconButton(
-              key: const Key('students_import_excel'),
-              tooltip: 'استيراد الطلاب من Excel',
-              onPressed: () => Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(
-                  builder: (_) => ImportStudentsExcelPage(
-                    serviceId: widget.serviceId,
-                    initialClassId: isClassScoped ? profile!.classId : null,
+            TourTarget(
+              id: 'students_import_excel',
+              child: IconButton(
+                key: const Key('students_import_excel'),
+                tooltip: 'استيراد الطلاب من Excel',
+                onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute(
+                    builder: (_) => ImportStudentsExcelPage(
+                      serviceId: widget.serviceId,
+                      initialClassId: isClassScoped ? profile!.classId : null,
+                    ),
                   ),
                 ),
+                icon: const Icon(Icons.file_upload_outlined),
               ),
-              icon: const Icon(Icons.file_upload_outlined),
             ),
           if (canAdd && !isMobile)
-            IconButton(
-              key: const Key('students_add'),
-              tooltip: 'إضافة تلميذ',
-              onPressed: _addStudent,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
+            TourTarget(
+              id: 'students_add',
+              child: IconButton(
+                key: const Key('students_add'),
+                tooltip: 'إضافة تلميذ',
+                onPressed: _addStudent,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+              ),
             ),
           IconButton(
             key: const Key('students_refresh'),
@@ -149,8 +252,17 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
+      body: Builder(
+        builder: (tourContext) {
+          if (role != null && TourRuntimeScope.isPresent(tourContext)) {
+            _scheduleStudentsTour(
+              tourContext,
+              role: role,
+              canAdd: canAdd,
+            );
+          }
+          return Column(
+            children: [
           if (!isClassScoped)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
@@ -185,9 +297,12 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                 ? _studentRegistry()
                 : _stageExplorer(repository),
           ),
-        ],
+            ],
+          );
+        },
       ),
-    );
+    ),
+  );
   }
 
   Future<void> _addStudent() async {
@@ -243,15 +358,18 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
       }
 
       if (students.isEmpty) {
-        return comp.EmptyState(
-          icon: Icons.school_outlined,
-          title: 'لا يوجد تلاميذ في هذه الخدمة',
-          message: 'ستظهر بيانات التلاميذ هنا بعد تسجيلهم أو استيرادهم.',
-          action: OutlinedButton.icon(
-            key: const Key('empty_add_student_button'),
-            onPressed: _addStudent,
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text('إضافة تلميذ'),
+        return TourTarget(
+          id: 'students_empty_state',
+          child: comp.EmptyState(
+            icon: Icons.school_outlined,
+            title: 'لا يوجد تلاميذ في هذه الخدمة',
+            message: 'ستظهر بيانات التلاميذ هنا بعد تسجيلهم أو استيرادهم.',
+            action: OutlinedButton.icon(
+              key: const Key('empty_add_student_button'),
+              onPressed: _addStudent,
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: const Text('إضافة تلميذ'),
+            ),
           ),
         );
       }
@@ -306,40 +424,46 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  key: const Key('service_student_search'),
-                  controller: _searchController,
-                  onChanged: (value) => setState(() => query = value),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    hintText: 'ابحث بالاسم أو الهاتف...',
-                    suffixIcon: query.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => query = '');
-                            },
-                          )
-                        : null,
+                TourTarget(
+                  id: 'students_search',
+                  child: TextField(
+                    key: const Key('service_student_search'),
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => query = value),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      hintText: 'ابحث بالاسم أو الهاتف...',
+                      suffixIcon: query.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear_rounded, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => query = '');
+                              },
+                            )
+                          : null,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Wrap(
-                    spacing: 8,
-                    children: [
-                      _filter('all', 'الكل (${students.length})'),
-                      _filter(
-                        'approved',
-                        'معتمد (${students.where((s) => s.isApproved).length})',
-                      ),
-                      _filter(
-                        'pending',
-                        'بانتظار الاعتماد (${students.where((s) => s.isPending).length})',
-                      ),
-                    ],
+                TourTarget(
+                  id: 'students_status_filter',
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        _filter('all', 'الكل (${students.length})'),
+                        _filter(
+                          'approved',
+                          'معتمد (${students.where((s) => s.isApproved).length})',
+                        ),
+                        _filter(
+                          'pending',
+                          'بانتظار الاعتماد (${students.where((s) => s.isPending).length})',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -399,10 +523,15 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
               ),
             )
           else if (context.isMobile)
-            ...filtered.map(
-              (student) => Padding(
+            ...filtered.asMap().entries.map(
+              (entry) => Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 10),
-                child: _studentCard(student),
+                child: entry.key == 0
+                    ? TourTarget(
+                        id: 'students_first_row',
+                        child: _studentCard(entry.value),
+                      )
+                    : _studentCard(entry.value),
               ),
             )
           else
@@ -586,18 +715,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                   (student.grade != null && student.grade!.isNotEmpty
                       ? student.grade!
                       : 'غير مسجل');
-              return DataRow(
-                key: ValueKey('student_item_${student.id}'),
-                onSelectChanged: (_) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => StudentDetailsPage(student: student),
-                    ),
-                  );
-                },
-                cells: [
-                  DataCell(
-                    Row(
+                  final nameCell =                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         CircleAvatar(
@@ -620,8 +738,25 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ],
-                    ),
-                  ),
+                    );
+                  return DataRow(
+                    key: ValueKey('student_item_${student.id}'),
+                    onSelectChanged: (_) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => StudentDetailsPage(student: student),
+                        ),
+                      );
+                    },
+                    cells: [
+                      DataCell(
+                        student.id == students.first.id
+                            ? TourTarget(
+                                id: 'students_first_row',
+                                child: nameCell,
+                              )
+                            : nameCell,
+                      ),
                   DataCell(Text(classLabel)),
                   DataCell(
                     StatusChip(
