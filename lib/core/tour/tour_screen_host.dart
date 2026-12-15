@@ -141,7 +141,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
 
     final registry = TourRegistryScope.maybeOf(context);
     final requiredCount = widget.mode == TourLaunchMode.automatic
-        ? widget.requiredMountedTargets.clamp(1, tour.steps.length)
+        ? widget.requiredMountedTargets.clamp(1, tour.steps.length).toInt()
         : 1;
     final readyTargets = tour.steps.take(requiredCount).toList();
     final hasRequiredTargets = registry != null &&
