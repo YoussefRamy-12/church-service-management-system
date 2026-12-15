@@ -117,7 +117,7 @@ void main() {
     };
 
     const explicitExclusions = <String, String>{
-      'shell': 'AppShell navigation chrome; its targets are replayed as part of the current service screen.',
+      'shell': 'AppShell navigation chrome is not a routed screen; it is intentionally not launched as a separate tour to avoid stacking a shell tour over each page tour.',
       'spiritual_notebook_settings': 'A role-gated subsection of SpiritualNotebookPage; the main notebook tour already includes its settings target.',
     };
 

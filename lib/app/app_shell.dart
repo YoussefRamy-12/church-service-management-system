@@ -47,6 +47,7 @@ import 'ui/responsive.dart';
       tour: path.contains('/class/') ? classDashboardTour : stageDashboardTour,
       mode: TourLaunchMode.prompt,
       ready: true,
+      requiredMountedTargets: 1,
     );
   }
   if (path == '/students') {
@@ -56,7 +57,7 @@ import 'ui/responsive.dart';
     return (tour: meetingListTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
   }
   if (path.startsWith('/attendance/class-picker/')) {
-    return (tour: attendanceClassPickerTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: attendanceClassPickerTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path.startsWith('/attendance/session/')) {
     return (tour: attendanceSessionTour, mode: TourLaunchMode.prompt, ready: true);
@@ -159,7 +160,6 @@ class AppShell extends ConsumerWidget {
     _NavItem('بيانات الخدمة', Icons.badge_outlined, 'settings/branding'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
     _NavItem('المساعدة', Icons.help_outline_rounded, 'help'),
-    _NavItem('إعادة الجولة التعريفية', Icons.replay_rounded, 'replay-tour'),
   ];
 
   static const _primarySegments = <String>[
@@ -336,7 +336,6 @@ class AppShell extends ConsumerWidget {
     required bool canEditBranding,
   }) {
     return _items.where((item) {
-      if (item.segment == 'replay-tour') return false;
       if (item.segment == 'settings/branding') return canEditBranding;
       if (item.segment == 'settings') {
         return isSuperAdmin ||
@@ -454,7 +453,6 @@ class AppShell extends ConsumerWidget {
     ].whereType<_NavItem>().toList();
     final accountItems = [
       visible['my-settings'],
-      visible['replay-tour'],
     ].whereType<_NavItem>().toList();
     final scheme = Theme.of(context).colorScheme;
 
