@@ -197,7 +197,7 @@ void main() {
       ),
       'student_details': (
         'lib/features/students/presentation/student_details_page.dart',
-        'StudentsTours.studentDetailsTour(canEdit: canEdit)',
+        'StudentsTours.studentDetailsTour(',
         true,
       ),
       'import_students_excel': (
