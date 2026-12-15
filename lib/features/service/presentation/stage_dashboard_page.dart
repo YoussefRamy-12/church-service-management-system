@@ -62,10 +62,13 @@ class _StageDashboardPageState extends ConsumerState<StageDashboardPage> {
           return ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text(
-                stage.name,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+              TourTarget(
+                id: DashboardTourIds.stageHeader,
+                child: Text(
+                  stage.name,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
@@ -102,36 +105,44 @@ class _StageDashboardPageState extends ConsumerState<StageDashboardPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      TourTarget(
-                        id: DashboardTourIds.stageClassList,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final item in classes)
-                              Card(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                child: ListTile(
-                                  key: Key('stage_dashboard_class_${item.id}'),
-                                  leading: const CircleAvatar(
-                                    child: Icon(Icons.groups_outlined),
-                                  ),
-                                  title: Text(
-                                    item.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < classes.length; i++)
+                            Builder(
+                              builder: (context) {
+                                final item = classes[i];
+                                final card = Card(
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  child: ListTile(
+                                    key: Key('stage_dashboard_class_${item.id}'),
+                                    leading: const CircleAvatar(
+                                      child: Icon(Icons.groups_outlined),
+                                    ),
+                                    title: Text(
+                                      item.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    subtitle: const Text(
+                                      'عرض لوحة الفصل والتلاميذ',
+                                    ),
+                                    trailing: const Icon(Icons.chevron_left),
+                                    onTap: () => context.go(
+                                      '/service/${widget.serviceId}/stage/${widget.stageId}/class/${item.id}',
                                     ),
                                   ),
-                                  subtitle: const Text(
-                                    'عرض لوحة الفصل والتلاميذ',
-                                  ),
-                                  trailing: const Icon(Icons.chevron_left),
-                                  onTap: () => context.go(
-                                    '/service/${widget.serviceId}/stage/${widget.stageId}/class/${item.id}',
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                                );
+                                return i == 0
+                                    ? TourTarget(
+                                        id: DashboardTourIds.stageClassList,
+                                        child: card,
+                                      )
+                                    : card;
+                              },
+                            ),
+                        ],
                       ),
                     ],
                   );
@@ -212,10 +223,13 @@ class ClassDashboardPage extends ConsumerWidget {
                     spacing: 12,
                     runSpacing: 12,
                     children: [
-                      _SummaryCard(
-                        icon: Icons.school_rounded,
-                        label: 'إجمالي التلاميذ',
-                        value: '${rows.length}',
+                      TourTarget(
+                        id: DashboardTourIds.classSummary,
+                        child: _SummaryCard(
+                          icon: Icons.school_rounded,
+                          label: 'إجمالي التلاميذ',
+                          value: '${rows.length}',
+                        ),
                       ),
                       _SummaryCard(
                         icon: Icons.pending_actions_rounded,

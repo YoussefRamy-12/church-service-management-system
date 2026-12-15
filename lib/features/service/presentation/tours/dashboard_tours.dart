@@ -16,8 +16,10 @@ abstract final class DashboardTourIds {
   static const moreMenu = 'shell-more-menu';
   static const serviceSettings = 'shell-service-settings';
   static const serviceBranding = 'shell-service-branding';
+  static const stageHeader = 'stage-dashboard-header';
   static const stageSummary = 'stage-dashboard-summary';
   static const stageClassList = 'stage-dashboard-class-list';
+  static const classSummary = 'class-dashboard-summary';
   static const classAttendance = 'class-dashboard-attendance';
   static const classStudents = 'class-dashboard-students';
 }
@@ -54,20 +56,24 @@ final _superAdminTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.studentMetrics,
       titleAr: 'ملخص الأرقام',
-      bodyAr: 'تابع أعداد المخدومين والفصول والخدام ونسبة الحضور.',
+      bodyAr: 'تابع أعداد المخدومين وحالات الاعتماد في لمحة سريعة.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.card,
     ),
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'انتقل مباشرة إلى الحضور أو المتابعة أو الدفتر الروحي.',
+      bodyAr: 'انتقل مباشرة إلى التلاميذ أو بقية أدوات الإدارة.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'التلاميذ',
     ),
     TourStepDef(
       targetId: DashboardTourIds.stagesOverview,
       titleAr: 'المراحل والفصول',
       bodyAr: 'استعرض المراحل والفصول التابعة للخدمة.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.listRow,
     ),
   ],
 );
@@ -85,20 +91,24 @@ final _overallLeaderTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.studentMetrics,
       titleAr: 'ملخص الأرقام',
-      bodyAr: 'إجمالي المخدومين والفصول والخدام ونسبة الحضور في لمحة سريعة.',
+      bodyAr: 'إجمالي المخدومين وحالات الاعتماد في لمحة سريعة.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.card,
     ),
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'ابدأ تسجيل الحضور أو أضف مخدوماً أو راجع المتابعة مباشرة.',
+      bodyAr: 'انتقل مباشرة إلى التلاميذ أو أضف مخدوماً أو راجع المتابعة.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'التلاميذ',
     ),
     TourStepDef(
       targetId: DashboardTourIds.stagesOverview,
       titleAr: 'المراحل والفصول',
       bodyAr: 'تصفح المراحل والفصول التابعة للخدمة وادخل إلى تفاصيل أي فصل.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.listRow,
     ),
   ],
 );
@@ -116,20 +126,24 @@ final _overallHelperTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.studentMetrics,
       titleAr: 'ملخص الأرقام',
-      bodyAr: 'متابعة أعداد المخدومين والفصول ونسب الحضور.',
+      bodyAr: 'متابعة أعداد المخدومين وحالات الاعتماد في الخدمة.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.card,
     ),
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'وصول سريع لتسجيل الحضور والمتابعة والتقارير.',
+      bodyAr: 'وصول سريع للتلاميذ والمتابعة والتقارير.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'التلاميذ',
     ),
     TourStepDef(
       targetId: DashboardTourIds.stagesOverview,
       titleAr: 'المراحل والفصول',
       bodyAr: 'استعرض المراحل والفصول وتابع حالة كل فصل.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.listRow,
     ),
   ],
 );
@@ -147,20 +161,24 @@ final _stageLeaderTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.studentMetrics,
       titleAr: 'أرقام المرحلة',
-      bodyAr: 'ملخص المخدومين والفصول ونسبة الحضور في مرحلتك.',
+      bodyAr: 'ملخص المخدومين وحالات الاعتماد في مرحلتك.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.card,
     ),
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'ابدأ الحضور أو راجع المتابعة أو تقارير المرحلة.',
+      bodyAr: 'افتح قائمة التلاميذ أو راجع المتابعة.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'التلاميذ',
     ),
     TourStepDef(
       targetId: DashboardTourIds.stagesOverview,
       titleAr: 'فصول المرحلة',
       bodyAr: 'ادخل إلى أي فصل في مرحلتك لمتابعة مخدوميه.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.listRow,
     ),
   ],
 );
@@ -172,20 +190,24 @@ final _classLeaderTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.assignedClass,
       titleAr: 'فصلك المخصص',
-      bodyAr: 'هنا يظهر الفصل المسؤول عنه وملخص حضوره.',
+      bodyAr: 'هنا يظهر الفصل المسؤول عنه ورابط الدخول للوحته.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.listRow,
+      expectedLabel: 'فصلك',
     ),
     TourStepDef(
       targetId: DashboardTourIds.studentsOverview,
       titleAr: 'مخدومو الفصل',
-      bodyAr: 'نظرة سريعة على أعداد المخدومين وحالات المتابعة في فصلك.',
+      bodyAr: 'نظرة سريعة على مخدومي فصلك وبياناتهم.',
       align: ContentAlign.bottom,
     ),
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'سجّل الحضور أو افتح المتابعة أو الدفتر الروحي.',
+      bodyAr: 'افتح التلاميذ أو المتابعة أو الدفتر الروحي.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'التلاميذ',
     ),
   ],
 );
@@ -197,20 +219,24 @@ final _classServantTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.assignedClass,
       titleAr: 'فصلك',
-      bodyAr: 'هنا يظهر الفصل الذي تخدم فيه وملخص حضوره.',
+      bodyAr: 'هنا يظهر الفصل الذي تخدم فيه ورابط الدخول للوحته.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.listRow,
+      expectedLabel: 'فصلك',
     ),
     TourStepDef(
       targetId: DashboardTourIds.studentsOverview,
       titleAr: 'مخدومو فصلك',
-      bodyAr: 'تابع أعداد المخدومين والغياب المتكرر في فصلك.',
+      bodyAr: 'استعرض بيانات مخدومي فصلك وتواصل معهم.',
       align: ContentAlign.bottom,
     ),
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'وصول سريع لتسجيل الحضور والمتابعة والدفتر الروحي.',
+      bodyAr: 'وصول سريع للتلاميذ والمتابعة والدفتر الروحي.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'التلاميذ',
     ),
   ],
 );
@@ -220,16 +246,25 @@ const stageDashboardTour = ScreenTour(
   screenId: 'stage_dashboard',
   steps: [
     TourStepDef(
+      targetId: DashboardTourIds.stageHeader,
+      titleAr: 'عنوان المرحلة',
+      bodyAr: 'يعرض اسم المرحلة الحالية التي تستعرض فصولها.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
       targetId: DashboardTourIds.stageSummary,
       titleAr: 'ملخص المرحلة',
       bodyAr: 'يعرض إجمالي الفصول التابعة لهذه المرحلة.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.card,
+      expectedLabel: 'الفصول',
     ),
     TourStepDef(
       targetId: DashboardTourIds.stageClassList,
-      titleAr: 'قائمة الفصول',
+      titleAr: 'فصول المرحلة',
       bodyAr: 'اختر أي فصل للانتقال إلى لوحته وإدارة تلاميذه.',
       align: ContentAlign.top,
+      expectedKind: TourTargetKind.listRow,
     ),
   ],
 );
@@ -239,16 +274,28 @@ const classDashboardTour = ScreenTour(
   screenId: 'class_dashboard',
   steps: [
     TourStepDef(
+      targetId: DashboardTourIds.classSummary,
+      titleAr: 'ملخص الفصل',
+      bodyAr: 'يعرض إجمالي التلاميذ المسجلين في هذا الفصل.',
+      align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.card,
+      expectedLabel: 'إجمالي التلاميذ',
+    ),
+    TourStepDef(
       targetId: DashboardTourIds.classAttendance,
       titleAr: 'تسجيل الحضور',
       bodyAr: 'ابدأ تسجيل حضور الاجتماع لهذا الفصل مباشرة.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'تسجيل الحضور',
     ),
     TourStepDef(
       targetId: DashboardTourIds.classStudents,
       titleAr: 'قائمة التلاميذ',
       bodyAr: 'استعرض تلاميذ الفصل وبياناتهم ومتابعتهم.',
       align: ContentAlign.bottom,
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'عرض قائمة التلاميذ',
     ),
   ],
 );

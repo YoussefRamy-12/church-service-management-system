@@ -44,7 +44,9 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
     if (!mounted || !tourContext.mounted) return;
     if (!TourRuntimeScope.isPresent(tourContext)) return;
     final registry = TourRegistryScope.maybeOf(tourContext);
-    final requiredTargets = tour.steps.take(2);
+    final requiredTargets = tour.steps
+        .where((step) => step.permissionPredicate?.call() ?? true)
+        .toList();
     final ready = registry != null &&
         requiredTargets.isNotEmpty &&
         requiredTargets.every((step) => registry.isMounted(step.targetId));
@@ -290,7 +292,9 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
+                          TourTarget(
+                            id: DashboardTourIds.serviceIdentity,
+                            child: Row(
                             children: [
                               ServiceLogo(
                                 serviceId: service.id,
@@ -343,6 +347,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                                 ),
                               ),
                             ],
+                          ),
                           ),
                           const SizedBox(height: 16),
                           KeyedSubtree(
@@ -518,19 +523,22 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                               Builder(
                                 builder: (context) {
                                   final cards = [
-                                    _metricCard(
-                                      label: isClassScoped
-                                          ? 'تلاميذ الفصل'
-                                          : 'إجمالي التلاميذ',
-                                      value: studentSnapshot.hasData
-                                          ? '${visibleStudents.length}'
-                                          : '—',
-                                      icon: Icons.groups_rounded,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                      onTap: () => context.go(
-                                        '/service/${widget.serviceId}/students',
+                                    TourTarget(
+                                      id: DashboardTourIds.studentMetrics,
+                                      child: _metricCard(
+                                        label: isClassScoped
+                                            ? 'تلاميذ الفصل'
+                                            : 'إجمالي التلاميذ',
+                                        value: studentSnapshot.hasData
+                                            ? '${visibleStudents.length}'
+                                            : '—',
+                                        icon: Icons.groups_rounded,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        onTap: () => context.go(
+                                          '/service/${widget.serviceId}/students',
+                                        ),
                                       ),
                                     ),
                                     _metricCard(
@@ -622,7 +630,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
                   // Role-scoped: class servant / class leader scope card
                   if (isClassScoped)
-                    KeyedSubtree(
+                    TourTarget(
+                      id: DashboardTourIds.assignedClass,
                       child: Card(
                         key: const Key('class_servant_dashboard_scope'),
                       child: ListTile(
@@ -676,10 +685,22 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text(
-                                  'تلاميذ فصلك',
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                TourTarget(
+                                  id: DashboardTourIds.studentsOverview,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 4,
+                                    ),
+                                    child: Text(
+                                      'تلاميذ فصلك',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
+                                  ),
                                 ),
                                 const SizedBox(height: 8),
                                 if (snapshot.hasError)
@@ -743,7 +764,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                   Builder(
                     builder: (context) {
                       final quickActions = <Widget>[
-                        KeyedSubtree(
+                        TourTarget(
+                          id: DashboardTourIds.quickActions,
                           child: _QuickAction(
                             key: const Key('dashboard_students'),
                             icon: Icons.school_rounded,
@@ -879,85 +901,88 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           );
                         }
                         return Column(
-                          children: stages
-                              .map(
-                                (stage) => Card(
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  child: ExpansionTile(
-                                    key: Key('dashboard_stage_${stage.id}'),
-                                    leading: const Icon(Icons.layers_outlined),
-                                    title: Text(
-                                      stage.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    trailing: IconButton(
-                                      key: Key(
-                                        'dashboard_open_stage_${stage.id}',
-                                      ),
-                                      tooltip: 'لوحة المرحلة',
-                                      icon: const Icon(
-                                        Icons.arrow_forward_rounded,
-                                      ),
-                                      onPressed: () => context.go(
-                                        '/service/${widget.serviceId}/stage/${stage.id}',
-                                      ),
-                                    ),
-                                    initiallyExpanded: isClassScoped,
-                                    onExpansionChanged: (expanded) {
-                                      if (expanded) {
-                                        repository.refreshClasses(stage.id);
-                                      }
-                                    },
-                                    children: [
-                                      StreamBuilder(
-                                        stream: repository.watchClasses(
-                                          stage.id,
+                          children: [
+                            for (var i = 0; i < stages.length; i++)
+                              Builder(
+                                builder: (context) {
+                                  final stage = stages[i];
+                                  final tile = Card(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    child: ExpansionTile(
+                                      key: Key('dashboard_stage_${stage.id}'),
+                                      leading: const Icon(Icons.layers_outlined),
+                                      title: Text(
+                                        stage.name,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
                                         ),
-                                        builder: (context, classSnapshot) {
-                                          final classes =
-                                              classSnapshot.data ?? const [];
-                                          final visibleClasses = isClassScoped
-                                              ? classes
-                                                    .where(
-                                                      (item) =>
-                                                          item.id ==
-                                                          assignedClassId,
-                                                    )
-                                                    .toList()
-                                              : classes;
-                                          if (classSnapshot.hasError) {
-                                            return Padding(
-                                              padding: const EdgeInsets.all(16),
-                                              child: TextButton.icon(
-                                                onPressed: () => repository
-                                                    .refreshClasses(stage.id),
-                                                icon: const Icon(Icons.refresh),
-                                                label: const Text(
-                                                  'تعذر تحميل الفصول — أعد المحاولة',
+                                      ),
+                                      trailing: IconButton(
+                                        key: Key(
+                                          'dashboard_open_stage_${stage.id}',
+                                        ),
+                                        tooltip: 'لوحة المرحلة',
+                                        icon: const Icon(
+                                          Icons.arrow_forward_rounded,
+                                        ),
+                                        onPressed: () => context.go(
+                                          '/service/${widget.serviceId}/stage/${stage.id}',
+                                        ),
+                                      ),
+                                      initiallyExpanded: isClassScoped,
+                                      onExpansionChanged: (expanded) {
+                                        if (expanded) {
+                                          repository.refreshClasses(stage.id);
+                                        }
+                                      },
+                                      children: [
+                                        StreamBuilder(
+                                          stream: repository.watchClasses(
+                                            stage.id,
+                                          ),
+                                          builder: (context, classSnapshot) {
+                                            final classes =
+                                                classSnapshot.data ?? const [];
+                                            final visibleClasses = isClassScoped
+                                                ? classes
+                                                      .where(
+                                                        (item) =>
+                                                            item.id ==
+                                                            assignedClassId,
+                                                      )
+                                                      .toList()
+                                                : classes;
+                                            if (classSnapshot.hasError) {
+                                              return Padding(
+                                                padding: const EdgeInsets.all(16),
+                                                child: TextButton.icon(
+                                                  onPressed: () => repository
+                                                      .refreshClasses(stage.id),
+                                                  icon: const Icon(Icons.refresh),
+                                                  label: const Text(
+                                                    'تعذر تحميل الفصول — أعد المحاولة',
+                                                  ),
                                                 ),
-                                              ),
-                                            );
-                                          }
-                                          if (!classSnapshot.hasData) {
-                                            return const Padding(
-                                              padding: EdgeInsets.all(16),
-                                              child: Center(
-                                                child:
-                                                    CircularProgressIndicator(),
-                                              ),
-                                            );
-                                          }
-                                          if (visibleClasses.isEmpty) {
-                                            return const Padding(
-                                              padding: EdgeInsets.all(16),
-                                              child: Text(
-                                                'لا توجد فصول محفوظة محليًا.',
-                                              ),
-                                            );
-                                          }
-                                          return Column(
+                                              );
+                                            }
+                                            if (!classSnapshot.hasData) {
+                                              return const Padding(
+                                                padding: EdgeInsets.all(16),
+                                                child: Center(
+                                                  child:
+                                                      CircularProgressIndicator(),
+                                                ),
+                                              );
+                                            }
+                                            if (visibleClasses.isEmpty) {
+                                              return const Padding(
+                                                padding: EdgeInsets.all(16),
+                                                child: Text(
+                                                  'لا توجد فصول محفوظة محليًا.',
+                                                ),
+                                              );
+                                            }
+                                            return Column(
                                             children: visibleClasses
                                                 .map(
                                                   (item) => ListTile(
@@ -982,9 +1007,16 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                                       ),
                                     ],
                                   ),
-                                ),
-                              )
-                              .toList(),
+                                );
+                                  return i == 0
+                                      ? TourTarget(
+                                          id: DashboardTourIds.stagesOverview,
+                                          child: tile,
+                                        )
+                                      : tile;
+                                },
+                              ),
+                          ],
                         );
                       },
                     ),
