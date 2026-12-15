@@ -13,6 +13,7 @@ import '../../../app/ui/app_ui.dart';
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/components/status_chip.dart';
 import '../../../core/config/config_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/ui/phone_contact_actions.dart';
 import 'widgets/student_attendance_tab.dart';
@@ -388,23 +389,32 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
       child: Scaffold(
         key: const Key('student_details'),
         appBar: AppBar(
-          title: Text(student.name),
-          bottom: const TabBar(
+          title: TourTarget(
+            id: 'student_details_header',
+            child: Text(student.name),
+          ),
+          bottom: TabBar(
             tabs: [
-              Tab(
+              const Tab(
                 key: Key('student_tab_profile'),
                 icon: Icon(Icons.person_outline),
                 text: 'الملف',
               ),
-              Tab(
-                key: Key('student_tab_attendance'),
-                icon: Icon(Icons.fact_check_outlined),
-                text: 'الحضور',
+              TourTarget(
+                id: 'student_tab_attendance',
+                child: const Tab(
+                  key: Key('student_tab_attendance'),
+                  icon: Icon(Icons.fact_check_outlined),
+                  text: 'الحضور',
+                ),
               ),
-              Tab(
-                key: Key('student_tab_follow_up'),
-                icon: Icon(Icons.history_rounded),
-                text: 'المتابعة',
+              TourTarget(
+                id: 'student_tab_follow_up',
+                child: const Tab(
+                  key: Key('student_tab_follow_up'),
+                  icon: Icon(Icons.history_rounded),
+                  text: 'المتابعة',
+                ),
               ),
             ],
           ),
@@ -421,16 +431,21 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                 ),
               )
             else if (canEdit)
-              IconButton(
-                key: const Key('student_edit'),
-                icon: const Icon(Icons.edit),
-                tooltip: 'تعديل',
-                onPressed: _isDeleting ? null : _edit,
+              TourTarget(
+                id: 'student_edit',
+                child: IconButton(
+                  key: const Key('student_edit'),
+                  icon: const Icon(Icons.edit),
+                  tooltip: 'تعديل',
+                  onPressed: _isDeleting ? null : _edit,
+                ),
               ),
             // Destructive & secondary in overflow
             if (canEdit)
-              PopupMenuButton<_StudentAction>(
-                key: const Key('student_overflow_menu'),
+              TourTarget(
+                id: 'student_archive',
+                child: PopupMenuButton<_StudentAction>(
+                  key: const Key('student_overflow_menu'),
                 tooltip: 'المزيد',
                 onSelected: (action) {
                   if (action == _StudentAction.assignClass) _changeClass();
@@ -462,6 +477,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                     ),
                   ),
                 ],
+              ),
               ),
           ],
         ),
@@ -547,8 +563,10 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          FilledButton.icon(
-                            key: const Key('download_student_qr_pdf'),
+                          TourTarget(
+                            id: 'student_qr_export',
+                            child: FilledButton.icon(
+                              key: const Key('download_student_qr_pdf'),
                             onPressed: _downloadingPdf
                                 ? null
                                 : _downloadStudentCardPdf,
@@ -582,6 +600,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                                 vertical: 12,
                               ),
                             ),
+                          ),
                           ),
                         ],
                       ),

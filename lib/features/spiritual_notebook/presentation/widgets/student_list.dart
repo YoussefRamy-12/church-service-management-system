@@ -96,7 +96,7 @@ class _StudentListState extends State<_StudentList> {
               final done = points.containsKey(student['id']);
               final avatar = _avatarColors(context, name);
               final queueIndex = queueIds.indexOf(student['id'] as String);
-              return SolidCard(
+              final card = SolidCard(
                 margin: const EdgeInsetsDirectional.only(bottom: 6), padding: EdgeInsets.zero, borderRadius: 12,
                 child: InkWell(
                   onTap: () => widget.onOpen(student, queueIds, queueIndex < 0 ? 0 : queueIndex),
@@ -121,6 +121,9 @@ class _StudentListState extends State<_StudentList> {
                   )),
                 ),
               );
+              return i == 0
+                  ? TourTarget(id: NotebookTourIds.firstStudentRow, child: card)
+                  : card;
             },
           )),
     ]);

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/supabase_client_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../../app/ui/components/status_chip.dart';
+import 'tours/auth_admin_tours.dart';
 
 class ServantRegistrationRequestsPage extends ConsumerStatefulWidget {
   const ServantRegistrationRequestsPage({super.key});
@@ -344,7 +346,10 @@ class _ServantRegistrationRequestsPageState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('طلبات تسجيل الخدام'),
+      title: TourTarget(
+        id: AuthAdminTourIds.registrationRequestsOverview,
+        child: const Text('طلبات تسجيل الخدام'),
+      ),
       leading: IconButton(
         tooltip: 'لوحة مسؤول النظام',
         onPressed: () => context.go('/admin'),

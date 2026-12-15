@@ -6,7 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/design/app_colors.dart';
 import '../../../app/design/app_radii.dart';
 import '../../../app/design/app_spacing.dart';
+import '../../../core/tour/tour.dart';
 import '../../students/domain/entities/student.dart';
+import 'tours/attendance_tours.dart';
 
 /// Full-screen mobile-optimized QR Scanner adhering to the Warm Navy design system.
 ///
@@ -603,12 +605,15 @@ class _QrScanPageState extends State<QrScanPage>
             ),
 
           // Precision Corner Reticles
-          CustomPaint(
-            painter: _ScannerReticlePainter(
-              color: borderColor,
-              borderRadius: AppRadii.card,
-              strokeWidth: 3.5,
-              reticleLength: 28.0,
+          TourTarget(
+            id: AttendanceTourIds.qrScannerReticle,
+            child: CustomPaint(
+              painter: _ScannerReticlePainter(
+                color: borderColor,
+                borderRadius: AppRadii.card,
+                strokeWidth: 3.5,
+                reticleLength: 28.0,
+              ),
             ),
           ),
 
@@ -865,17 +870,20 @@ class _QrScanPageState extends State<QrScanPage>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Flexible(
-            child: OutlinedButton.icon(
-              key: const Key('qr_manual_search_btn'),
-              onPressed: _openManualSearch,
-              icon: const Icon(Icons.search_rounded, size: 20),
-              label: const Text('بحث يدوي عن تلميذ بالاسم'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppDesignColors.darkInk,
-                side: const BorderSide(color: AppDesignColors.darkBorder),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.control),
+            child: TourTarget(
+              id: AttendanceTourIds.qrManualSearchButton,
+              child: OutlinedButton.icon(
+                key: const Key('qr_manual_search_btn'),
+                onPressed: _openManualSearch,
+                icon: const Icon(Icons.search_rounded, size: 20),
+                label: const Text('بحث يدوي عن تلميذ بالاسم'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppDesignColors.darkInk,
+                  side: const BorderSide(color: AppDesignColors.darkBorder),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                  ),
                 ),
               ),
             ),

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/domain/entities/session_identity.dart';
 import '../../auth/presentation/auth_providers.dart';
+import 'tours/service_settings_tours.dart';
 
 class SystemSettingsPage extends ConsumerWidget {
   const SystemSettingsPage({super.key, required this.serviceId});
@@ -15,9 +17,11 @@ class SystemSettingsPage extends ConsumerWidget {
     final identity = ref.watch(currentSessionIdentityProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('إعدادات النظام')),
-      body: AppContent(
-        maxWidth: 850,
-        child: identity.when(
+      body: TourTarget(
+        id: ServiceSettingsTourIds.systemSettingsOverview,
+        child: AppContent(
+          maxWidth: 850,
+          child: identity.when(
           loading: () =>
               const LoadingView(message: 'جاري تحميل بيانات الحساب...'),
           error: (error, _) {
@@ -119,6 +123,7 @@ class SystemSettingsPage extends ConsumerWidget {
             );
           },
         ),
+      ),
       ),
     );
   }

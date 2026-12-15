@@ -13,6 +13,7 @@ import '../../../app/ui/app_ui.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/sync/sync_engine_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../../core/sync/sync_operation.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../service/domain/entities/service_class.dart';
@@ -769,8 +770,10 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                           margin: const EdgeInsets.only(bottom: 24),
                           child: Column(
                             children: [
-                              TextFormField(
-                                key: const Key('add_student_name'),
+                              TourTarget(
+                                id: 'add_student_name',
+                                child: TextFormField(
+                                  key: const Key('add_student_name'),
                                 controller: _name,
                                 keyboardType: TextInputType.name,
                                 decoration: const InputDecoration(
@@ -791,6 +794,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                   return null;
                                 },
                                 textInputAction: TextInputAction.next,
+                              ),
                               ),
                               const SizedBox(height: 16),
                               LayoutBuilder(
@@ -1175,6 +1179,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                 keyboardType: TextInputType.phone,
                                 textInputAction: TextInputAction.next,
                               ),
+                              ),
                               const SizedBox(height: 14),
                               LayoutBuilder(
                                 builder: (context, constraints) {
@@ -1372,11 +1377,13 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                           const SizedBox(height: 14),
                                         Expanded(
                                           flex: isWide ? 1 : 0,
-                                          child:
-                                              DropdownButtonFormField<String>(
-                                                key: const Key(
-                                                  'add_student_class_dropdown',
-                                                ),
+                                          child: TourTarget(
+                                            id: 'add_student_class_picker',
+                                            child:
+                                                DropdownButtonFormField<String>(
+                                                  key: const Key(
+                                                    'add_student_class_dropdown',
+                                                  ),
                                                 initialValue: _selectedClassId,
                                                 decoration:
                                                     const InputDecoration(
@@ -1402,6 +1409,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                                           newClassId,
                                                     ),
                                               ),
+                                          ),
                                         ),
                                       ],
                                     );
@@ -1418,6 +1426,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                   prefixIcon: Icon(Icons.church_outlined),
                                 ),
                                 textInputAction: TextInputAction.next,
+                              ),
                               ),
                             ],
                           ),
@@ -1449,6 +1458,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                   ),
                                 ),
                                 textInputAction: TextInputAction.next,
+                              ),
                               ),
                               const SizedBox(height: 16),
                               DropdownButtonFormField<String>(
@@ -1548,8 +1558,10 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                 const SizedBox(width: 14),
                 Expanded(
                   flex: 2,
-                  child: FilledButton.icon(
-                    key: const Key('add_student_submit'),
+                  child: TourTarget(
+                    id: 'add_student_submit',
+                    child: FilledButton.icon(
+                      key: const Key('add_student_submit'),
                     onPressed: _saving ? null : _submit,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 48),
@@ -1577,6 +1589,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                       ),
                     ),
                   ),
+                ),
                 ),
               ],
             ),

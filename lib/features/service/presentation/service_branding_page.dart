@@ -9,10 +9,12 @@ import '../../../app/design/app_colors.dart';
 import 'widgets/service_palette_editor.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/connectivity_service.dart';
+import '../../../core/tour/tour.dart';
 import '../domain/entities/service.dart';
 import '../domain/exceptions/service_branding_exception.dart';
 import '../domain/validators/logo_file_validator.dart';
 import 'service_providers.dart';
+import 'tours/service_settings_tours.dart';
 import 'widgets/service_logo.dart';
 
 class ServiceBrandingPage extends ConsumerStatefulWidget {
@@ -415,10 +417,12 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
       onPopInvokedWithResult: _handlePop,
       child: Scaffold(
         appBar: AppBar(title: const Text('بيانات الخدمة')),
-        body: AppContent(
-          maxWidth: 760,
-          child: Form(
-            key: _formKey,
+        body: TourTarget(
+          id: ServiceSettingsTourIds.brandingForm,
+          child: AppContent(
+            maxWidth: 760,
+            child: Form(
+              key: _formKey,
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 20),
               children: [
@@ -665,7 +669,8 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                   icon: const Icon(Icons.save_outlined),
                   label: const Text('حفظ التغييرات'),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

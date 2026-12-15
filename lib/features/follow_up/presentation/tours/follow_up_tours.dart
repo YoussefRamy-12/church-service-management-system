@@ -1,0 +1,89 @@
+import 'package:church_service_management_system/core/tour/tour.dart';
+
+class FollowUpTourIds {
+  FollowUpTourIds._();
+
+  static const hubTabs = 'follow_up_hub_tabs';
+  static const hubFilter = 'follow_up_hub_filter';
+  static const hubFirstCard = 'follow_up_hub_first_card';
+
+  static const createStudent = 'follow_up_create_student';
+  static const createPriority = 'follow_up_create_priority';
+  static const createAssignServants = 'follow_up_create_assign_servants';
+  static const createSubmit = 'follow_up_create_submit';
+
+  static const detailsStatus = 'follow_up_details_status';
+  static const detailsServants = 'follow_up_details_servants';
+  static const detailsTimeline = 'follow_up_details_timeline';
+}
+
+final ScreenTour followUpHubTour = ScreenTour(
+  screenId: 'follow_up_hub',
+  rolePredicate: (role) => true,
+  steps: [
+    const TourStepDef(
+      targetId: FollowUpTourIds.hubTabs,
+      titleAr: 'أقسام المتابعة',
+      bodyAr: 'تنقّل بين المتابعة المفتوحة والمتابعة الأسبوعية وأولويات الغياب.',
+    ),
+    const TourStepDef(
+      targetId: FollowUpTourIds.hubFilter,
+      titleAr: 'البحث والتصفية',
+      bodyAr: 'ابحث عن تلميذ أو صفِّ الحالات حسب الأولوية والحالة.',
+    ),
+    const TourStepDef(
+      targetId: FollowUpTourIds.hubFirstCard,
+      titleAr: 'بطاقة الحالة',
+      bodyAr: 'اضغط على أي بطاقة لعرض تفاصيل المتابعة أو تسجيل تواصل جديد.',
+    ),
+  ],
+);
+
+final ScreenTour createFollowUpCaseTour = ScreenTour(
+  screenId: 'follow_up_create',
+  rolePredicate: (role) => true,
+  steps: [
+    const TourStepDef(
+      targetId: FollowUpTourIds.createStudent,
+      titleAr: 'اختيار التلميذ',
+      bodyAr: 'اختر التلميذ الذي تريد فتح حالة متابعة له.',
+    ),
+    const TourStepDef(
+      targetId: FollowUpTourIds.createPriority,
+      titleAr: 'الأولوية والسبب',
+      bodyAr: 'حدد درجة الأولوية واكتب سبب المتابعة بوضوح.',
+    ),
+    const TourStepDef(
+      targetId: FollowUpTourIds.createAssignServants,
+      titleAr: 'تعيين الخدام',
+      bodyAr: 'اختر الخدام المسؤولين عن متابعة هذه الحالة.',
+    ),
+    const TourStepDef(
+      targetId: FollowUpTourIds.createSubmit,
+      titleAr: 'حفظ الحالة',
+      bodyAr: 'اضغط هنا لحفظ حالة المتابعة وبدء العمل عليها.',
+    ),
+  ],
+);
+
+final ScreenTour followUpCaseDetailsTour = ScreenTour(
+  screenId: 'follow_up_details',
+  rolePredicate: (role) => true,
+  steps: [
+    const TourStepDef(
+      targetId: FollowUpTourIds.detailsStatus,
+      titleAr: 'حالة المتابعة',
+      bodyAr: 'تابع حالة القضية الحالية أو حدّثها وفق صلاحيتك.',
+    ),
+    const TourStepDef(
+      targetId: FollowUpTourIds.detailsServants,
+      titleAr: 'الخدام المعيّنون',
+      bodyAr: 'راجع الخدام المعيّنين للحالة أو أضف خادماً جديداً.',
+    ),
+    const TourStepDef(
+      targetId: FollowUpTourIds.detailsTimeline,
+      titleAr: 'سجل الأنشطة',
+      bodyAr: 'يعرض هذا القسم كل الزيارات والمكالمات المسجلة للحالة.',
+    ),
+  ],
+);

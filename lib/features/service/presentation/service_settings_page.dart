@@ -12,7 +12,9 @@ import '../../../core/sync/sync_engine_provider.dart';
 import '../../../core/utils/web_app_install.dart';
 import '../../attendance/presentation/meeting_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../../core/tour/tour.dart';
 import 'service_providers.dart';
+import 'tours/service_settings_tours.dart';
 
 class ServiceSettingsPage extends ConsumerStatefulWidget {
   const ServiceSettingsPage({super.key, required this.serviceId});
@@ -227,7 +229,12 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('إعدادات الخدمة')),
+      appBar: AppBar(
+        title: TourTarget(
+          id: ServiceSettingsTourIds.serviceSettingsOverview,
+          child: const Text('إعدادات الخدمة'),
+        ),
+      ),
       body: FutureBuilder<List<CachedReportingPeriod>>(
         future: ref
             .read(serviceRepositoryProvider)

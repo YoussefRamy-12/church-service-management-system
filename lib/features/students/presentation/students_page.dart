@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_colors.dart';
+import '../../../core/tour/tour.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/empty_state.dart' as comp;
 import '../../../app/ui/components/error_state.dart';
@@ -94,36 +95,45 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
 
     return Scaffold(
       floatingActionButton: canAdd && isMobile
-          ? FloatingActionButton.extended(
-              key: const Key('students_add'),
-              onPressed: _addStudent,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: const Text('إضافة تلميذ'),
+          ? TourTarget(
+              id: 'students_add',
+              child: FloatingActionButton.extended(
+                key: const Key('students_add'),
+                onPressed: _addStudent,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('إضافة تلميذ'),
+              ),
             )
           : null,
       appBar: AppBar(
         title: const Text('التلاميذ'),
         actions: [
           if (canAdd)
-            IconButton(
-              key: const Key('students_import_excel'),
-              tooltip: 'استيراد الطلاب من Excel',
-              onPressed: () => Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(
-                  builder: (_) => ImportStudentsExcelPage(
-                    serviceId: widget.serviceId,
-                    initialClassId: isClassScoped ? profile!.classId : null,
+            TourTarget(
+              id: 'students_import_excel',
+              child: IconButton(
+                key: const Key('students_import_excel'),
+                tooltip: 'استيراد الطلاب من Excel',
+                onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute(
+                    builder: (_) => ImportStudentsExcelPage(
+                      serviceId: widget.serviceId,
+                      initialClassId: isClassScoped ? profile!.classId : null,
+                    ),
                   ),
                 ),
+                icon: const Icon(Icons.file_upload_outlined),
               ),
-              icon: const Icon(Icons.file_upload_outlined),
             ),
           if (canAdd && !isMobile)
-            IconButton(
-              key: const Key('students_add'),
-              tooltip: 'إضافة تلميذ',
-              onPressed: _addStudent,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
+            TourTarget(
+              id: 'students_add',
+              child: IconButton(
+                key: const Key('students_add'),
+                tooltip: 'إضافة تلميذ',
+                onPressed: _addStudent,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+              ),
             ),
           IconButton(
             key: const Key('students_refresh'),
@@ -306,22 +316,25 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  key: const Key('service_student_search'),
-                  controller: _searchController,
-                  onChanged: (value) => setState(() => query = value),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    hintText: 'ابحث بالاسم أو الهاتف...',
-                    suffixIcon: query.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => query = '');
-                            },
-                          )
-                        : null,
+                TourTarget(
+                  id: 'students_search',
+                  child: TextField(
+                    key: const Key('service_student_search'),
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => query = value),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      hintText: 'ابحث بالاسم أو الهاتف...',
+                      suffixIcon: query.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear_rounded, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => query = '');
+                              },
+                            )
+                          : null,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -399,10 +412,15 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
               ),
             )
           else if (context.isMobile)
-            ...filtered.map(
-              (student) => Padding(
+            ...filtered.asMap().entries.map(
+              (entry) => Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 10),
-                child: _studentCard(student),
+                child: entry.key == 0
+                    ? TourTarget(
+                        id: 'students_first_row',
+                        child: _studentCard(entry.value),
+                      )
+                    : _studentCard(entry.value),
               ),
             )
           else

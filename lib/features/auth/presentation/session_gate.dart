@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'auth_providers.dart';
+import 'tours/auth_admin_tours.dart';
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
 import '../domain/entities/session_identity.dart';
 import '../domain/entities/servant_profile.dart';
 import '../../../core/config/config_provider.dart';
@@ -155,7 +157,10 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('اختر الخدمة'),
+        title: TourTarget(
+          id: AuthAdminTourIds.servicePickerHeader,
+          child: const Text('اختر الخدمة'),
+        ),
         actions: [
           IconButton(
             tooltip: 'تسجيل الخروج',

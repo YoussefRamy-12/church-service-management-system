@@ -9,7 +9,9 @@ import '../../../app/ui/app_ui.dart';
 import '../../../core/config/config_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/sync/sync_status_widget.dart';
+import '../../../core/tour/tour.dart';
 import '../../service/presentation/service_providers.dart';
+import 'tours/attendance_tours.dart';
 
 class MeetingListPage extends ConsumerStatefulWidget {
   const MeetingListPage({super.key, required this.serviceId});
@@ -208,7 +210,9 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
             }).toList();
             return AppContent(
               maxWidth: 900,
-              child: ListView.separated(
+              child: TourTarget(
+                id: AttendanceTourIds.meetingList,
+                child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
                 itemCount: meetings.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -231,7 +235,7 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                       .split(' ')
                       .first;
 
-                  return GlassCard(
+                  final card = GlassCard(
                     key: Key('attendance_meeting_' + meeting.id),
                     borderRadius: 12,
                     padding: const EdgeInsets.symmetric(
@@ -383,7 +387,15 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                       ],
                     ),
                   );
+                  if (index == 0) {
+                    return TourTarget(
+                      id: AttendanceTourIds.firstMeetingCard,
+                      child: card,
+                    );
+                  }
+                  return card;
                 },
+              ),
               ),
             );
           },

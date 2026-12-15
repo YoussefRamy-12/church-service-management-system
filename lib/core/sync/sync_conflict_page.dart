@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/ui/app_ui.dart';
 import '../../app/ui/components/status_chip.dart';
 import '../config/config_provider.dart';
+import '../tour/tour.dart';
 import 'sync_engine_provider.dart';
 import 'sync_queue_repository.dart';
+import 'sync_tours.dart';
 
 class SyncConflictPage extends ConsumerWidget {
   const SyncConflictPage({super.key});
@@ -15,7 +17,10 @@ class SyncConflictPage extends ConsumerWidget {
     final offlineSyncEnabled = ref.watch(offlineSyncEnabledProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('تعارضات المزامنة'),
+        title: TourTarget(
+          id: SyncTourIds.syncConflictOverview,
+          child: const Text('تعارضات المزامنة'),
+        ),
         actions: [
           IconButton(
             tooltip: offlineSyncEnabled ? 'إعادة محاولة الكل' : 'المزامنة معطلة مؤقتًا',

@@ -6,8 +6,10 @@ import 'package:uuid/uuid.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/supabase_client_provider.dart';
 import '../../../core/providers/service_branding_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../../core/ui/components/service_logo.dart';
 import 'auth_providers.dart';
+import 'tours/auth_admin_tours.dart';
 import '../domain/entities/session_identity.dart';
 
 class SystemAdminHomePage extends ConsumerStatefulWidget {
@@ -202,7 +204,10 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('لوحة مسؤول النظام'),
+        title: TourTarget(
+          id: AuthAdminTourIds.adminHomeOverview,
+          child: const Text('لوحة مسؤول النظام'),
+        ),
         actions: [
           IconButton(
             key: const Key('admin_servant_registrations'),

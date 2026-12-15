@@ -16,6 +16,10 @@ abstract final class DashboardTourIds {
   static const moreMenu = 'shell-more-menu';
   static const serviceSettings = 'shell-service-settings';
   static const serviceBranding = 'shell-service-branding';
+  static const stageSummary = 'stage-dashboard-summary';
+  static const stageClassList = 'stage-dashboard-class-list';
+  static const classAttendance = 'class-dashboard-attendance';
+  static const classStudents = 'class-dashboard-students';
 }
 
 /// Returns `true` if [role] has a dashboard tour.
@@ -174,6 +178,44 @@ final _classServantTour = ScreenTour(
       titleAr: 'إجراءات سريعة',
       bodyAr: 'وصول سريع لتسجيل الحضور والمتابعة والدفتر الروحي.',
       align: ContentAlign.top,
+    ),
+  ],
+);
+
+/// Guided tour for [StageDashboardPage].
+const stageDashboardTour = ScreenTour(
+  screenId: 'stage_dashboard',
+  steps: [
+    TourStepDef(
+      targetId: DashboardTourIds.stageSummary,
+      titleAr: 'ملخص المرحلة',
+      bodyAr: 'يعرض إجمالي الفصول التابعة لهذه المرحلة.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.stageClassList,
+      titleAr: 'قائمة الفصول',
+      bodyAr: 'اختر أي فصل للانتقال إلى لوحته وإدارة تلاميذه.',
+      align: ContentAlign.top,
+    ),
+  ],
+);
+
+/// Guided tour for [ClassDashboardPage].
+const classDashboardTour = ScreenTour(
+  screenId: 'class_dashboard',
+  steps: [
+    TourStepDef(
+      targetId: DashboardTourIds.classAttendance,
+      titleAr: 'تسجيل الحضور',
+      bodyAr: 'ابدأ تسجيل حضور الاجتماع لهذا الفصل مباشرة.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.classStudents,
+      titleAr: 'قائمة التلاميذ',
+      bodyAr: 'استعرض تلاميذ الفصل وبياناتهم ومتابعتهم.',
+      align: ContentAlign.bottom,
     ),
   ],
 );

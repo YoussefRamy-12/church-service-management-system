@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/auth/servant_role_normalization.dart';
 import '../core/tour/tour.dart';
+import 'tours/shell_tour.dart';
 import '../features/service/presentation/tours/dashboard_tours.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
@@ -145,7 +146,9 @@ class AppShell extends ConsumerWidget {
       body: Row(
         children: [
           if (isDesktop)
-            _DesktopSidebar(
+            TourTarget(
+              id: ShellTourIds.navigation,
+              child: _DesktopSidebar(
               location: location,
               profileName: displayName,
               profileRole: isSuperAdmin ? 'system_admin' : profile?.role,
@@ -158,15 +161,19 @@ class AppShell extends ConsumerWidget {
               onSwitchService: switchService,
               onLogout: logout,
               onSyncTap: () => context.go('/sync'),
+              ),
             ),
           if (isTablet)
             SafeArea(
-              child: _TabletNavigationRail(
-                items: primaryItems,
-                selectedIndex: navigationIndex,
-                isMoreSelected: isMoreSelected,
-                onNavigate: (segment) =>
-                    segment == 'more' ? openMore() : go(segment),
+              child: TourTarget(
+                id: ShellTourIds.navigation,
+                child: _TabletNavigationRail(
+                  items: primaryItems,
+                  selectedIndex: navigationIndex,
+                  isMoreSelected: isMoreSelected,
+                  onNavigate: (segment) =>
+                      segment == 'more' ? openMore() : go(segment),
+                ),
               ),
             ),
           Expanded(child: content),
@@ -178,13 +185,16 @@ class AppShell extends ConsumerWidget {
               MediaQuery.viewInsetsOf(context).bottom == 0
           ? SafeArea(
               top: false,
-              child: _MobileNavigationBar(
-                items: primaryItems,
-                selectedIndex: navigationIndex,
-                isMoreSelected: isMoreSelected,
-                onNavigate: (segment) =>
-                    segment == 'more' ? openMore() : go(segment),
-                followUpCount: _followUpCount(ref, serviceId),
+              child: TourTarget(
+                id: ShellTourIds.navigation,
+                child: _MobileNavigationBar(
+                  items: primaryItems,
+                  selectedIndex: navigationIndex,
+                  isMoreSelected: isMoreSelected,
+                  onNavigate: (segment) =>
+                      segment == 'more' ? openMore() : go(segment),
+                  followUpCount: _followUpCount(ref, serviceId),
+                ),
               ),
             )
           : null,
@@ -480,7 +490,10 @@ class _MobileNavigationBar extends StatelessWidget {
         ),
       NavigationDestination(
         key: const Key('nav_tab_more'),
-        icon: const Icon(Icons.more_horiz_rounded),
+        icon: const TourTarget(
+          id: ShellTourIds.moreButton,
+          child: Icon(Icons.more_horiz_rounded),
+        ),
         selectedIcon: const Icon(Icons.more_horiz_rounded),
         label: 'المزيد',
       ),
@@ -536,7 +549,10 @@ class _TabletNavigationRail extends StatelessWidget {
             label: Text(AppShell._primaryLabels[item.segment] ?? item.label),
           ),
         const NavigationRailDestination(
-          icon: Icon(Icons.more_horiz_rounded),
+          icon: TourTarget(
+            id: ShellTourIds.moreButton,
+            child: Icon(Icons.more_horiz_rounded),
+          ),
           selectedIcon: Icon(Icons.more_horiz_rounded),
           label: Text('المزيد'),
         ),
@@ -601,8 +617,10 @@ class _ShellTopBar extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          PopupMenuButton<String>(
-            key: const Key('app_shell_help_button'),
+          TourTarget(
+            id: ShellTourIds.helpButton,
+            child: PopupMenuButton<String>(
+              key: const Key('app_shell_help_button'),
             tooltip: 'المساعدة',
             icon: const Icon(Icons.help_outline_rounded),
             onSelected: (value) async {
@@ -654,6 +672,7 @@ class _ShellTopBar extends StatelessWidget {
                 ),
               ),
             ],
+            ),
           ),
           if (showSyncBadge) ...[
             const SizedBox(width: AppSpacing.sm),

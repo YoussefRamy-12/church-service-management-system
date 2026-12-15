@@ -5,9 +5,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
 import '../../../features/auth/presentation/auth_providers.dart';
 import '../data/spiritual_notebook_repository.dart';
 import '../domain/weekly_period.dart';
+import 'tours/notebook_tours.dart';
 
 part 'parts/notebook_data.dart';
 part 'parts/notebook_page_state.dart';

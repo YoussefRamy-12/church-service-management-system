@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
 import '../../attendance/presentation/meeting_picker_page.dart';
 import '../../students/presentation/class_students_page.dart';
 import '../../students/presentation/student_providers.dart';
 import 'service_providers.dart';
+import 'tours/dashboard_tours.dart';
 
 class StageDashboardPage extends ConsumerStatefulWidget {
   const StageDashboardPage({
@@ -91,33 +93,46 @@ class _StageDashboardPageState extends ConsumerState<StageDashboardPage> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _SummaryCard(
-                        icon: Icons.groups_rounded,
-                        label: 'الفصول',
-                        value: '${classes.length}',
+                      TourTarget(
+                        id: DashboardTourIds.stageSummary,
+                        child: _SummaryCard(
+                          icon: Icons.groups_rounded,
+                          label: 'الفصول',
+                          value: '${classes.length}',
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      for (final item in classes)
-                        Card(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          child: ListTile(
-                            key: Key('stage_dashboard_class_${item.id}'),
-                            leading: const CircleAvatar(
-                              child: Icon(Icons.groups_outlined),
-                            ),
-                            title: Text(
-                              item.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
+                      TourTarget(
+                        id: DashboardTourIds.stageClassList,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final item in classes)
+                              Card(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                child: ListTile(
+                                  key: Key('stage_dashboard_class_${item.id}'),
+                                  leading: const CircleAvatar(
+                                    child: Icon(Icons.groups_outlined),
+                                  ),
+                                  title: Text(
+                                    item.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  subtitle: const Text(
+                                    'عرض لوحة الفصل والتلاميذ',
+                                  ),
+                                  trailing: const Icon(Icons.chevron_left),
+                                  onTap: () => context.go(
+                                    '/service/${widget.serviceId}/stage/${widget.stageId}/class/${item.id}',
+                                  ),
+                                ),
                               ),
-                            ),
-                            subtitle: const Text('عرض لوحة الفصل والتلاميذ'),
-                            trailing: const Icon(Icons.chevron_left),
-                            onTap: () => context.go(
-                              '/service/${widget.serviceId}/stage/${widget.stageId}/class/${item.id}',
-                            ),
-                          ),
+                          ],
                         ),
+                      ),
                     ],
                   );
                 },
@@ -211,33 +226,39 @@ class ClassDashboardPage extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  FilledButton.icon(
-                    key: const Key('class_dashboard_attendance'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => MeetingPickerPage(
-                          serviceId: serviceId,
-                          classId: classId,
+                  TourTarget(
+                    id: DashboardTourIds.classAttendance,
+                    child: FilledButton.icon(
+                      key: const Key('class_dashboard_attendance'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => MeetingPickerPage(
+                            serviceId: serviceId,
+                            classId: classId,
+                          ),
                         ),
                       ),
+                      icon: const Icon(Icons.fact_check_rounded),
+                      label: const Text('تسجيل الحضور'),
                     ),
-                    icon: const Icon(Icons.fact_check_rounded),
-                    label: const Text('تسجيل الحضور'),
                   ),
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('class_dashboard_students'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ClassStudentsPage(
-                          classId: classId,
-                          className: item.name,
-                          serviceId: serviceId,
+                  TourTarget(
+                    id: DashboardTourIds.classStudents,
+                    child: OutlinedButton.icon(
+                      key: const Key('class_dashboard_students'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ClassStudentsPage(
+                            classId: classId,
+                            className: item.name,
+                            serviceId: serviceId,
+                          ),
                         ),
                       ),
+                      icon: const Icon(Icons.people_alt_outlined),
+                      label: const Text('عرض قائمة التلاميذ'),
                     ),
-                    icon: const Icon(Icons.people_alt_outlined),
-                    label: const Text('عرض قائمة التلاميذ'),
                   ),
                   const SizedBox(height: 20),
                   Text(

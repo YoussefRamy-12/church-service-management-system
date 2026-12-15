@@ -6,6 +6,7 @@ import 'package:church_service_management_system/core/tour/tour.dart';
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'help_content.dart';
+import 'tours/help_tour.dart';
 
 class HelpPage extends ConsumerStatefulWidget {
   const HelpPage({super.key, this.initialFaqId, this.initialCategory});
@@ -82,44 +83,50 @@ class _HelpPageState extends ConsumerState<HelpPage> {
               if (canReplayTour) ...[
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: OutlinedButton.icon(
-                    key: const Key('help_replay_tour_button'),
-                    onPressed: () async {
-                      final prefs = await SharedPreferences.getInstance();
-                      await TourPreferences(prefs).clearAllSeenTours();
-                      if (!context.mounted) return;
-                      final serviceId = servantProfile.value?.serviceId;
-                      context.go(serviceId == null
-                          ? '/session'
-                          : '/service/$serviceId/dashboard');
-                    },
-                    icon: const Icon(Icons.replay_rounded),
-                    label: const Text('إعادة الجولة التعريفية'),
+                  child: TourTarget(
+                    id: HelpTourIds.replayToursButton,
+                    child: OutlinedButton.icon(
+                      key: const Key('help_replay_tour_button'),
+                      onPressed: () async {
+                        final prefs = await SharedPreferences.getInstance();
+                        await TourPreferences(prefs).clearAllSeenTours();
+                        if (!context.mounted) return;
+                        final serviceId = servantProfile.value?.serviceId;
+                        context.go(serviceId == null
+                            ? '/session'
+                            : '/service/$serviceId/dashboard');
+                      },
+                      icon: const Icon(Icons.replay_rounded),
+                      label: const Text('إعادة الجولة التعريفية'),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
               ],
               const Text('اختر فئة من الأسئلة الشائعة أو استخدم البحث للوصول إلى دليل الميزة المطلوبة.'),
               const SizedBox(height: 16),
-              TextField(
-                key: const Key('help_search_field'),
-                controller: _searchController,
-                textInputAction: TextInputAction.search,
-                onChanged: (value) => setState(() => _query = value),
-                decoration: InputDecoration(
-                  hintText: 'ابحث في الأسئلة الشائعة...',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'مسح البحث',
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
-                          icon: const Icon(Icons.close_rounded),
-                        ),
-                  border: const OutlineInputBorder(),
+              TourTarget(
+                id: HelpTourIds.searchField,
+                child: TextField(
+                  key: const Key('help_search_field'),
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: 'ابحث في الأسئلة الشائعة...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'مسح البحث',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -128,16 +135,21 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                   padding: EdgeInsets.all(32),
                   child: Center(child: Text('لا توجد نتائج مطابقة للبحث.')),
                 ),
-              Text(
-                'أدلة الميزات',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text('إرشادات مرتبة حسب الشاشات والميزات المتاحة لدورك.'),
-              const SizedBox(height: 12),
-              for (final entry in categories.entries) ...[
+              TourTarget(
+                id: HelpTourIds.faqList,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'أدلة الميزات',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text('إرشادات مرتبة حسب الشاشات والميزات المتاحة لدورك.'),
+                    const SizedBox(height: 12),
+                    for (final entry in categories.entries) ...[
                 Padding(
                   padding: const EdgeInsetsDirectional.only(
                     start: 4,
@@ -193,8 +205,11 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-              ],
+                    const SizedBox(height: 12),
+                  ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),

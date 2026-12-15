@@ -14,8 +14,10 @@ extension _StudentNotebookBonusSection on _SpiritualNotebookStudentPageState {
       children: [
         if (bonusAllowed) ...[
           const SizedBox(height: 14),
-          SolidCard(
-            borderRadius: 14,
+          TourTarget(
+            id: NotebookTourIds.studentBonusSection,
+            child: SolidCard(
+              borderRadius: 14,
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,6 +86,7 @@ extension _StudentNotebookBonusSection on _SpiritualNotebookStudentPageState {
                 ],
               ],
             ),
+          ),
           ),
         ],
 

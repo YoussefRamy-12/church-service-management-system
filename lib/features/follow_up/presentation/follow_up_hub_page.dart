@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
 import '../domain/entities/case_status.dart';
 import 'absence_prioritization_page.dart';
 import 'follow_up_case_providers.dart';
@@ -84,20 +85,26 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
             ),
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorSize: TabBarIndicatorSize.tab,
-          tabs: const [
-            Tab(icon: Icon(Icons.school_rounded, size: 18), text: 'الطلاب'),
-            Tab(
-              icon: Icon(Icons.folder_shared_rounded, size: 18),
-              text: 'حالات المتابعة',
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(72.0),
+          child: TourTarget(
+            id: 'follow_up_hub_tabs',
+            child: TabBar(
+              controller: _tabController,
+              indicatorSize: TabBarIndicatorSize.tab,
+              tabs: const [
+                Tab(icon: Icon(Icons.school_rounded, size: 18), text: 'الطلاب'),
+                Tab(
+                  icon: Icon(Icons.folder_shared_rounded, size: 18),
+                  text: 'حالات المتابعة',
+                ),
+                Tab(
+                  icon: Icon(Icons.history_rounded, size: 18),
+                  text: 'سجل الأنشطة',
+                ),
+              ],
             ),
-            Tab(
-              icon: Icon(Icons.history_rounded, size: 18),
-              text: 'سجل الأنشطة',
-            ),
-          ],
+          ),
         ),
       ),
       body: AppContent(
@@ -170,18 +177,21 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
           children: [
             // Search Input
-            TextField(
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                hintText: 'ابحث باسم التلميذ أو الفصل...',
-                suffixIcon: _studentQuery.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () => setState(() => _studentQuery = ''),
-                      ),
+            TourTarget(
+              id: 'follow_up_hub_search',
+              child: TextField(
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  hintText: 'ابحث باسم التلميذ أو الفصل...',
+                  suffixIcon: _studentQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () => setState(() => _studentQuery = ''),
+                        ),
+                ),
+                onChanged: (val) => setState(() => _studentQuery = val.trim()),
               ),
-              onChanged: (val) => setState(() => _studentQuery = val.trim()),
             ),
             const SizedBox(height: 12),
 
@@ -276,32 +286,36 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
                 message: 'جرّب تغيير عبارة البحث أو اختيار فلتر آخر.',
               )
             else
-              ...filtered.map(
-                (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: FollowUpStudentCard(
-                    item: item,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => StudentFollowUpProfilePage(
-                          serviceId: widget.serviceId,
-                          studentItem: item,
-                        ),
-                      ),
-                    ),
-                    onLogFollowUp: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      builder: (_) => QuickFollowUpSheet(
+              ...filtered.asMap().entries.map((entry) {
+                final item = entry.value;
+                final card = FollowUpStudentCard(
+                  item: item,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => StudentFollowUpProfilePage(
                         serviceId: widget.serviceId,
-                        item: item,
+                        studentItem: item,
                       ),
                     ),
                   ),
-                ),
-              ),
+                  onLogFollowUp: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    builder: (_) => QuickFollowUpSheet(
+                      serviceId: widget.serviceId,
+                      item: item,
+                    ),
+                  ),
+                );
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: entry.key == 0
+                      ? TourTarget(id: 'follow_up_hub_first_card', child: card)
+                      : card,
+                );
+              }),
           ],
         );
       },

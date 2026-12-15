@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../app/ui/app_ui.dart';
 import '../../app/ui/components/sync_badge.dart';
 import '../config/config_provider.dart';
+import '../tour/tour.dart';
 import 'sync_engine_provider.dart';
 import 'sync_status.dart';
+import 'sync_tours.dart';
 
 class SyncCenterPage extends ConsumerStatefulWidget {
   const SyncCenterPage({super.key});
@@ -61,7 +63,12 @@ class _SyncCenterPageState extends ConsumerState<SyncCenterPage> {
     final engine = ref.watch(syncEngineProvider);
     final offlineSyncEnabled = ref.watch(offlineSyncEnabledProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('مركز المزامنة')),
+      appBar: AppBar(
+        title: TourTarget(
+          id: SyncTourIds.syncCenterOverview,
+          child: const Text('مركز المزامنة'),
+        ),
+      ),
       body: AppContent(
         maxWidth: 850,
         child: StreamBuilder<int>(

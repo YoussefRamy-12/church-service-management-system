@@ -8,6 +8,7 @@ import '../../../app/theme.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/status_chip.dart';
 import '../../../core/utils/file_download_helper.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../service/domain/entities/service_class.dart';
 import '../../service/domain/entities/stage.dart';
@@ -665,7 +666,9 @@ class _ImportStudentsExcelPageState
                       'الخطوة 3: اختيار ملف Excel وفحصه',
                       Icons.upload_file_rounded,
                     ),
-                    SolidCard(
+                    TourTarget(
+                      id: 'import_excel_file_picker',
+                      child: SolidCard(
                       padding: const EdgeInsets.all(20),
                       margin: const EdgeInsets.only(bottom: 24),
                       child: Column(
@@ -734,6 +737,7 @@ class _ImportStudentsExcelPageState
                         ],
                       ),
                     ),
+                    ),
 
                     // Step 4: Preview & Validation Results
                     if (_parseResult != null) ...[
@@ -795,8 +799,10 @@ class _ImportStudentsExcelPageState
       children: [
         SizedBox(
           width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('confirm_import_excel_button'),
+          child: TourTarget(
+            id: 'import_excel_confirm',
+            child: FilledButton.icon(
+              key: const Key('confirm_import_excel_button'),
             onPressed: _importing || _parseResult!.validRows.isEmpty
                 ? null
                 : _executeImport,

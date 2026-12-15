@@ -4,8 +4,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
 import '../../../core/network/supabase_client_provider.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/presentation/auth_providers.dart';
 import 'service_providers.dart';
+import 'tours/service_settings_tours.dart';
 
 class StructureSettingsPage extends ConsumerStatefulWidget {
   const StructureSettingsPage({super.key, required this.serviceId});
@@ -262,11 +264,14 @@ class _StructureSettingsPageState extends ConsumerState<StructureSettingsPage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('structure_add_stage'),
-        onPressed: saving ? null : _addStage,
-        icon: const Icon(Icons.add),
-        label: const Text('إضافة مرحلة'),
+      floatingActionButton: TourTarget(
+        id: ServiceSettingsTourIds.structureOverview,
+        child: FloatingActionButton.extended(
+          key: const Key('structure_add_stage'),
+          onPressed: saving ? null : _addStage,
+          icon: const Icon(Icons.add),
+          label: const Text('إضافة مرحلة'),
+        ),
       ),
       body: StreamBuilder(
         stream: repository.watchStages(widget.serviceId),

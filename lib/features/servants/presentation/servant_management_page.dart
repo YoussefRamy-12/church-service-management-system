@@ -12,7 +12,9 @@ import 'servant_providers.dart';
 import 'servant_management_dialogs.dart';
 import 'servant_role_filter.dart';
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
 import '../../../core/ui/phone_contact_actions.dart';
+import 'tours/servants_tours.dart';
 
 class ServantManagementPage extends ConsumerStatefulWidget {
   const ServantManagementPage({
@@ -93,11 +95,14 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
         title: const Text('إدارة الخدام'),
         actions: [
           if (canAssignServants)
-            IconButton(
-              key: const Key('servants_add'),
-              tooltip: 'إضافة خادم',
-              onPressed: _addServant,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
+            TourTarget(
+              id: ServantsTourIds.addButton,
+              child: IconButton(
+                key: const Key('servants_add'),
+                tooltip: 'إضافة خادم',
+                onPressed: _addServant,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+              ),
             ),
           IconButton(
             tooltip: 'تحديث',
@@ -239,9 +244,14 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                       ),
                     SizedBox(height: isMobile ? 10 : 16),
                     if (isMobile)
-                      _buildMobileFilterBar(context)
+                      TourTarget(
+                        id: ServantsTourIds.filterBar,
+                        child: _buildMobileFilterBar(context),
+                      )
                     else
-                      AppCard(
+                      TourTarget(
+                        id: ServantsTourIds.filterBar,
+                        child: AppCard(
                         padding: const EdgeInsets.all(12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,6 +307,7 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                           ],
                         ),
                       ),
+                      ),
                     SizedBox(height: isMobile ? 12 : 16),
                     if (filtered.isEmpty)
                       const EmptyState(
@@ -323,20 +334,31 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                                 const DataColumn(label: Text('إجراءات')),
                             ],
                             rows: [
-                              for (final servant in filtered)
+                              for (var i = 0; i < filtered.length; i++)
                                 DataRow(
                                   onSelectChanged: canAssignServants
-                                      ? (_) => _openEditor(servant)
+                                      ? (_) => _openEditor(filtered[i])
                                       : null,
                                   cells: [
-                                    DataCell(Text(servant.name)),
-                                    DataCell(Text(_roleLabel(servant.role))),
-                                    DataCell(Text(_assignmentLabel(servant))),
-                                    DataCell(_statusBadge(context, servant)),
+                                    DataCell(
+                                      i == 0
+                                          ? TourTarget(
+                                              id: ServantsTourIds.firstRow,
+                                              child: Text(filtered[i].name),
+                                            )
+                                          : Text(filtered[i].name),
+                                    ),
+                                    DataCell(Text(_roleLabel(filtered[i].role))),
+                                    DataCell(
+                                      Text(_assignmentLabel(filtered[i])),
+                                    ),
+                                    DataCell(
+                                      _statusBadge(context, filtered[i]),
+                                    ),
                                     if (canAssignServants)
                                       DataCell(
                                         _servantActionsMenu(
-                                          servant,
+                                          filtered[i],
                                           isSuperAdmin,
                                         ),
                                       ),
@@ -349,15 +371,25 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                     else
                       Column(
                         children: [
-                          for (final servant in filtered)
+                          for (var i = 0; i < filtered.length; i++)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
-                              child: _buildMobileServantCard(
-                                context,
-                                servant,
-                                isSuperAdmin,
-                                canAssignServants,
-                              ),
+                              child: i == 0
+                                  ? TourTarget(
+                                      id: ServantsTourIds.firstRow,
+                                      child: _buildMobileServantCard(
+                                        context,
+                                        filtered[i],
+                                        isSuperAdmin,
+                                        canAssignServants,
+                                      ),
+                                    )
+                                  : _buildMobileServantCard(
+                                      context,
+                                      filtered[i],
+                                      isSuperAdmin,
+                                      canAssignServants,
+                                    ),
                             ),
                         ],
                       ),

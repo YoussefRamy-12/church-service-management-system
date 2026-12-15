@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/ui/app_ui.dart';
+import '../../../../core/tour/tour.dart';
 import '../../../auth/domain/entities/session_identity.dart';
 import '../../../auth/presentation/auth_providers.dart';
 import '../../domain/entities/case_status.dart';
@@ -182,7 +183,11 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
                             ),
                             const Spacer(),
                             // Status Transition Button
-                            _buildStatusChanger(context, ref, caseItem, userRole),
+                            TourTarget(
+                              id: 'case_details_status_changer',
+                              child: _buildStatusChanger(
+                                  context, ref, caseItem, userRole),
+                            ),
                           ],
                         ),
                       ],
@@ -191,22 +196,25 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
                   const SizedBox(height: 20),
 
                   // 2. Assigned Servants Section
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.supervised_user_circle_rounded, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            'الخدام المكلفون بالمتابعة',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                  TourTarget(
+                    id: 'case_details_assigned_servants',
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.supervised_user_circle_rounded,
+                                size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              'الخدام المكلفون بالمتابعة',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      if (isLeader)
+                          ],
+                        ),
+                        if (isLeader)
                         assignmentsStream.when(
                           data: (assignments) => TextButton.icon(
                             icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
@@ -233,7 +241,8 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
                           loading: () => const SizedBox.shrink(),
                           error: (_, _) => const SizedBox.shrink(),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 8),
 
@@ -305,21 +314,23 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
                   const SizedBox(height: 24),
 
                   // 3. Activity Timeline Section
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.history_rounded, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            'سجل الأنشطة والاتصالات',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                  TourTarget(
+                    id: 'case_details_activity_timeline',
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.history_rounded, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              'سجل الأنشطة والاتصالات',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       FilledButton.icon(
                         icon: const Icon(Icons.add_comment_rounded, size: 16),
                         label: const Text('تسجيل متابعة'),
@@ -346,6 +357,7 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
                         },
                       ),
                     ],
+                    ),
                   ),
                   const SizedBox(height: 12),
 

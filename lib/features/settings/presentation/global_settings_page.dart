@@ -8,6 +8,7 @@ import '../../../app/theme.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/config/app_metadata.dart';
 import '../../../core/tour/tour.dart';
+import 'tours/account_settings_tour.dart';
 import '../../../core/utils/web_app_install.dart';
 import '../../auth/domain/entities/session_identity.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -37,9 +38,15 @@ class GlobalSettingsPage extends ConsumerWidget {
             // ── 1. Appearance ──────────────────────────────────
             const _SectionHeader(icon: Icons.palette_rounded, title: 'المظهر'),
             const SizedBox(height: 8),
-            const _AppearanceSection(),
+            const TourTarget(
+              id: AccountSettingsTourIds.themeFontControls,
+              child: _AppearanceSection(),
+            ),
             const SizedBox(height: 12),
-            const _AutoToursSwitch(),
+            const TourTarget(
+              id: AccountSettingsTourIds.autoToursSwitch,
+              child: _AutoToursSwitch(),
+            ),
 
             const SizedBox(height: 32),
 
@@ -49,7 +56,10 @@ class GlobalSettingsPage extends ConsumerWidget {
               title: 'الملف الشخصي',
             ),
             const SizedBox(height: 8),
-            _ProfileSection(serviceId: serviceId),
+            TourTarget(
+              id: AccountSettingsTourIds.profileCard,
+              child: _ProfileSection(serviceId: serviceId),
+            ),
 
             const SizedBox(height: 32),
 

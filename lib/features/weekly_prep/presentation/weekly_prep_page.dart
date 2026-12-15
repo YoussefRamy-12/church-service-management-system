@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/ui/app_ui.dart';
+import '../../../core/tour/tour.dart';
 import '../../attendance/domain/entities/meeting.dart';
 import '../../attendance/presentation/meeting_providers.dart';
 import '../../auth/domain/entities/servant_profile.dart';
@@ -14,6 +15,7 @@ import 'leadership/leadership_prep_dashboard.dart';
 import 'servant/servant_prep_view.dart';
 import 'weekly_prep_view_switcher.dart';
 import 'weekly_prep_providers.dart';
+import 'tours/weekly_prep_tours.dart';
 
 class WeeklyPrepPage extends ConsumerStatefulWidget {
   const WeeklyPrepPage({super.key, required this.serviceId});
@@ -221,34 +223,40 @@ class _WeeklyPrepPageState extends ConsumerState<WeeklyPrepPage> {
                   data: (lessons) {
                     // If user is a leader and not toggled to personal servant view:
                     if (isLeader && !_forceServantView) {
-                      return LeadershipPrepDashboard(
-                        serviceId: widget.serviceId,
-                        currentLeader: profile,
-                        stages: allowedStages,
-                        weeks: weeks,
-                        lessons: lessons,
-                        onRefresh: _refresh,
-                        refreshing: _refreshing,
-                        canManageLessons:
-                            WeeklyPrepPermissions.canManageLessons(
-                              profile: profile,
-                              isSuperAdmin: superAdmin,
-                            ),
-                        headerAction: _viewSwitcher(profile, superAdmin),
+                      return TourTarget(
+                        id: WeeklyPrepTourIds.leadershipReview,
+                        child: LeadershipPrepDashboard(
+                          serviceId: widget.serviceId,
+                          currentLeader: profile,
+                          stages: allowedStages,
+                          weeks: weeks,
+                          lessons: lessons,
+                          onRefresh: _refresh,
+                          refreshing: _refreshing,
+                          canManageLessons:
+                              WeeklyPrepPermissions.canManageLessons(
+                                profile: profile,
+                                isSuperAdmin: superAdmin,
+                              ),
+                          headerAction: _viewSwitcher(profile, superAdmin),
+                        ),
                       );
                     }
 
                     // Otherwise, Servant preparation view:
-                    return ServantPrepView(
-                      serviceId: widget.serviceId,
-                      profile: profile,
-                      lessons: lessons,
-                      stages: allowedStages,
-                      initialStageId: profile.stageId ?? _classStageId,
-                      currentWeekMonday: currentWeekMonday,
-                      onRefresh: _refresh,
-                      refreshing: _refreshing,
-                      headerAction: _viewSwitcher(profile, superAdmin),
+                    return TourTarget(
+                      id: WeeklyPrepTourIds.lessonCard,
+                      child: ServantPrepView(
+                        serviceId: widget.serviceId,
+                        profile: profile,
+                        lessons: lessons,
+                        stages: allowedStages,
+                        initialStageId: profile.stageId ?? _classStageId,
+                        currentWeekMonday: currentWeekMonday,
+                        onRefresh: _refresh,
+                        refreshing: _refreshing,
+                        headerAction: _viewSwitcher(profile, superAdmin),
+                      ),
                     );
                   },
                 );
@@ -261,10 +269,13 @@ class _WeeklyPrepPageState extends ConsumerState<WeeklyPrepPage> {
   }
 
   Widget _viewSwitcher(ServantProfile profile, bool superAdmin) =>
-      WeeklyPrepViewSwitcher(
-        profile: profile,
-        isSuperAdmin: superAdmin,
-        isServantView: _forceServantView,
-        onChanged: (value) => setState(() => _forceServantView = value),
+      TourTarget(
+        id: WeeklyPrepTourIds.viewSwitcher,
+        child: WeeklyPrepViewSwitcher(
+          profile: profile,
+          isSuperAdmin: superAdmin,
+          isServantView: _forceServantView,
+          onChanged: (value) => setState(() => _forceServantView = value),
+        ),
       );
 }

@@ -95,12 +95,27 @@ extension _SpiritualNotebookPageLayout on _SpiritualNotebookPageState {
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(isMobile ? 12 : 20, 4, isMobile ? 12 : 20, 4),
       child: Row(children: [
-        Expanded(child: _TabButton(label: 'الدفاتر', icon: Icons.menu_book_rounded, selected: tab == 0, onTap: () => setState(() => tab = 0))),
+        Expanded(
+          child: TourTarget(
+            id: NotebookTourIds.rosterTab,
+            child: _TabButton(label: 'الدفاتر', icon: Icons.menu_book_rounded, selected: tab == 0, onTap: () => setState(() => tab = 0)),
+          ),
+        ),
         const SizedBox(width: 6),
-        Expanded(child: _TabButton(label: 'لوحة الشرف', icon: Icons.workspace_premium_rounded, selected: tab == 1, onTap: () => setState(() => tab = 1))),
+        Expanded(
+          child: TourTarget(
+            id: NotebookTourIds.leaderboardTab,
+            child: _TabButton(label: 'لوحة الشرف', icon: Icons.workspace_premium_rounded, selected: tab == 1, onTap: () => setState(() => tab = 1)),
+          ),
+        ),
         if (canConfigure) ...[
           const SizedBox(width: 6),
-          Expanded(child: _TabButton(label: 'الإعدادات', icon: Icons.tune_rounded, selected: tab == 2, onTap: () => setState(() => tab = 2))),
+          Expanded(
+            child: TourTarget(
+              id: NotebookTourIds.settingsTab,
+              child: _TabButton(label: 'الإعدادات', icon: Icons.tune_rounded, selected: tab == 2, onTap: () => setState(() => tab = 2)),
+            ),
+          ),
         ],
       ]),
     );
