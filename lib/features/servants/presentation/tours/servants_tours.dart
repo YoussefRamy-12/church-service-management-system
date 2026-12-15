@@ -22,6 +22,10 @@ final ScreenTour servantsTour = ScreenTour(
       targetId: ServantsTourIds.addServant,
       titleAr: 'إضافة خادم',
       bodyAr: 'اضغط هنا لإضافة خادم جديد وتحديد دوره في الخدمة.',
+      permissionPredicate: (role) =>
+          role == 'super_admin' ||
+          role == 'overall_leader' ||
+          role == 'overall_helper',
     ),
     const TourStepDef(
       targetId: ServantsTourIds.filterButton,

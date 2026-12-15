@@ -171,6 +171,9 @@ void main() {
     }
 
     expect(servantsTour.rolePredicate!('class_leader'), isTrue);
+    final addServantStep = servantsTour.steps.first;
+    expect(addServantStep.permissionPredicate!('class_leader'), isFalse);
+    expect(addServantStep.permissionPredicate!('overall_helper'), isTrue);
     expect(structureSettingsTour.rolePredicate!('overall_helper'), isTrue);
     expect(structureSettingsTour.rolePredicate!('class_servant'), isFalse);
     expect(structureSettingsTour.rolePredicate!('class_leader'), isFalse);
