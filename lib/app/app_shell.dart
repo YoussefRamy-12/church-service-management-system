@@ -126,6 +126,7 @@ Widget _buildScreenTourHost({
   required String location,
   required String serviceId,
   required String role,
+  required bool roleReady,
   required bool canAddStudents,
   required Widget child,
 }) {
@@ -143,7 +144,7 @@ Widget _buildScreenTourHost({
     tour: tour,
     role: role,
     mode: config.mode,
-    ready: config.ready,
+    ready: config.ready && roleReady,
     requiredMountedTargets: config.requiredMountedTargets,
     showHelpMenu: _isFullScreenFlow(location, serviceId),
     child: child,
@@ -272,6 +273,7 @@ class AppShell extends ConsumerWidget {
               location: location,
               serviceId: serviceId,
               role: isSuperAdmin ? 'super_admin' : (role ?? 'authenticated'),
+              roleReady: isSuperAdmin || profileValue.hasValue,
               canAddStudents:
                   isSuperAdmin || (profile != null && profile.isActive),
               child: child,

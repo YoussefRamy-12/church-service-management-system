@@ -208,6 +208,7 @@ class TourRunner with WidgetsBindingObserver {
       if (step.beforeStep != null) {
         try {
           await step.beforeStep!();
+          await WidgetsBinding.instance.endOfFrame;
         } catch (e, st) {
           onStepError?.call(e, st);
           continue;
@@ -226,17 +227,6 @@ class TourRunner with WidgetsBindingObserver {
         continue;
       }
 
-      try {
-        await Scrollable.ensureVisible(
-          targetContext,
-          duration: const Duration(milliseconds: 250),
-          alignment: 0.5,
-        );
-      } catch (_) {
-        // Target may not be inside a Scrollable; safe to ignore.
-      }
-
-      if (!context.mounted || key.currentContext == null) continue;
       resolvedSteps.add(_ResolvedStep(step: step, key: key));
     }
 
@@ -275,12 +265,15 @@ class TourRunner with WidgetsBindingObserver {
     _activeKeyHandler = handleEscape;
     HardwareKeyboard.instance.addHandler(handleEscape);
 
+    final stepsByTargetId = <String, _ResolvedStep>{
+      for (final r in resolvedSteps) r.step.targetId: r,
+    };
+
     final targets = <TargetFocus>[];
     for (var i = 0; i < resolvedSteps.length; i++) {
       final resolved = resolvedSteps[i];
       targets.add(
         _buildTargetFocus(
-          context: context,
           resolved: resolved,
           index: i,
           total: resolvedSteps.length,
@@ -309,8 +302,38 @@ class TourRunner with WidgetsBindingObserver {
       targets: targets,
       hideSkip: true,
       pulseEnable: false,
+      paddingFocus: 4,
+      focusAnimationDuration: const Duration(milliseconds: 220),
+      unFocusAnimationDuration: const Duration(milliseconds: 180),
       colorShadow: Colors.black,
       opacityShadow: 0.72,
+      beforeFocus: (target) async {
+        final resolved = stepsByTargetId[target.identify];
+        if (resolved == null || !_isRunning || _isDisposed || !context.mounted) {
+          return;
+        }
+        if (resolved.step.beforeStep != null) {
+          try {
+            await resolved.step.beforeStep!();
+            await WidgetsBinding.instance.endOfFrame;
+          } catch (e, st) {
+            onStepError?.call(e, st);
+          }
+        }
+        final targetCtx = resolved.key.currentContext;
+        if (targetCtx != null && targetCtx.mounted) {
+          try {
+            await Scrollable.ensureVisible(
+              targetCtx,
+              duration: const Duration(milliseconds: 180),
+              alignment: 0.5,
+            );
+            await WidgetsBinding.instance.endOfFrame;
+          } catch (_) {
+            // Target may not be inside a Scrollable; safe to ignore.
+          }
+        }
+      },
       onFinish: completeTour,
       onSkip: () {
         completeTour();
@@ -318,7 +341,7 @@ class TourRunner with WidgetsBindingObserver {
       },
     );
     _activeCoachMark = coachMark;
-    coachMark.show(context: context);
+    coachMark.show(context: context, rootOverlay: true);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_isDisposed && _isRunning && context.mounted) {
@@ -331,147 +354,48 @@ class TourRunner with WidgetsBindingObserver {
   }
 
   TargetFocus _buildTargetFocus({
-    required BuildContext context,
     required _ResolvedStep resolved,
     required int index,
     required int total,
     required VoidCallback onSkip,
   }) {
     final step = resolved.step;
-    final media = MediaQuery.of(context);
-    final screenSize = media.size;
-    final padding = media.padding;
-
-    final box = resolved.key.currentContext?.findRenderObject() as RenderBox?;
-    final targetPos = box?.localToGlobal(Offset.zero) ?? Offset.zero;
-    final targetSize = box?.size ?? Size.zero;
-
-    final spaceAbove = targetPos.dy - padding.top;
-    final spaceBelow =
-        screenSize.height - padding.bottom - (targetPos.dy + targetSize.height);
-
-    final ContentAlign effectiveAlign;
-    final double availableHeight;
-    if (step.align == ContentAlign.top && spaceAbove >= 140) {
-      effectiveAlign = ContentAlign.top;
-      availableHeight = spaceAbove;
-    } else if (step.align == ContentAlign.bottom && spaceBelow >= 140) {
-      effectiveAlign = ContentAlign.bottom;
-      availableHeight = spaceBelow;
-    } else if (spaceBelow >= spaceAbove) {
-      effectiveAlign = ContentAlign.bottom;
-      availableHeight = math.max(spaceBelow, 140);
-    } else {
-      effectiveAlign = ContentAlign.top;
-      availableHeight = math.max(spaceAbove, 140);
-    }
-
-    final maxCardHeight = math.min(
-      math.max(120.0, availableHeight - 24.0),
-      screenSize.height * 0.55,
-    );
-    final maxCardWidth = math.min(360.0, screenSize.width - 32.0);
 
     return TargetFocus(
       identify: step.targetId,
       keyTarget: resolved.key,
       shape: step.shape,
+      paddingFocus: 4,
       enableTargetTab: false,
       enableOverlayTab: false,
       contents: [
         TargetContent(
-          align: effectiveAlign,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          align: ContentAlign.custom,
+          customPosition: CustomTargetContentPosition(
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+          ),
+          padding: EdgeInsets.zero,
           builder: (ctx, controller) {
             _markControlsVisible();
-            return Directionality(
-              textDirection: TextDirection.rtl,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: maxCardWidth,
-                  maxHeight: maxCardHeight,
-                ),
-                child: Material(
-                  color: Theme.of(ctx).colorScheme.surface,
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Flexible(
-                          child: SingleChildScrollView(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  step.titleAr,
-                                  style: Theme.of(ctx)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  step.bodyAr,
-                                  style: Theme.of(ctx).textTheme.bodyMedium,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            TextButton(
-                              onPressed: onSkip,
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                              ),
-                              child: const Text('تخطي'),
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (index > 0)
-                                  TextButton(
-                                    onPressed: () {
-                                      _resetWatchdog(onTimeout: onSkip);
-                                      controller.previous();
-                                    },
-                                    style: TextButton.styleFrom(
-                                      minimumSize: const Size(48, 48),
-                                    ),
-                                    child: const Text('السابق'),
-                                  ),
-                                const SizedBox(width: 4),
-                                FilledButton(
-                                  onPressed: () {
-                                    _resetWatchdog(onTimeout: onSkip);
-                                    controller.next();
-                                  },
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size(48, 48),
-                                  ),
-                                  child: Text(
-                                    index == total - 1 ? 'إنهاء' : 'التالي',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            return _TourTooltipPositioner(
+              targetKey: resolved.key,
+              preferredAlign: step.align,
+              child: _TourTooltipCard(
+                step: step,
+                index: index,
+                total: total,
+                onSkip: onSkip,
+                onPrevious: () {
+                  _resetWatchdog(onTimeout: onSkip);
+                  controller.previous();
+                },
+                onNext: () {
+                  _resetWatchdog(onTimeout: onSkip);
+                  controller.next();
+                },
               ),
             );
           },
@@ -593,7 +517,9 @@ class _TourEscapeOverlayState extends State<_TourEscapeOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final content = PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onSkip();
@@ -615,7 +541,7 @@ class _TourEscapeOverlayState extends State<_TourEscapeOverlay> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Material(
-                color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.92),
+                color: scheme.surface.withValues(alpha: 0.94),
                 borderRadius: BorderRadius.circular(24),
                 elevation: 4,
                 child: InkWell(
@@ -626,8 +552,8 @@ class _TourEscapeOverlayState extends State<_TourEscapeOverlay> {
                       minWidth: 48,
                       minHeight: 48,
                     ),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
                       ),
@@ -636,13 +562,240 @@ class _TourEscapeOverlayState extends State<_TourEscapeOverlay> {
                         heightFactor: 1,
                         child: Text(
                           'تخطي الجولة',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (Router.maybeOf(context) != null) {
+      return BackButtonListener(
+        onBackButtonPressed: () async {
+          widget.onSkip();
+          return true;
+        },
+        child: content,
+      );
+    }
+    return content;
+  }
+}
+
+/// Positions the tour tooltip strictly inside the safe viewport without
+/// overlapping the Skip pill or the highlighted target.
+class _TourTooltipPositioner extends StatelessWidget {
+  const _TourTooltipPositioner({
+    required this.targetKey,
+    required this.preferredAlign,
+    required this.child,
+  });
+
+  final GlobalKey targetKey;
+  final ContentAlign preferredAlign;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final screenSize = media.size;
+    final viewPadding = media.padding;
+
+    final box = targetKey.currentContext?.findRenderObject() as RenderBox?;
+    final targetRect = (box != null && box.attached)
+        ? (box.localToGlobal(Offset.zero) & box.size)
+        : Rect.fromCenter(
+            center: screenSize.center(Offset.zero),
+            width: 0,
+            height: 0,
+          );
+
+    // Reserve top space for the always-visible "تخطي الجولة" pill.
+    const skipSafeClearance = 76.0;
+    const edgeMargin = 12.0;
+    const targetGap = 12.0;
+
+    final safeTop = viewPadding.top + skipSafeClearance;
+    final safeBottom =
+        math.max(safeTop + 80.0, screenSize.height - viewPadding.bottom - edgeMargin);
+    final safeLeft = viewPadding.left + edgeMargin;
+    final safeRight =
+        math.max(safeLeft + 160.0, screenSize.width - viewPadding.right - edgeMargin);
+
+    final maxCardWidth = math.min(360.0, safeRight - safeLeft);
+
+    final belowTop = math.max(targetRect.bottom + targetGap, safeTop);
+    final spaceBelow = math.max(0.0, safeBottom - belowTop);
+
+    final aboveBottom = math.min(targetRect.top - targetGap, safeBottom);
+    final spaceAbove = math.max(0.0, aboveBottom - safeTop);
+
+    final spaceLeft = math.max(0.0, (targetRect.left - targetGap) - safeLeft);
+    final spaceRight = math.max(0.0, safeRight - (targetRect.right + targetGap));
+
+    double? top;
+    double? bottom;
+    double? left;
+    double? right;
+    double maxHeight;
+    double effectiveMaxWidth = maxCardWidth;
+
+    final bool preferTop = preferredAlign == ContentAlign.top;
+    if (preferTop && spaceAbove >= 140) {
+      bottom = screenSize.height - aboveBottom;
+      maxHeight = spaceAbove;
+    } else if (!preferTop && spaceBelow >= 140) {
+      top = belowTop;
+      maxHeight = spaceBelow;
+    } else if (spaceBelow >= spaceAbove && spaceBelow >= 120) {
+      top = belowTop;
+      maxHeight = spaceBelow;
+    } else if (spaceAbove >= 120) {
+      bottom = screenSize.height - aboveBottom;
+      maxHeight = spaceAbove;
+    } else if (math.max(spaceLeft, spaceRight) >= 200) {
+      if (spaceRight >= spaceLeft) {
+        left = targetRect.right + targetGap;
+        effectiveMaxWidth = math.min(360.0, safeRight - left);
+      } else {
+        right = screenSize.width - (targetRect.left - targetGap);
+        effectiveMaxWidth = math.min(360.0, spaceLeft);
+      }
+      top = safeTop;
+      maxHeight = safeBottom - safeTop;
+    } else if (spaceBelow >= spaceAbove) {
+      bottom = screenSize.height - safeBottom;
+      maxHeight = math.min(180.0, safeBottom - safeTop);
+    } else {
+      top = safeTop;
+      maxHeight = math.min(180.0, safeBottom - safeTop);
+    }
+
+    maxHeight = math.min(maxHeight, screenSize.height * 0.55);
+
+    if (left == null && right == null) {
+      final minLeft = safeLeft;
+      final maxLeft = math.max(safeLeft, safeRight - effectiveMaxWidth);
+      left = (targetRect.center.dx - effectiveMaxWidth / 2)
+          .clamp(minLeft, maxLeft);
+    }
+
+    return Stack(
+      children: [
+        Positioned(
+          top: top,
+          bottom: bottom,
+          left: left,
+          right: right,
+          child: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: effectiveMaxWidth,
+                maxHeight: maxHeight,
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TourTooltipCard extends StatelessWidget {
+  const _TourTooltipCard({
+    required this.step,
+    required this.index,
+    required this.total,
+    required this.onSkip,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final TourStepDef step;
+  final int index;
+  final int total;
+  final VoidCallback onSkip;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final titleStyle = (theme.textTheme.titleMedium ?? const TextStyle())
+        .copyWith(fontWeight: FontWeight.bold, color: scheme.onSurface);
+    final bodyStyle = (theme.textTheme.bodyMedium ?? const TextStyle())
+        .copyWith(color: scheme.onSurface);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Material(
+        color: scheme.surface,
+        elevation: 6,
+        borderRadius: BorderRadius.circular(12),
+        child: DefaultTextStyle(
+          style: bodyStyle,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(step.titleAr, style: titleStyle),
+                        const SizedBox(height: 6),
+                        Text(step.bodyAr, style: bodyStyle),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    TextButton(
+                      onPressed: onSkip,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      child: const Text('تخطي'),
+                    ),
+                    if (index > 0)
+                      TextButton(
+                        onPressed: onPrevious,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: const Text('السابق'),
+                      ),
+                    FilledButton(
+                      onPressed: onNext,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      child: Text(index == total - 1 ? 'إنهاء' : 'التالي'),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
