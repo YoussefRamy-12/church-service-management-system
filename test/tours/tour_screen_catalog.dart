@@ -916,7 +916,7 @@ final List<TourScreenEntry> tourScreenCatalog = <TourScreenEntry>[
     inAppShell: true,
     mode: TourLaunchMode.automatic,
     requiredMountedTargets: 2,
-    resolveTour: (_) => spiritualNotebookTour,
+    resolveTour: spiritualNotebookTourForRole,
     buildPage: (_) => const SpiritualNotebookPage(serviceId: goldenServiceId),
     extraOverrides: (_, client) => [
       spiritualNotebookRepositoryProvider.overrideWithValue(
@@ -928,14 +928,15 @@ final List<TourScreenEntry> tourScreenCatalog = <TourScreenEntry>[
     screenId: 'spiritual_notebook_student',
     eligibleRoles: allServiceRoles,
     routePath:
-        '/service/$goldenServiceId/spiritual-notebook/student/membership-1',
+        '/service/$goldenServiceId/spiritual-notebook/student/membership-2',
     inAppShell: true,
     mode: TourLaunchMode.prompt,
     resolveTour: (_) => spiritualNotebookStudentTour,
     buildPage: (_) => const SpiritualNotebookStudentPage(
       serviceId: goldenServiceId,
-      membershipId: 'membership-1',
+      membershipId: 'membership-2',
       studentIds: ['membership-1', 'membership-2'],
+      studentIndex: 1,
     ),
     extraOverrides: (_, client) => [
       spiritualNotebookRepositoryProvider.overrideWithValue(

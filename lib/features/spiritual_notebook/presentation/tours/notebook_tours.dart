@@ -21,38 +21,68 @@ const _configureAllowedRoles = <String>{
   'super_admin',
 };
 
+void Function(int tabIndex)? _notebookTabSwitcher;
+
+/// Registers the active [SpiritualNotebookPage] tab switcher for tour steps.
+void registerNotebookTabSwitcher(void Function(int tabIndex)? switcher) {
+  _notebookTabSwitcher = switcher;
+}
+
 /// Guided tour for [SpiritualNotebookPage] (roster, leaderboard, and
 /// role-gated settings tab).
-const spiritualNotebookTour = ScreenTour(
+final spiritualNotebookTour = ScreenTour(
   screenId: 'spiritual_notebook',
   steps: [
     TourStepDef(
       targetId: NotebookTourIds.rosterTab,
       titleAr: 'تبويب الدفاتر',
       bodyAr: 'يعرض قائمة التلاميذ لتسجيل أنشطتهم الأسبوعية في الدفتر الروحي.',
+      beforeStep: () => _notebookTabSwitcher?.call(0),
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'الدفاتر',
     ),
-    TourStepDef(
+    const TourStepDef(
       targetId: NotebookTourIds.firstStudentRow,
       titleAr: 'اختيار تلميذ',
-      bodyAr: 'تظهر هنا قائمة التلاميذ؛ افتح دفتر أي تلميذ لتسجيل نقاط الأسبوع.',
+      bodyAr:
+          'تظهر هنا قائمة التلاميذ؛ افتح دفتر أي تلميذ لتسجيل نقاط الأسبوع.',
     ),
-    TourStepDef(
+    const TourStepDef(
       targetId: NotebookTourIds.leaderboardTab,
       titleAr: 'لوحة الشرف',
       bodyAr: 'انتقل إلى لوحة الشرف لمتابعة ترتيب التلاميذ ونقاطهم.',
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'لوحة الشرف',
     ),
     TourStepDef(
       targetId: NotebookTourIds.leaderboardInnerTabs,
       titleAr: 'ترتيب الأسبوع والترتيب العام',
-      bodyAr: 'بدّل بين شرف الأسبوع الحالي والترتيب العام على مستوى الفصل أو الخدمة.',
+      bodyAr:
+          'بدّل بين شرف الأسبوع الحالي والترتيب العام على مستوى الفصل أو الخدمة.',
+      beforeStep: () => _notebookTabSwitcher?.call(1),
+      expectedKind: TourTargetKind.tab,
     ),
-    TourStepDef(
+    const TourStepDef(
       targetId: NotebookTourIds.settingsTab,
       titleAr: 'إعدادات الدفتر',
       bodyAr: 'تحكّم في الأنشطة، النقاط، وصلاحيات النقاط التشجيعية.',
+      expectedKind: TourTargetKind.button,
+      expectedLabel: 'الإعدادات',
     ),
   ],
 );
+
+/// Role-aware tour for [SpiritualNotebookPage].
+ScreenTour spiritualNotebookTourForRole(String role) {
+  if (_configureAllowedRoles.contains(role)) return spiritualNotebookTour;
+  return ScreenTour(
+    screenId: spiritualNotebookTour.screenId,
+    rolePredicate: spiritualNotebookTour.rolePredicate,
+    steps: spiritualNotebookTour.steps
+        .where((s) => s.targetId != NotebookTourIds.settingsTab)
+        .toList(),
+  );
+}
 
 /// Role-gated tour for [SpiritualNotebookPage] settings tab (`canConfigure`).
 final spiritualNotebookSettingsTour = ScreenTour(
@@ -80,11 +110,13 @@ const spiritualNotebookStudentTour = ScreenTour(
       targetId: NotebookTourIds.studentBonusSection,
       titleAr: 'النقاط التشجيعية',
       bodyAr: 'أضف نقاطاً تشجيعية إضافية مع ذكر السبب عند السماح بذلك.',
+      expectedKind: TourTargetKind.field,
     ),
     TourStepDef(
       targetId: NotebookTourIds.studentSaveAction,
       titleAr: 'حفظ وتأكيد التسجيل',
       bodyAr: 'اضغط هنا لمراجعة الملخص وتأكيد حفظ نقاط التلميذ.',
+      expectedKind: TourTargetKind.button,
     ),
   ],
 );

@@ -10,6 +10,17 @@ class _SpiritualNotebookPageState extends ConsumerState<SpiritualNotebookPage> {
   void initState() {
     super.initState();
     data = _load();
+    registerNotebookTabSwitcher((nextTab) {
+      if (mounted && tab != nextTab) {
+        setState(() => tab = nextTab);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    registerNotebookTabSwitcher(null);
+    super.dispose();
   }
 
   WeeklyPeriod get _selectedPeriod {

@@ -451,52 +451,58 @@ class _SpiritualNotebookStudentPageState
                               : Row(
                                   children: [
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Text(
-                                            'مجموع نقاط الأسبوع',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 13,
-                                              color: appMutedInk,
+                                      child: TourTarget(
+                                        id: NotebookTourIds.studentPointsSummary,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'مجموع نقاط الأسبوع',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 13,
+                                                color: appMutedInk,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            '$grandTotal نقطة',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 24,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
-                                              letterSpacing: -0.3,
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '$grandTotal نقطة',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 24,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.primary,
+                                                letterSpacing: -0.3,
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    FilledButton.icon(
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 22,
-                                          vertical: 14,
+                                          ],
                                         ),
                                       ),
-                                      onPressed: saving
-                                          ? null
-                                          : () => _submitRecord(),
-                                      icon: const Icon(
-                                        Icons.check_circle_rounded,
-                                      ),
-                                      label: Text(
-                                        saving ? 'جارٍ الحفظ...' : 'حفظ النوتة',
+                                    ),
+                                    TourTarget(
+                                      id: NotebookTourIds.studentSaveAction,
+                                      child: FilledButton.icon(
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: Theme.of(
+                                            context,
+                                          ).colorScheme.primary,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 22,
+                                            vertical: 14,
+                                          ),
+                                        ),
+                                        onPressed: saving
+                                            ? null
+                                            : () => _submitRecord(),
+                                        icon: const Icon(
+                                          Icons.check_circle_rounded,
+                                        ),
+                                        label: Text(
+                                          saving ? 'جارٍ الحفظ...' : 'حفظ النوتة',
+                                        ),
                                       ),
                                     ),
                                   ],
