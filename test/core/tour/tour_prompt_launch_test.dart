@@ -119,6 +119,41 @@ void main() {
     );
   }
 
+  testWidgets(
+    'current-screen help menu replays the active screen with auto tours disabled',
+    (tester) async {
+      final testCase = _promptCases.first;
+      SharedPreferences.setMockInitialValues({
+        TourPreferences.autoToursEnabledKey: false,
+      });
+      TourRuntime? runtime;
+
+      await tester.pumpWidget(
+        _host(testCase, onRuntime: (value) => runtime = value),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('ابدأ جولة سريعة'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('المساعدة'));
+      await tester.pumpAndSettle();
+      expect(find.text('جولة هذه الشاشة'), findsOneWidget);
+      expect(find.text('مركز المساعدة'), findsOneWidget);
+
+      await tester.tap(find.text('جولة هذه الشاشة'));
+      await tester.pumpAndSettle();
+
+      expect(runtime!.runner.isRunning, isTrue);
+      expect(find.text('ابدأ جولة سريعة'), findsNothing);
+      expect(
+        runtime!.preferences.isSeen(testCase.tour.screenId, testCase.role),
+        isTrue,
+      );
+
+      await tester.tap(find.text('تخطي الجولة'));
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('dismissing a PROMPT is remembered on the next visit', (tester) async {
     final testCase = _promptCases.first;
     SharedPreferences.setMockInitialValues({
