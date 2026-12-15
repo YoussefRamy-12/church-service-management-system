@@ -98,6 +98,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
     if (runtime == null ||
         tour == null ||
         (tour.rolePredicate != null && !tour.rolePredicate!(widget.role))) {
+      _runtime?.unregisterScreen(_registrationToken);
       return;
     }
     runtime.registerScreen(
