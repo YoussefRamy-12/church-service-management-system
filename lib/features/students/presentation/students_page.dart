@@ -115,13 +115,11 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
   }) async {
     if (!mounted || !tourContext.mounted) return;
     final registry = TourRegistryScope.maybeOf(tourContext);
-    const requiredTargets = [
-      'students_search',
-      'students_status_filter',
-      'students_first_row',
-    ];
     final ready = registry != null &&
-        requiredTargets.every(registry.isMounted);
+        registry.isMounted('students_search') &&
+        registry.isMounted('students_status_filter') &&
+        (registry.isMounted('students_first_row') ||
+            registry.isMounted('students_empty_state'));
     if (!ready) {
       if (attempts >= 50) {
         _studentsTourPendingRole = null;
@@ -356,15 +354,18 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
       }
 
       if (students.isEmpty) {
-        return comp.EmptyState(
-          icon: Icons.school_outlined,
-          title: 'لا يوجد تلاميذ في هذه الخدمة',
-          message: 'ستظهر بيانات التلاميذ هنا بعد تسجيلهم أو استيرادهم.',
-          action: OutlinedButton.icon(
-            key: const Key('empty_add_student_button'),
-            onPressed: _addStudent,
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text('إضافة تلميذ'),
+        return TourTarget(
+          id: 'students_empty_state',
+          child: comp.EmptyState(
+            icon: Icons.school_outlined,
+            title: 'لا يوجد تلاميذ في هذه الخدمة',
+            message: 'ستظهر بيانات التلاميذ هنا بعد تسجيلهم أو استيرادهم.',
+            action: OutlinedButton.icon(
+              key: const Key('empty_add_student_button'),
+              onPressed: _addStudent,
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: const Text('إضافة تلميذ'),
+            ),
           ),
         );
       }
