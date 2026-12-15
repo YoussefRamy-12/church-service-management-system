@@ -35,6 +35,7 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
   bool _connectionChecked = false;
   bool _loading = true;
   bool _saving = false;
+  bool _loadStarted = false;
 
   bool get _canSubmit => _online && _connectionChecked && !_loading && !_saving &&
       _serviceName != null &&
@@ -45,7 +46,6 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
     super.initState();
     _connectivitySubscription = ref.read(pointsAnalyticsConnectivityProvider)
         .onConnectivityChanged.listen(_connectivityChanged);
-    _load();
   }
 
   @override
@@ -63,7 +63,7 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
       _connectionChecked = true;
       _error = online ? null : 'هذه الشاشة تحتاج اتصالاً بالإنترنت';
     });
-    if (online) await _load();
+    if (online && _loadStarted) await _load();
   }
 
   Future<void> _load() async {
@@ -164,7 +164,16 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
     return access.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (_, _) => _denied(),
-      data: (allowed) => allowed ? _page(context) : _denied(),
+      data: (allowed) {
+        if (!allowed) return _denied();
+        if (!_loadStarted) {
+          _loadStarted = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _load();
+          });
+        }
+        return _page(context);
+      },
     );
   }
 
