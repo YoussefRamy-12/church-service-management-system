@@ -5,6 +5,22 @@ import 'package:go_router/go_router.dart';
 import '../core/sync/sync_engine_provider.dart';
 import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
+
+import '../core/auth/servant_role_normalization.dart';
+import '../core/tour/tour.dart';
+import 'tours/shell_tour.dart';
+import '../features/attendance/presentation/tours/attendance_tours.dart';
+import '../features/export/presentation/tours/export_tours.dart';
+import '../features/follow_up/presentation/tours/follow_up_tours.dart';
+import '../features/help/tours/help_tour.dart';
+import '../features/reports/presentation/tours/reports_tours.dart';
+import '../features/servants/presentation/tours/servants_tours.dart';
+import '../features/service/presentation/tours/dashboard_tours.dart';
+import '../features/service/presentation/tours/service_settings_tours.dart';
+import '../features/settings/presentation/tours/account_settings_tour.dart';
+import '../features/spiritual_notebook/presentation/tours/notebook_tours.dart';
+import '../features/students/presentation/tours/students_tours.dart';
+import '../features/weekly_prep/presentation/tours/weekly_prep_tours.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
@@ -14,6 +30,128 @@ import 'design/app_spacing.dart';
 import 'ui/app_ui.dart';
 import 'ui/components/sync_badge.dart';
 import 'ui/responsive.dart';
+
+
+bool _isFullScreenFlow(String path, String serviceId) {
+  final servicePrefix = '/service/$serviceId';
+  final servicePath = path.startsWith(servicePrefix)
+      ? path.substring(servicePrefix.length)
+      : path;
+  return servicePath.startsWith('/attendance/session/') ||
+      servicePath.startsWith('/spiritual-notebook/student/') ||
+      servicePath.startsWith('/points-store/pos') ||
+      RegExp(r'^/attendance/[^/]+/[^/]+$').hasMatch(path);
+}
+
+({ScreenTour? tour, TourLaunchMode mode, bool ready, int requiredMountedTargets}) resolveServiceTour(
+  String location, {
+  required String serviceId,
+  required String role,
+  required bool canAddStudents,
+}) {
+  final prefix = '/service/$serviceId';
+  final path = location.startsWith(prefix)
+      ? location.substring(prefix.length)
+      : location;
+  if (path == '/dashboard') {
+    return (tour: dashboardTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
+  }
+  if (path.startsWith('/stage/')) {
+    return (
+      tour: path.contains('/class/') ? classDashboardTour : stageDashboardTour,
+      mode: TourLaunchMode.prompt,
+      ready: true,
+      requiredMountedTargets: 1,
+    );
+  }
+  if (path == '/students') {
+    return (tour: StudentsTours.studentsTour(canAdd: canAddStudents), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);
+  }
+  if (path == '/attendance') {
+    return (tour: meetingListTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
+  }
+  if (path.startsWith('/attendance/class-picker/')) {
+    return (tour: attendanceClassPickerTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path.startsWith('/attendance/session/')) {
+    return (tour: attendanceSessionTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/settings/meetings') {
+    return (tour: meetingSchedulesTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/follow-up') {
+    return (tour: followUpHubTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);
+  }
+  if (path == '/reports') {
+    return (tour: reportsTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);
+  }
+  if (path == '/prep') {
+    return (tour: weeklyPrepTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
+  }
+  if (path == '/spiritual-notebook') {
+    return (tour: spiritualNotebookTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
+  }
+  if (path.startsWith('/spiritual-notebook/student/')) {
+    return (tour: spiritualNotebookStudentTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path.startsWith('/help')) {
+    return (tour: helpTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/servants') {
+    return (tour: servantsTourForRole(role), mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/export') {
+    return (tour: exportTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/graduation') {
+    return (tour: graduationTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/my-settings') {
+    return (tour: accountSettingsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/settings') {
+    return (tour: serviceSettingsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/settings/branding') {
+    return (tour: serviceBrandingTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/settings/structure') {
+    return (tour: structureSettingsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  if (path == '/settings/system') {
+    return (tour: systemSettingsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+  }
+  return (tour: null, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
+}
+
+Widget _buildScreenTourHost({
+  required String location,
+  required String serviceId,
+  required String role,
+  required bool roleReady,
+  required bool canAddStudents,
+  required Widget child,
+}) {
+  final config = resolveServiceTour(
+    location,
+    serviceId: serviceId,
+    role: role,
+    canAddStudents: canAddStudents,
+  );
+  final tour = config.tour;
+  if (tour == null || tour.screenId == 'dashboard' || tour.screenId == 'students') {
+    return child;
+  }
+  return TourScreenHost(
+    tour: tour,
+    role: role,
+    mode: config.mode,
+    ready: config.ready && roleReady,
+    requiredMountedTargets: config.requiredMountedTargets,
+    showHelpMenu: _isFullScreenFlow(location, serviceId),
+    child: child,
+  );
+}
 
 /// Responsive application navigation for service-scoped routes.
 class AppShell extends ConsumerWidget {
@@ -45,6 +183,7 @@ class AppShell extends ConsumerWidget {
     _NavItem('بطاقات النقاط', Icons.badge_rounded, 'points-store/cards'),
     _NavItem('نقطة البيع', Icons.qr_code_scanner_rounded, 'points-store/pos'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
+    _NavItem('المساعدة', Icons.help_outline_rounded, 'help'),
   ];
 
   static const _primarySegments = <String>[
@@ -62,10 +201,7 @@ class AppShell extends ConsumerWidget {
   };
 
   bool _canSeeManagement(String? role) =>
-      role == 'overall_leader' ||
-      role == 'overall_helper' ||
-      role == 'leader' ||
-      role == 'helper';
+      role == 'overall_leader' || role == 'overall_helper';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,7 +213,8 @@ class AppShell extends ConsumerWidget {
     final isSuperAdmin = identity is SuperAdminIdentity;
     final canSwitchService =
         isSuperAdmin || identity is MultiServiceServantIdentity;
-    final canManage = isSuperAdmin || _canSeeManagement(profile?.role);
+    final role = profile == null ? null : normalizeServantRole(profile.role);
+    final canManage = isSuperAdmin || _canSeeManagement(role);
     final brandingAccess = ref.watch(serviceBrandingAccessProvider(serviceId));
     final canEditBranding =
         brandingAccess.hasValue && brandingAccess.value == true;
@@ -100,7 +237,7 @@ class AppShell extends ConsumerWidget {
     final displayName = profile?.name ?? (isSuperAdmin ? 'مسؤول النظام' : null);
     final pageTitle = _pageTitle(location);
     final visibleItems = _visibleItems(
-      profile?.role,
+      role,
       isSuperAdmin: isSuperAdmin,
       canManage: canManage,
       canEditBranding: canEditBranding,
@@ -118,7 +255,7 @@ class AppShell extends ConsumerWidget {
     final navigationIndex = selectedIndex >= 0
         ? selectedIndex
         : primaryItems.length;
-    final isFullScreenFlow = _isFullScreenFlow(location);
+    final isFullScreenFlow = _isFullScreenFlow(location, serviceId);
     final isNotebookStudentFlow = location.startsWith(
       '/service/$serviceId/spiritual-notebook/student/',
     );
@@ -126,7 +263,9 @@ class AppShell extends ConsumerWidget {
     final isTablet = context.isTablet;
     final isDesktop = context.isDesktop;
 
-    void go(String segment) => context.go('/service/$serviceId/$segment');
+    void go(String segment) {
+      context.go('/service/$serviceId/$segment');
+    }
     void switchService() => context.go(isSuperAdmin ? '/admin' : '/session');
     Future<void> logout() async {
       await signOutAndGoToLogin(ref, context);
@@ -151,19 +290,37 @@ class AppShell extends ConsumerWidget {
               title: pageTitle,
               showSyncBadge: !isDesktop,
               onSyncTap: () => context.go('/sync'),
+              onHelpTap: () => context.go('/service/$serviceId/help'),
             ),
           ),
-        Expanded(child: child),
+        Expanded(
+          child: TourRoleScope(
+            role: isSuperAdmin ? 'super_admin' : (role ?? 'authenticated'),
+            child: _buildScreenTourHost(
+              location: location,
+              serviceId: serviceId,
+              role: isSuperAdmin ? 'super_admin' : (role ?? 'authenticated'),
+              roleReady: isSuperAdmin || profileValue.hasValue,
+              canAddStudents:
+                  isSuperAdmin || (profile != null && profile.isActive),
+              child: child,
+            ),
+          ),
+        ),
       ],
     );
 
-    return Scaffold(
+    // Shell targets live in the parent registry; routed pages can nest their own.
+    return TourRegistryScope(
+      child: Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       resizeToAvoidBottomInset: true,
       body: Row(
         children: [
           if (isDesktop)
-            _DesktopSidebar(
+            TourTarget(
+              id: ShellTourIds.navigation,
+              child: _DesktopSidebar(
               location: location,
               profileName: displayName,
               profileRole: isSuperAdmin ? 'system_admin' : profile?.role,
@@ -176,15 +333,19 @@ class AppShell extends ConsumerWidget {
               onSwitchService: switchService,
               onLogout: logout,
               onSyncTap: () => context.go('/sync'),
+              ),
             ),
           if (isTablet)
             SafeArea(
-              child: _TabletNavigationRail(
-                items: primaryItems,
-                selectedIndex: navigationIndex,
-                isMoreSelected: isMoreSelected,
-                onNavigate: (segment) =>
-                    segment == 'more' ? openMore() : go(segment),
+              child: TourTarget(
+                id: ShellTourIds.navigation,
+                child: _TabletNavigationRail(
+                  items: primaryItems,
+                  selectedIndex: navigationIndex,
+                  isMoreSelected: isMoreSelected,
+                  onNavigate: (segment) =>
+                      segment == 'more' ? openMore() : go(segment),
+                ),
               ),
             ),
           Expanded(child: content),
@@ -196,16 +357,20 @@ class AppShell extends ConsumerWidget {
               MediaQuery.viewInsetsOf(context).bottom == 0
           ? SafeArea(
               top: false,
-              child: _MobileNavigationBar(
-                items: primaryItems,
-                selectedIndex: navigationIndex,
-                isMoreSelected: isMoreSelected,
-                onNavigate: (segment) =>
-                    segment == 'more' ? openMore() : go(segment),
-                followUpCount: _followUpCount(ref, serviceId),
+              child: TourTarget(
+                id: ShellTourIds.navigation,
+                child: _MobileNavigationBar(
+                  items: primaryItems,
+                  selectedIndex: navigationIndex,
+                  isMoreSelected: isMoreSelected,
+                  onNavigate: (segment) =>
+                      segment == 'more' ? openMore() : go(segment),
+                  followUpCount: _followUpCount(ref, serviceId),
+                ),
               ),
             )
           : null,
+      ),
     );
   }
 
@@ -274,19 +439,11 @@ class AppShell extends ConsumerWidget {
       'attendance' => 'attendance',
       'students' => 'students',
       'follow-up' => 'follow-up',
+      'help' => 'help',
       _ => 'more',
     };
   }
 
-  bool _isFullScreenFlow(String path) {
-    // QR scan, add-student and import screens cover this shell on the root
-    // Navigator. Attendance sessions and the spiritual-notebook student form
-    // own their focused mobile layouts and therefore hide shell navigation.
-    return path.startsWith('/service/$serviceId/attendance/session/') ||
-        path.startsWith('/service/$serviceId/spiritual-notebook/student/') ||
-        path.startsWith('/service/$serviceId/points-store/pos') ||
-        RegExp(r'^/attendance/[^/]+/[^/]+$').hasMatch(path);
-  }
   String _pageTitle(String path) {
     final segments = path.split('/').where((part) => part.isNotEmpty).toList();
     if (path.contains('/attendance/session/')) return 'تسجيل الحضور';
@@ -295,6 +452,7 @@ class AppShell extends ConsumerWidget {
     if (path.endsWith('/points-store/pos')) return 'نقطة البيع';
     if (path.endsWith('/points-store/analytics')) return 'تحليلات النقاط';
     if (path.endsWith('/points-store/season-reset')) return 'إعادة تعيين نقاط الموسم';
+    if (path.endsWith('/points-store/cards')) return 'بطاقات النقاط';
     if (path.endsWith('/settings/structure')) return 'المراحل والفصول';
     if (path.endsWith('/settings/system')) return 'إعدادات النظام';
     if (path.endsWith('/settings/meetings')) return 'مواعيد الاجتماعات';
@@ -314,6 +472,7 @@ class AppShell extends ConsumerWidget {
       'graduation' => 'التخرج',
       'settings' => 'إعدادات الخدمة',
       'my-settings' => 'حسابي',
+      'help' => 'المساعدة',
       _ => 'إدارة الخدمة',
     };
   }
@@ -343,6 +502,7 @@ class AppShell extends ConsumerWidget {
       visible['prep'],
       visible['spiritual-notebook'],
       visible['reports'],
+      visible['help'],
     ].whereType<_NavItem>().toList();
     final managementItems = [
       visible['servants'],
@@ -521,7 +681,10 @@ class _MobileNavigationBar extends StatelessWidget {
         ),
       const NavigationDestination(
         key: Key('nav_tab_more'),
-        icon: Icon(Icons.more_horiz_rounded),
+        icon: TourTarget(
+          id: ShellTourIds.moreButton,
+          child: Icon(Icons.more_horiz_rounded),
+        ),
         selectedIcon: Icon(Icons.more_horiz_rounded),
         label: 'المزيد',
       ),
@@ -577,7 +740,10 @@ class _TabletNavigationRail extends StatelessWidget {
             label: Text(AppShell._primaryLabels[item.segment] ?? item.label),
           ),
         const NavigationRailDestination(
-          icon: Icon(Icons.more_horiz_rounded, key: Key('nav_tab_more')),
+          icon: TourTarget(
+            id: ShellTourIds.moreButton,
+            child: Icon(Icons.more_horiz_rounded),
+          ),
           selectedIcon: Icon(Icons.more_horiz_rounded),
           label: Text('المزيد'),
         ),
@@ -603,17 +769,24 @@ class _DestinationIcon extends StatelessWidget {
   }
 }
 
-class _ShellTopBar extends StatelessWidget {
+class _ShellTopBar extends StatefulWidget {
   const _ShellTopBar({
     required this.title,
     required this.showSyncBadge,
     required this.onSyncTap,
+    required this.onHelpTap,
   });
 
   final String title;
   final bool showSyncBadge;
   final VoidCallback onSyncTap;
+  final VoidCallback onHelpTap;
 
+  @override
+  State<_ShellTopBar> createState() => _ShellTopBarState();
+}
+
+class _ShellTopBarState extends State<_ShellTopBar> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -634,15 +807,61 @@ class _ShellTopBar extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              title,
+              widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          if (showSyncBadge) ...[
+          TourTarget(
+            id: ShellTourIds.helpButton,
+            child: PopupMenuButton<String>(
+              key: const Key('app_shell_help_button'),
+            tooltip: 'المساعدة',
+            icon: const Icon(Icons.help_outline_rounded),
+            onSelected: (value) async {
+              if (value == 'help') {
+                widget.onHelpTap();
+              } else if (value == 'tour') {
+                final runtime = TourRuntimeScope.maybeOf(context);
+                if (runtime == null) return;
+                final replayed = await runtime.replayCurrentScreen();
+                if (!replayed && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('لا توجد جولة متاحة لهذه الشاشة حالياً.'),
+                    ),
+                  );
+                }
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem<String>(
+                value: 'tour',
+                child: Row(
+                  children: [
+                    Icon(Icons.explore_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text('جولة هذه الشاشة'),
+                  ],
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'help',
+                child: Row(
+                  children: [
+                    Icon(Icons.help_outline_rounded, size: 20),
+                    SizedBox(width: 8),
+                    Text('مركز المساعدة'),
+                  ],
+                ),
+              ),
+            ],
+            ),
+          ),
+          if (widget.showSyncBadge) ...[
             const SizedBox(width: AppSpacing.sm),
-            _ShellSyncBadge(onTap: onSyncTap),
+            _ShellSyncBadge(onTap: widget.onSyncTap),
           ],
         ],
       ),
@@ -851,6 +1070,8 @@ class _DesktopSidebar extends StatelessWidget {
     if (segment.startsWith('settings/')) return path.endsWith('/$segment');
     if (segment == 'points-store/pos') return path.endsWith('/points-store/pos');
     if (segment == 'points-store/analytics') return path.endsWith('/points-store/analytics');
+    if (segment == 'points-store/season-reset') return path.endsWith('/points-store/season-reset');
+    if (segment == 'points-store/cards') return path.endsWith('/points-store/cards');
     if (segment == 'dashboard') {
       return current == 'dashboard' || current == 'stage';
     }
