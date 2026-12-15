@@ -1,6 +1,3 @@
-import 'package:flutter/foundation.dart';
-
-@immutable
 class SeasonResetResult {
   const SeasonResetResult({
     required this.newSeasonId,
