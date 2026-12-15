@@ -1,4 +1,5 @@
 name: Screen Tours Full Suite (excluding known sync timeout)
+# Temporary verification workflow; removed after this run.
 
 on:
   push:
