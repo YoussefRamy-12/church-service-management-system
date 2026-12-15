@@ -10,7 +10,7 @@ void main() {
         .where((file) => file.path.endsWith('.dart'));
 
     final screenIds = <String>{};
-    final screenIdPattern = RegExp(r"screenId:\\s*'([^']+)'");
+    final screenIdPattern = RegExp(r"screenId:\s*'([^']+)'");
     for (final file in definitions) {
       final source = file.readAsStringSync();
       if (!source.contains('ScreenTour(')) continue;
