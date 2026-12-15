@@ -13,7 +13,7 @@ abstract final class AuthAdminTourIds {
 }
 
 /// Guided tour for [SessionGate] service picker.
-final sessionGateTour = ScreenTour(
+final sessionGateTour = const ScreenTour(
   screenId: 'session_gate',
   steps: const [
     TourStepDef(
@@ -25,7 +25,7 @@ final sessionGateTour = ScreenTour(
 );
 
 /// Guided tour for [SystemAdminHomePage].
-final systemAdminHomeTour = ScreenTour(
+final systemAdminHomeTour = const ScreenTour(
   screenId: 'system_admin_home',
   rolePredicate: (role) => role == 'super_admin',
   steps: const [
@@ -38,7 +38,7 @@ final systemAdminHomeTour = ScreenTour(
 );
 
 /// Guided tour for [ServantRegistrationRequestsPage] (`super_admin` only).
-final servantRegistrationRequestsTour = ScreenTour(
+final servantRegistrationRequestsTour = const ScreenTour(
   screenId: 'servant_registration_requests',
   rolePredicate: (role) => role == 'super_admin',
   steps: const [

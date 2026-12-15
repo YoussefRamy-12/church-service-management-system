@@ -64,7 +64,7 @@ class _SyncCenterPageState extends ConsumerState<SyncCenterPage> {
     final offlineSyncEnabled = ref.watch(offlineSyncEnabledProvider);
     return Scaffold(
       appBar: AppBar(
-        title: TourTarget(
+        title: const TourTarget(
           id: SyncTourIds.syncCenterOverview,
           child: const Text('مركز المزامنة'),
         ),

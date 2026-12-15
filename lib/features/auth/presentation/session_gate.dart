@@ -157,7 +157,7 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
 
     return Scaffold(
       appBar: AppBar(
-        title: TourTarget(
+        title: const TourTarget(
           id: AuthAdminTourIds.servicePickerHeader,
           child: const Text('اختر الخدمة'),
         ),

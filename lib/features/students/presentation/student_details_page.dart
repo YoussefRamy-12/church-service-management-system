@@ -393,14 +393,14 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
             id: 'student_details_header',
             child: Text(student.name),
           ),
-          bottom: TabBar(
+          bottom: const TabBar(
             tabs: [
               const Tab(
                 key: Key('student_tab_profile'),
                 icon: Icon(Icons.person_outline),
                 text: 'الملف',
               ),
-              TourTarget(
+              const TourTarget(
                 id: 'student_tab_attendance',
                 child: const Tab(
                   key: Key('student_tab_attendance'),
@@ -408,7 +408,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                   text: 'الحضور',
                 ),
               ),
-              TourTarget(
+              const TourTarget(
                 id: 'student_tab_follow_up',
                 child: const Tab(
                   key: Key('student_tab_follow_up'),

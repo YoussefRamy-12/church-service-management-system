@@ -3,6 +3,7 @@ import '../../core/auth/servant_role_normalization.dart';
 import '../auth/presentation/auth_providers.dart';
 import 'content/role_content.dart';
 import 'content/shared.dart';
+import 'content/help_feature_registry.dart';
 import 'content/tour_copy.dart';
 
 export 'content/shared.dart' show HelpFaq;

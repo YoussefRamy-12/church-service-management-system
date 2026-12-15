@@ -10,7 +10,7 @@ abstract final class SyncTourIds {
 }
 
 /// Guided tour for [SyncCenterPage].
-final syncCenterTour = ScreenTour(
+final syncCenterTour = const ScreenTour(
   screenId: 'sync_center',
   steps: const [
     TourStepDef(
@@ -22,7 +22,7 @@ final syncCenterTour = ScreenTour(
 );
 
 /// Guided tour for [SyncConflictPage].
-final syncConflictTour = ScreenTour(
+final syncConflictTour = const ScreenTour(
   screenId: 'sync_conflicts',
   steps: const [
     TourStepDef(

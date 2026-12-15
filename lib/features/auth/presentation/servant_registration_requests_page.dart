@@ -346,7 +346,7 @@ class _ServantRegistrationRequestsPageState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: TourTarget(
+      title: const TourTarget(
         id: AuthAdminTourIds.registrationRequestsOverview,
         child: const Text('طلبات تسجيل الخدام'),
       ),

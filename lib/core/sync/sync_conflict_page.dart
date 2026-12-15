@@ -17,7 +17,7 @@ class SyncConflictPage extends ConsumerWidget {
     final offlineSyncEnabled = ref.watch(offlineSyncEnabledProvider);
     return Scaffold(
       appBar: AppBar(
-        title: TourTarget(
+        title: const TourTarget(
           id: SyncTourIds.syncConflictOverview,
           child: const Text('تعارضات المزامنة'),
         ),

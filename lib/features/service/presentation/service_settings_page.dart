@@ -230,7 +230,7 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: TourTarget(
+        title: const TourTarget(
           id: ServiceSettingsTourIds.serviceSettingsOverview,
           child: const Text('إعدادات الخدمة'),
         ),

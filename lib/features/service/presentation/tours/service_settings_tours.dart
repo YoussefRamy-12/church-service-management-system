@@ -16,7 +16,7 @@ abstract final class ServiceSettingsTourIds {
 }
 
 /// Guided tour for [ServiceSettingsPage] (excluded for `overall_helper`).
-final serviceSettingsTour = ScreenTour(
+final serviceSettingsTour = const ScreenTour(
   screenId: 'service_settings',
   rolePredicate: (role) => role != 'overall_helper',
   steps: const [
@@ -29,7 +29,7 @@ final serviceSettingsTour = ScreenTour(
 );
 
 /// Guided tour for [StructureSettingsPage].
-final structureSettingsTour = ScreenTour(
+final structureSettingsTour = const ScreenTour(
   screenId: 'structure_settings',
   steps: const [
     TourStepDef(
@@ -41,7 +41,7 @@ final structureSettingsTour = ScreenTour(
 );
 
 /// Guided tour for [ServiceBrandingPage].
-final serviceBrandingTour = ScreenTour(
+final serviceBrandingTour = const ScreenTour(
   screenId: 'service_branding',
   steps: const [
     TourStepDef(
@@ -53,7 +53,7 @@ final serviceBrandingTour = ScreenTour(
 );
 
 /// Guided tour for [SystemSettingsPage].
-final systemSettingsTour = ScreenTour(
+final systemSettingsTour = const ScreenTour(
   screenId: 'system_settings',
   steps: const [
     TourStepDef(

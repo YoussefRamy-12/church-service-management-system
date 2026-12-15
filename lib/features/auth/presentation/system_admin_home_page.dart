@@ -204,7 +204,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: TourTarget(
+        title: const TourTarget(
           id: AuthAdminTourIds.adminHomeOverview,
           child: const Text('لوحة مسؤول النظام'),
         ),

@@ -11,7 +11,7 @@ class ExportTourIds {
 bool _canAccessExportTour(String role) =>
     role == 'super_admin' || role == 'overall_leader' || role == 'overall_helper';
 
-final ScreenTour exportTour = ScreenTour(
+final ScreenTour exportTour = const ScreenTour(
   screenId: 'export',
   rolePredicate: _canAccessExportTour,
   steps: const [
@@ -33,7 +33,7 @@ final ScreenTour exportTour = ScreenTour(
   ],
 );
 
-final ScreenTour graduationTour = ScreenTour(
+final ScreenTour graduationTour = const ScreenTour(
   screenId: 'graduation',
   rolePredicate: _canAccessExportTour,
   steps: const [

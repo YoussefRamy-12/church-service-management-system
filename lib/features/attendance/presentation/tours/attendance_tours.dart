@@ -32,7 +32,7 @@ const _scheduleAllowedRoles = <String>{
 };
 
 /// Guided tour for [MeetingListPage].
-final meetingListTour = ScreenTour(
+final meetingListTour = const ScreenTour(
   screenId: 'attendance_meeting_list',
   steps: const [
     TourStepDef(
@@ -49,7 +49,7 @@ final meetingListTour = ScreenTour(
 );
 
 /// Guided tour for [AttendanceClassPickerPage].
-final attendanceClassPickerTour = ScreenTour(
+final attendanceClassPickerTour = const ScreenTour(
   screenId: 'attendance_class_picker',
   steps: const [
     TourStepDef(
@@ -66,7 +66,7 @@ final attendanceClassPickerTour = ScreenTour(
 );
 
 /// Guided tour for [AttendanceSessionPage].
-final attendanceSessionTour = ScreenTour(
+final attendanceSessionTour = const ScreenTour(
   screenId: 'attendance_session',
   steps: const [
     TourStepDef(
@@ -93,7 +93,7 @@ final attendanceSessionTour = ScreenTour(
 );
 
 /// Guided tour for [QrScanPage].
-final qrScanTour = ScreenTour(
+final qrScanTour = const ScreenTour(
   screenId: 'attendance_qr_scan',
   steps: const [
     TourStepDef(
@@ -110,7 +110,7 @@ final qrScanTour = ScreenTour(
 );
 
 /// Guided tour for [MeetingSchedulesPage] (restricted to leadership roles).
-final meetingSchedulesTour = ScreenTour(
+final meetingSchedulesTour = const ScreenTour(
   screenId: 'attendance_meeting_schedules',
   rolePredicate: (role) => _scheduleAllowedRoles.contains(role),
   steps: const [
