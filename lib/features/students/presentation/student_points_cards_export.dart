@@ -7,7 +7,7 @@ typedef StudentPointsCardsExportCallback = Future<void> Function({
   String? classId,
   String? className,
   List<String>? studentIds,
-  bool singleStudent,
+  required bool singleStudent,
 });
 
 final studentPointsCardsExportCallbackProvider =

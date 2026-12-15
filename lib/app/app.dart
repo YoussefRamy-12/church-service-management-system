@@ -168,7 +168,7 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                     String? classId,
                     String? className,
                     List<String>? studentIds,
-                    bool singleStudent = false,
+                    required bool singleStudent,
                   }
                 ) async {
                   var serviceName = 'خدمة التربية الكنسية';

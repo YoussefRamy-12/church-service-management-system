@@ -54,6 +54,7 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
       serviceId: widget.serviceId,
       classId: widget.classId,
       className: widget.className,
+      singleStudent: false,
     );
   }
 
