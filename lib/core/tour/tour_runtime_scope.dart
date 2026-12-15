@@ -31,8 +31,21 @@ class TourRuntime {
     );
     final existingIndex =
         _screens.indexWhere((screen) => identical(screen.token, token));
+    final current = _screens.isEmpty ? null : _screens.last;
+    final screenChanged = current != null &&
+        (current.tour.screenId != tour.screenId || current.role != role);
+    if (screenChanged) runner.cancelAll();
+
     if (existingIndex >= 0) {
-      _screens[existingIndex] = registration;
+      final previous = _screens[existingIndex];
+      final registrationChanged = previous.tour.screenId != tour.screenId ||
+          previous.role != role;
+      if (registrationChanged) {
+        _screens.removeAt(existingIndex);
+        _screens.add(registration);
+      } else {
+        _screens[existingIndex] = registration;
+      }
     } else {
       _screens.add(registration);
     }

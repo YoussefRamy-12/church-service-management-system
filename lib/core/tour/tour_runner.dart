@@ -46,6 +46,7 @@ class TourRunner with WidgetsBindingObserver {
   String? _activeScreenId;
   String? _activeRole;
   DateTime? _lastTourFinishedAt;
+  int _queueGeneration = 0;
   static const Duration _betweenToursCooldown = Duration(milliseconds: 900);
   VoidCallback? _activeCompletion;
   bool Function(KeyEvent)? _activeKeyHandler;
@@ -111,6 +112,7 @@ class TourRunner with WidgetsBindingObserver {
 
   /// Dismisses the currently active tour (if any) and clears pending tours.
   void cancelAll() {
+    _queueGeneration++;
     _queue.clear();
     _finishActiveTour();
   }
@@ -153,12 +155,14 @@ class TourRunner with WidgetsBindingObserver {
     try {
       while (_queue.isNotEmpty && !_isDisposed) {
         final next = _queue.removeFirst();
+        final queueGeneration = _queueGeneration;
         final lastFinished = _lastTourFinishedAt;
         if (!next.forceReplay && lastFinished != null) {
           final remaining =
               _betweenToursCooldown - DateTime.now().difference(lastFinished);
           if (remaining > Duration.zero) await Future<void>.delayed(remaining);
         }
+        if (queueGeneration != _queueGeneration) continue;
         if (!next.context.mounted) continue;
         if (!next.forceReplay &&
             (!preferences.autoToursEnabled ||
