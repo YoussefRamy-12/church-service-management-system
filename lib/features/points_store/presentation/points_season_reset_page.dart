@@ -261,8 +261,7 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
               if (currentSeason != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'الموسم الحالي بدأ في ' +
-                  DateFormat('dd/MM/yyyy').format(currentSeason.startedAt),
+                  'الموسم الحالي بدأ في ${DateFormat('dd/MM/yyyy').format(currentSeason.startedAt)}',
                   style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
               ],
               const SizedBox(height: 12),
@@ -270,10 +269,10 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
                 style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
               Wrap(spacing: 8, children: [
                 TextButton.icon(
-                  onPressed: () => context.go('/service/' + widget.serviceId + '/points-store/cards'),
+                  onPressed: () => context.go('/service/${widget.serviceId}/points-store/cards'),
                   icon: const Icon(Icons.badge_outlined), label: const Text('تصدير البطاقات')),
                 TextButton.icon(
-                  onPressed: () => context.go('/service/' + widget.serviceId + '/points-store/analytics'),
+                  onPressed: () => context.go('/service/${widget.serviceId}/points-store/analytics'),
                   icon: const Icon(Icons.query_stats_rounded), label: const Text('التحليلات')),
               ]),
             ])),
@@ -290,8 +289,7 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
                     season.isCurrent ? Icons.radio_button_checked : Icons.history_rounded,
                     color: season.isCurrent ? colors.primary : colors.onSurfaceVariant),
                   title: Text(season.isCurrent ? 'الموسم الحالي' : 'موسم سابق'),
-                  subtitle: Text('بدأ ' + date.format(season.startedAt) +
-                    (season.endedAt == null ? '' : ' • انتهى ' + date.format(season.endedAt!))),
+                  subtitle: Text('بدأ ${date.format(season.startedAt)}${season.endedAt == null ? '' : ' • انتهى ${date.format(season.endedAt!)}'}'),
                   trailing: Chip(label: Text(season.isCurrent ? 'مفتوح' : 'مغلق')),
                 )),
             ])),
@@ -352,11 +350,9 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
                         color: colors.onPrimaryContainer, fontWeight: FontWeight.w700)),
                     Text(_newSeasonStartedAt == null
                       ? 'بدأ الموسم الجديد الآن.'
-                      : 'بدأ في ' + date.format(_newSeasonStartedAt!),
+                      : 'بدأ في ${date.format(_newSeasonStartedAt!)}',
                       style: theme.textTheme.bodyMedium?.copyWith(color: colors.onPrimaryContainer)),
-                    Text('تم تصفير أرصدة ' + _result!.studentsWithBalance.toString() +
-                      ' طالبًا، بإجمالي ' +
-                      NumberFormat.decimalPattern('ar').format(_result!.pointsCleared) + ' نقطة.',
+                    Text('تم تصفير أرصدة ${_result!.studentsWithBalance} طالبًا، بإجمالي ${NumberFormat.decimalPattern('ar').format(_result!.pointsCleared)} نقطة.',
                       style: theme.textTheme.bodyMedium?.copyWith(color: colors.onPrimaryContainer)),
                   ]),
                 ),
