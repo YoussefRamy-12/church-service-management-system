@@ -2,6 +2,16 @@ import 'dart:async';
 
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
+/// Semantic widget category expected inside a [TourTarget] subtree.
+enum TourTargetKind {
+  button,
+  field,
+  tab,
+  card,
+  listRow,
+  icon,
+}
+
 /// Defines a single step in a [ScreenTour].
 class TourStepDef {
   const TourStepDef({
@@ -12,6 +22,10 @@ class TourStepDef {
     this.align = ContentAlign.bottom,
     this.beforeStep,
     this.permissionPredicate,
+    this.expectedKind,
+    this.expectedLabel,
+    this.broad = false,
+    this.broadReason,
   });
 
   /// The [TourTarget.id] to highlight.
@@ -34,6 +48,19 @@ class TourStepDef {
 
   /// Optional predicate; if provided and returns `false`, this step is skipped.
   final bool Function()? permissionPredicate;
+
+  /// Optional expected widget kind inside the highlighted target subtree.
+  final TourTargetKind? expectedKind;
+
+  /// Optional visible label expected on or inside the highlighted control.
+  final String? expectedLabel;
+
+  /// Whether this step intentionally highlights a broad region (>35% area or
+  /// tall full-width block). Requires [broadReason] to be non-empty.
+  final bool broad;
+
+  /// Written justification required when [broad] is `true`.
+  final String? broadReason;
 }
 
 /// Defines a guided tour for a specific screen and role.
