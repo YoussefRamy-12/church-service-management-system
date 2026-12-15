@@ -43,7 +43,7 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
 
     return TourScreenHost(
       tour: followUpCaseDetailsTour,
-      role: userRole ?? 'authenticated',
+      role: userRole ?? TourRoleScope.maybeOf(context) ?? 'authenticated',
       mode: TourLaunchMode.prompt,
       child: Scaffold(
       appBar: AppBar(

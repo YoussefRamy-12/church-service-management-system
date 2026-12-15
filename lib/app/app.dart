@@ -69,6 +69,11 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final textScaler = ref.watch(textScalerProvider);
+    final profileState = ref.watch(currentServantProfileProvider);
+    final isSuperAdmin = ref.watch(isSuperAdminProvider);
+    final tourRole = profileState.hasValue
+        ? (profileState.value?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated'))
+        : 'authenticated';
     ref.listen(authUserProvider, (previous, next) => _router.refresh());
     return MaterialApp.router(
       title: 'أسرة تلاميذ المسيح',
@@ -90,7 +95,10 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
           data: mediaQuery.copyWith(textScaler: textScaler),
           child: Directionality(
             textDirection: TextDirection.rtl,
-            child: TourRuntimeScope(child: child ?? const SizedBox.shrink()),
+            child: TourRoleScope(
+              role: tourRole,
+              child: TourRuntimeScope(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         );
       },
@@ -120,7 +128,6 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         path: '/help',
         builder: (context, state) => TourScreenHost(
           tour: helpTour,
-          role: 'authenticated',
           mode: TourLaunchMode.prompt,
           child: HelpPage(
             initialFaqId: state.uri.queryParameters['faqId'],
@@ -132,7 +139,6 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         path: '/help/:faqId',
         builder: (context, state) => TourScreenHost(
           tour: helpTour,
-          role: 'authenticated',
           mode: TourLaunchMode.prompt,
           child: HelpPage(initialFaqId: state.pathParameters['faqId']),
         ),
@@ -176,7 +182,6 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         path: '/session',
         builder: (context, state) => TourScreenHost(
           tour: sessionGateTour,
-          role: 'authenticated',
           mode: TourLaunchMode.prompt,
           child: const SessionGate(),
         ),
@@ -185,7 +190,6 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         path: '/sync/conflicts',
         builder: (context, state) => TourScreenHost(
           tour: syncConflictTour,
-          role: 'authenticated',
           mode: TourLaunchMode.prompt,
           child: const SyncConflictPage(),
         ),

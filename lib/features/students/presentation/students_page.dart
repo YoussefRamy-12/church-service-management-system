@@ -120,7 +120,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
         (profile?.role == 'class_servant' || profile?.role == 'class_leader') &&
         profile?.classId != null;
     final isSuperAdmin = ref.watch(isSuperAdminProvider);
-    final role = profile?.role ?? (isSuperAdmin ? 'system_admin' : null);
+    final role = profile?.role ?? (isSuperAdmin ? 'super_admin' : null);
     final canAdd = isSuperAdmin || (profile != null && profile.isActive);
     final isMobile = context.isMobile;
 
