@@ -67,6 +67,7 @@ class _PointsCardsExportDialogState
     });
     try {
       final online = await ref.read(pointsCardsConnectivityProvider).isOnline;
+      if (!mounted) return;
       if (!online) {
         setState(() => _error = 'تصدير بطاقات النقاط يحتاج اتصالاً بالإنترنت');
         return;
@@ -79,6 +80,7 @@ class _PointsCardsExportDialogState
         classId: widget.classId,
         studentIds: widget.studentIds,
       );
+      if (!mounted) return;
       if (cards.isEmpty) {
         setState(() => _empty = true);
         return;
@@ -100,6 +102,7 @@ class _PointsCardsExportDialogState
               serviceName: widget.serviceName,
               metric: _metric,
             );
+      if (!mounted) return;
       final date = DateFormat('yyyyMMdd').format(DateTime.now());
       final safeService = widget.serviceName
           .replaceAll(RegExp(r'[^a-zA-Z0-9\u0600-\u06FF-]+'), '-')
