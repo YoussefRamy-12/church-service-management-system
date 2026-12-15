@@ -51,7 +51,9 @@ void main() {
     );
   });
 
-  test('runtime scope migrates legacy keys before exposing its runtime', () async {
+  testWidgets(
+    'runtime scope migrates legacy keys before exposing its runtime',
+    (tester) async {
     SharedPreferences.setMockInitialValues({
       'onboarding_auto_tours_enabled': false,
     });
@@ -70,6 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(runtime, isNotNull);
-    expect(runtime!.preferences.autoToursEnabled, isFalse);
-  });
+      expect(runtime!.preferences.autoToursEnabled, isFalse);
+    },
+  );
 }
