@@ -15,7 +15,7 @@ The function uses only these four environment variables. The service-role key mu
 
 ## Deploy (manual owner action at UAT)
 
-The function has JWT verification enabled through `supabase/config.toml`. Deployment is a manual step performed by the project owner during UAT, after reviewing and applying the database migrations in the approved environment.
+Supabase Edge Functions enable JWT verification by default (`verify_jwt = true`), so no project-level `supabase/config.toml` override is required. Do not disable JWT verification for this function. Deployment is a manual step performed by the project owner during UAT, after reviewing and applying the database migrations in the approved environment.
 
 Exact command:
 
@@ -54,7 +54,7 @@ Also verify that an incorrect password returns `PASSWORD_VERIFICATION_FAILED`, t
 
 ## Security notes
 
-- Supabase Edge Function JWT verification is explicitly enabled in `supabase/config.toml`.
+- Supabase Edge Function JWT verification remains enabled by the platform default (`verify_jwt = true`); there is no function-specific configuration override.
 - The password verification client is separate and has persistence and refresh disabled. It never replaces the caller's app session.
 - Passwords, email addresses, JWTs, and balance details are never logged.
 - The audit trail is append-only from application clients; reset-attempt records are service-role-only.
