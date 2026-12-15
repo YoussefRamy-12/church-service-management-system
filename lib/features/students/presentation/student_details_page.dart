@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../service/presentation/service_providers.dart';
+import '../../service/service.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../domain/entities/sensitive_student_data.dart';

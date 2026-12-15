@@ -9,7 +9,7 @@ import '../domain/entities/student.dart';
 import 'student_details_page.dart';
 import 'add_student_page.dart';
 import 'import_students_excel_page.dart';
-import '../../service/presentation/service_providers.dart';
+import '../../service/service.dart';
 import '../../points_store/points_store.dart';
 
 class ClassStudentsPage extends ConsumerStatefulWidget {
