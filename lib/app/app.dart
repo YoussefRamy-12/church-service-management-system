@@ -37,9 +37,11 @@ import '../features/auth/presentation/password_recovery_pages.dart';
 import '../features/service/presentation/service_settings_page.dart';
 import '../features/service/presentation/service_branding_page.dart';
 import '../features/service/service.dart';
+import '../features/points_store/points_store.dart';
 import '../features/settings/presentation/global_settings_page.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/students/presentation/students_page.dart';
+import '../features/students/students.dart';
 import 'app_shell.dart';
 import 'design/service_theme_scope.dart';
 import 'theme.dart';
@@ -212,10 +214,44 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         },
         routes: [
           ShellRoute(
-            builder: (context, state, child) => ServiceThemeScope(
-              child: AppShell(
-                serviceId: state.pathParameters['serviceId']!,
-                child: child,
+            builder: (context, state, child) => ProviderScope(
+              overrides: [
+                studentPointsCardsExportCallbackProvider.overrideWithValue((
+                  {
+                    required BuildContext context,
+                    required String serviceId,
+                    String? classId,
+                    String? className,
+                    List<String>? studentIds,
+                    required bool singleStudent,
+                  }
+                ) async {
+                  var serviceName = 'خدمة التربية الكنسية';
+                  try {
+                    final service = await ref
+                        .read(serviceRepositoryProvider)
+                        .getService(serviceId);
+                    serviceName = service?.name ?? serviceName;
+                  } catch (_) {
+                    // The export dialog still displays the online-only state.
+                  }
+                  if (!context.mounted) return;
+                  await showPointsCardsExportDialog(
+                    context,
+                    serviceId: serviceId,
+                    serviceName: serviceName,
+                    classId: classId,
+                    className: className,
+                    studentIds: studentIds,
+                    singleStudent: singleStudent,
+                  );
+                }),
+              ],
+              child: ServiceThemeScope(
+                child: AppShell(
+                  serviceId: state.pathParameters['serviceId']!,
+                  child: child,
+                ),
               ),
             ),
             routes: [
@@ -376,6 +412,118 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                   }
                 },
                 builder: (context, state) => ServiceBrandingPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'settings/points-store/operators',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsStoreOperatorsAccessProvider(serviceId).future,
+                    );
+                    return pointsStoreOperatorsRedirectTarget(
+                      serviceId,
+                      allowed,
+                    );
+                  } catch (_) {
+                    return pointsStoreOperatorsRedirectTarget(serviceId, false);
+                  }
+                },
+                builder: (context, state) => PointsStoreOperatorsPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'points-store/analytics',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsStoreAnalyticsAccessProvider(serviceId).future,
+                    );
+                    return pointsStoreAnalyticsRedirectTarget(allowed);
+                  } catch (_) {
+                    return pointsStoreAnalyticsRedirectTarget(false);
+                  }
+                },
+                builder: (context, state) => PointsAnalyticsPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'points-store/season-reset',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsSeasonResetAccessProvider(serviceId).future,
+                    );
+                    return pointsSeasonResetRedirectTarget(allowed);
+                  } catch (_) {
+                    return pointsSeasonResetRedirectTarget(false);
+                  }
+                },
+                builder: (context, state) => PointsSeasonResetPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'points-store/cards',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsStoreAnalyticsAccessProvider(serviceId).future,
+                    );
+                    return pointsStoreAnalyticsRedirectTarget(allowed);
+                  } catch (_) {
+                    return pointsStoreAnalyticsRedirectTarget(false);
+                  }
+                },
+                builder: (context, state) {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  return PointsCardsPage(
+                    serviceId: serviceId,
+                    loadServiceName: () async {
+                      final service = await ref
+                          .read(serviceRepositoryProvider)
+                          .getService(serviceId);
+                      return service?.name ?? 'خدمة التربية الكنسية';
+                    },
+                    loadClasses: () async {
+                      final repository = ref.read(serviceRepositoryProvider);
+                      final stages = await repository.getStages(serviceId);
+                      final classes = <PointsCardsClass>[];
+                      for (final stage in stages) {
+                        for (final item in await repository.getClasses(stage.id)) {
+                          classes.add(PointsCardsClass(
+                            id: item.id,
+                            name: '${stage.name} • ${item.name}',
+                          ));
+                        }
+                      }
+                      classes.sort((a, b) => a.name.compareTo(b.name));
+                      return classes;
+                    },
+                  );
+                },
+              ),
+              GoRoute(
+                path: 'points-store/pos',
+                redirect: (context, state) async {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  try {
+                    final allowed = await ref.read(
+                      pointsStorePosAccessProvider(serviceId).future,
+                    );
+                    return pointsStorePosRedirectTarget(allowed);
+                  } catch (_) {
+                    return pointsStorePosRedirectTarget(false);
+                  }
+                },
+                builder: (context, state) => PointsStorePosPage(
                   serviceId: state.pathParameters['serviceId']!,
                 ),
               ),

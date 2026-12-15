@@ -24,6 +24,7 @@ import '../features/weekly_prep/presentation/tours/weekly_prep_tours.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
+import '../features/points_store/points_store.dart';
 import 'design/app_radii.dart';
 import 'design/app_spacing.dart';
 import 'ui/app_ui.dart';
@@ -38,6 +39,7 @@ bool _isFullScreenFlow(String path, String serviceId) {
       : path;
   return servicePath.startsWith('/attendance/session/') ||
       servicePath.startsWith('/spiritual-notebook/student/') ||
+      servicePath.startsWith('/points-store/pos') ||
       RegExp(r'^/attendance/[^/]+/[^/]+$').hasMatch(path);
 }
 
@@ -175,6 +177,11 @@ class AppShell extends ConsumerWidget {
     _NavItem('التخرج', Icons.school_outlined, 'graduation'),
     _NavItem('إعدادات الخدمة', Icons.settings_rounded, 'settings'),
     _NavItem('بيانات الخدمة', Icons.badge_outlined, 'settings/branding'),
+    _NavItem('متجر النقاط', Icons.point_of_sale_rounded, 'settings/points-store/operators'),
+    _NavItem('تحليلات النقاط', Icons.query_stats_rounded, 'points-store/analytics'),
+    _NavItem('إعادة تعيين نقاط الموسم', Icons.warning_amber_rounded, 'points-store/season-reset'),
+    _NavItem('بطاقات النقاط', Icons.badge_rounded, 'points-store/cards'),
+    _NavItem('نقطة البيع', Icons.qr_code_scanner_rounded, 'points-store/pos'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
     _NavItem('المساعدة', Icons.help_outline_rounded, 'help'),
   ];
@@ -211,6 +218,22 @@ class AppShell extends ConsumerWidget {
     final brandingAccess = ref.watch(serviceBrandingAccessProvider(serviceId));
     final canEditBranding =
         brandingAccess.hasValue && brandingAccess.value == true;
+    final pointsStoreAccess =
+        ref.watch(pointsStoreOperatorsAccessProvider(serviceId));
+    final canManagePointsStore =
+        pointsStoreAccess.hasValue && pointsStoreAccess.value == true;
+    final pointsPosAccess = ref.watch(pointsStorePosAccessProvider(serviceId));
+    final canUsePointsStorePos =
+        pointsPosAccess.hasValue && pointsPosAccess.value == true;
+    final pointsAnalyticsAccess =
+        ref.watch(pointsStoreAnalyticsAccessProvider(serviceId));
+    final canViewPointsAnalytics =
+        pointsAnalyticsAccess.hasValue && pointsAnalyticsAccess.value == true;
+    final pointsSeasonResetAccess = ref.watch(
+      pointsSeasonResetAccessProvider(serviceId),
+    );
+    final canResetPointsStore =
+        pointsSeasonResetAccess.hasValue && pointsSeasonResetAccess.value == true;
     final displayName = profile?.name ?? (isSuperAdmin ? 'مسؤول النظام' : null);
     final pageTitle = _pageTitle(location);
     final visibleItems = _visibleItems(
@@ -218,6 +241,10 @@ class AppShell extends ConsumerWidget {
       isSuperAdmin: isSuperAdmin,
       canManage: canManage,
       canEditBranding: canEditBranding,
+      canManagePointsStore: canManagePointsStore,
+      canUsePointsStorePos: canUsePointsStorePos,
+      canViewPointsAnalytics: canViewPointsAnalytics,
+      canResetPointsStore: canResetPointsStore,
     );
     final primaryItems = _primaryItems(visibleItems);
     final selectedSegment = _selectedSegment(location);
@@ -352,9 +379,20 @@ class AppShell extends ConsumerWidget {
     required bool isSuperAdmin,
     required bool canManage,
     required bool canEditBranding,
+    required bool canManagePointsStore,
+    required bool canUsePointsStorePos,
+    required bool canViewPointsAnalytics,
+    required bool canResetPointsStore,
   }) {
     return _items.where((item) {
       if (item.segment == 'settings/branding') return canEditBranding;
+      if (item.segment == 'settings/points-store/operators') {
+        return canManagePointsStore;
+      }
+      if (item.segment == 'points-store/pos') return canUsePointsStorePos;
+      if (item.segment == 'points-store/analytics') return canViewPointsAnalytics;
+      if (item.segment == 'points-store/cards') return canViewPointsAnalytics;
+      if (item.segment == 'points-store/season-reset') return canResetPointsStore;
       if (item.segment == 'settings') {
         return isSuperAdmin ||
             role == 'overall_leader' ||
@@ -389,6 +427,13 @@ class AppShell extends ConsumerWidget {
     if (segments.length < 3 || segments[0] != 'service') return 'more';
     final section = segments[2];
     if (path.endsWith('/settings/branding')) return 'settings/branding';
+    if (path.endsWith('/settings/points-store/operators')) {
+      return 'settings/points-store/operators';
+    }
+    if (path.endsWith('/points-store/pos')) return 'points-store/pos';
+    if (path.endsWith('/points-store/analytics')) return 'points-store/analytics';
+    if (path.endsWith('/points-store/season-reset')) return 'points-store/season-reset';
+    if (path.endsWith('/points-store/cards')) return 'points-store/cards';
     return switch (section) {
       'dashboard' || 'stage' => 'dashboard',
       'attendance' => 'attendance',
@@ -403,6 +448,11 @@ class AppShell extends ConsumerWidget {
     final segments = path.split('/').where((part) => part.isNotEmpty).toList();
     if (path.contains('/attendance/session/')) return 'تسجيل الحضور';
     if (path.endsWith('/settings/branding')) return 'بيانات الخدمة';
+    if (path.endsWith('/settings/points-store/operators')) return 'متجر النقاط';
+    if (path.endsWith('/points-store/pos')) return 'نقطة البيع';
+    if (path.endsWith('/points-store/analytics')) return 'تحليلات النقاط';
+    if (path.endsWith('/points-store/season-reset')) return 'إعادة تعيين نقاط الموسم';
+    if (path.endsWith('/points-store/cards')) return 'بطاقات النقاط';
     if (path.endsWith('/settings/structure')) return 'المراحل والفصول';
     if (path.endsWith('/settings/system')) return 'إعدادات النظام';
     if (path.endsWith('/settings/meetings')) return 'مواعيد الاجتماعات';
@@ -460,6 +510,11 @@ class AppShell extends ConsumerWidget {
       visible['graduation'],
       visible['settings'],
       visible['settings/branding'],
+      visible['settings/points-store/operators'],
+      visible['points-store/analytics'],
+      visible['points-store/season-reset'],
+      visible['points-store/cards'],
+      visible['points-store/pos'],
     ].whereType<_NavItem>().toList();
     final accountItems = [
       visible['my-settings'],
@@ -1012,6 +1067,11 @@ class _DesktopSidebar extends StatelessWidget {
   bool _isSelected(String path, String segment) {
     final parts = path.split('/').where((part) => part.isNotEmpty).toList();
     final current = parts.length > 2 ? parts[2] : '';
+    if (segment.startsWith('settings/')) return path.endsWith('/$segment');
+    if (segment == 'points-store/pos') return path.endsWith('/points-store/pos');
+    if (segment == 'points-store/analytics') return path.endsWith('/points-store/analytics');
+    if (segment == 'points-store/season-reset') return path.endsWith('/points-store/season-reset');
+    if (segment == 'points-store/cards') return path.endsWith('/points-store/cards');
     if (segment == 'dashboard') {
       return current == 'dashboard' || current == 'stage';
     }

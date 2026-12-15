@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../service/presentation/service_providers.dart';
+import '../../service/service.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../domain/entities/sensitive_student_data.dart';
@@ -21,6 +21,7 @@ import '../../../core/ui/phone_contact_actions.dart';
 import 'widgets/student_attendance_tab.dart';
 import 'widgets/student_edit_dialog.dart';
 import 'widgets/student_follow_up_tab.dart';
+import 'student_points_cards_export.dart';
 
 export 'widgets/student_edit_dialog.dart';
 
@@ -136,6 +137,23 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
     } finally {
       if (mounted) setState(() => _downloadingPdf = false);
     }
+  }
+
+  Future<void> _exportPointsCard() async {
+    final exporter = ref.read(studentPointsCardsExportCallbackProvider);
+    if (exporter == null) return;
+    final className = _studentClassName == null
+        ? null
+        : (_studentStageName == null
+              ? _studentClassName
+              : '$_studentStageName • $_studentClassName');
+    await exporter(
+      context: context,
+      serviceId: student.serviceId,
+      className: className,
+      studentIds: [student.id],
+      singleStudent: true,
+    );
   }
 
   bool _canApprove(String role) =>
@@ -615,6 +633,13 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                               ),
                             ),
                           ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            key: const Key('export_student_points_card'),
+                            onPressed: _exportPointsCard,
+                            icon: const Icon(Icons.stars_rounded),
+                            label: const Text('بطاقة النقاط'),
                           ),
                         ],
                       ),

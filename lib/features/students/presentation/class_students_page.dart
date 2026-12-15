@@ -12,6 +12,7 @@ import '../domain/entities/student.dart';
 import 'student_details_page.dart';
 import 'add_student_page.dart';
 import 'import_students_excel_page.dart';
+import 'student_points_cards_export.dart';
 
 class ClassStudentsPage extends ConsumerStatefulWidget {
   const ClassStudentsPage({
@@ -46,6 +47,18 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
         /* Keep showing the local offline cache. */
       }
     });
+  }
+
+  Future<void> _exportPointsCards() async {
+    final exporter = ref.read(studentPointsCardsExportCallbackProvider);
+    if (exporter == null) return;
+    await exporter(
+      context: context,
+      serviceId: widget.serviceId,
+      classId: widget.classId,
+      className: widget.className,
+      singleStudent: false,
+    );
   }
 
   Future<void> _downloadClassCards(List<Student> students) async {
@@ -163,6 +176,12 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
                     }
                   },
             ),
+          ),
+          IconButton(
+            key: const Key('export_points_cards_class'),
+            icon: const Icon(Icons.stars_rounded),
+            tooltip: 'تصدير بطاقات النقاط',
+            onPressed: _exportPointsCards,
           ),
           IconButton(
             key: const Key('attendance_open'),
