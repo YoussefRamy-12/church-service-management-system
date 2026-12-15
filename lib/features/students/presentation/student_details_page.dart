@@ -408,9 +408,9 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                   text: 'الحضور',
                 ),
               ),
-              const TourTarget(
+              TourTarget(
                 id: 'student_tab_follow_up',
-                child: const Tab(
+                child: Tab(
                   key: Key('student_tab_follow_up'),
                   icon: Icon(Icons.history_rounded),
                   text: 'المتابعة',

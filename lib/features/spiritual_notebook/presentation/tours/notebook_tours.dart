@@ -70,7 +70,7 @@ final spiritualNotebookSettingsTour = ScreenTour(
 /// Guided tour for [SpiritualNotebookStudentPage] and its confirmation action.
 const spiritualNotebookStudentTour = ScreenTour(
   screenId: 'spiritual_notebook_student',
-  steps: const [
+  steps: [
     TourStepDef(
       targetId: NotebookTourIds.studentPointsSummary,
       titleAr: 'ملخص النقاط',
