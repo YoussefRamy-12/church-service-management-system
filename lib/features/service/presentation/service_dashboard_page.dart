@@ -230,9 +230,9 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                     if (_scopeLoaded &&
                         role != null &&
                         (!isClassScoped || assignedClassId != null) &&
-                        _onboardingTourScheduledForRole != role &&
+                        _dashboardTourScheduledForRole != role &&
                         tour != null) {
-                      _onboardingTourScheduledForRole = role;
+                      _dashboardTourScheduledForRole = role;
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         _startDashboardTourWhenReady(
                           tourContext,
