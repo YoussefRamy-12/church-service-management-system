@@ -96,7 +96,10 @@ class StudentsTours {
       );
 
   /// Tour for [StudentDetailsPage] and [StudentEditDialog].
-  static ScreenTour studentDetailsTour({required bool canEdit}) => ScreenTour(
+  static ScreenTour studentDetailsTour({
+    required bool canEdit,
+    bool canApprove = false,
+  }) => ScreenTour(
         screenId: studentDetailsScreenId,
         steps: [
           const TourStepDef(
@@ -113,6 +116,12 @@ class StudentsTours {
             targetId: 'student_tab_follow_up',
             titleAr: 'سجل الافتقاد',
             bodyAr: 'استعرض وسجّل مكالمات وزيارات الافتقاد الخاصة بالتلميذ.',
+          ),
+          TourStepDef(
+            targetId: 'student_approve',
+            titleAr: 'اعتماد طلب التسجيل',
+            bodyAr: 'راجع بيانات الطلب ثم اعتمده إذا كانت البيانات مستوفاة.',
+            permissionPredicate: () => canApprove,
           ),
           TourStepDef(
             targetId: 'student_edit',

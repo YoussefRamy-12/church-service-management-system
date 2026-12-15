@@ -135,8 +135,12 @@ Widget _buildScreenTourHost({
     role: role,
     canAddStudents: canAddStudents,
   );
+  final tour = config.tour;
+  if (tour == null || tour.screenId == 'dashboard' || tour.screenId == 'students') {
+    return child;
+  }
   return TourScreenHost(
-    tour: config.tour,
+    tour: tour,
     role: role,
     mode: config.mode,
     ready: config.ready,

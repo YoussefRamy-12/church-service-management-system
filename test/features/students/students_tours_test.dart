@@ -54,6 +54,27 @@ void main() {
             .permissionPredicate!(),
         isFalse,
       );
+
+      final readOnlyApprovalTour = StudentsTours.studentDetailsTour(
+        canEdit: false,
+        canApprove: false,
+      );
+      final approvableTour = StudentsTours.studentDetailsTour(
+        canEdit: false,
+        canApprove: true,
+      );
+      expect(
+        readOnlyApprovalTour.steps
+            .firstWhere((s) => s.targetId == 'student_approve')
+            .permissionPredicate!(),
+        isFalse,
+      );
+      expect(
+        approvableTour.steps
+            .firstWhere((s) => s.targetId == 'student_approve')
+            .permissionPredicate!(),
+        isTrue,
+      );
     });
 
     test('classStudentsTour, addStudentTour, and importStudentsExcelTour have expected targets', () {

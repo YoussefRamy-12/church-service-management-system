@@ -386,7 +386,10 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
     );
 
     return TourScreenHost(
-      tour: StudentsTours.studentDetailsTour(canEdit: canEdit),
+      tour: StudentsTours.studentDetailsTour(
+        canEdit: canEdit,
+        canApprove: canApprove,
+      ),
       role: profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated'),
       mode: TourLaunchMode.prompt,
       child: DefaultTabController(
@@ -428,11 +431,14 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
             if (student.isPending && canApprove)
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 8),
-                child: FilledButton.icon(
-                  key: const Key('student_approve'),
-                  onPressed: _isDeleting ? null : _approve,
-                  icon: const Icon(Icons.verified_outlined, size: 18),
-                  label: const Text('اعتماد'),
+                child: TourTarget(
+                  id: 'student_approve',
+                  child: FilledButton.icon(
+                    key: const Key('student_approve'),
+                    onPressed: _isDeleting ? null : _approve,
+                    icon: const Icon(Icons.verified_outlined, size: 18),
+                    label: const Text('اعتماد'),
+                  ),
                 ),
               )
             else if (canEdit)

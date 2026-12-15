@@ -42,6 +42,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
     required int attempts,
   }) async {
     if (!mounted || !tourContext.mounted) return;
+    if (!TourRuntimeScope.isPresent(tourContext)) return;
     final registry = TourRegistryScope.maybeOf(tourContext);
     final requiredTargets = tour.steps.take(2);
     final ready = registry != null &&
@@ -237,7 +238,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
               return TourRegistryScope(
                 child: Builder(
                   builder: (tourContext) {
-                    if (_scopeLoaded &&
+                    if (TourRuntimeScope.isPresent(tourContext) &&
+                        _scopeLoaded &&
                         role != null &&
                         (!isClassScoped || assignedClassId != null) &&
                         _dashboardTourScheduledForRole != role &&

@@ -114,6 +114,10 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
     required int attempts,
   }) async {
     if (!mounted || !tourContext.mounted) return;
+    if (!TourRuntimeScope.isPresent(tourContext)) {
+      _studentsTourPendingRole = null;
+      return;
+    }
     final registry = TourRegistryScope.maybeOf(tourContext);
     final ready = registry != null &&
         registry.isMounted('students_search') &&
@@ -250,7 +254,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
       ),
       body: Builder(
         builder: (tourContext) {
-          if (role != null) {
+          if (role != null && TourRuntimeScope.isPresent(tourContext)) {
             _scheduleStudentsTour(
               tourContext,
               role: role,

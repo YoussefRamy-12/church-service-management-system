@@ -39,15 +39,20 @@ final _promptCases = <_PromptTourCase>[
   _PromptTourCase('follow-up case details', followUpCaseDetailsTour, 'overall_leader'),
   _PromptTourCase('help center', helpTour, 'class_servant'),
   _PromptTourCase('servants read-only for class leader', servantsTourForRole('class_leader'), 'class_leader'),
+  _PromptTourCase('servants management for overall helper', servantsTourForRole('overall_helper'), 'overall_helper'),
+  _PromptTourCase('servants management for super admin', servantsTourForRole('super_admin'), 'super_admin'),
   _PromptTourCase('service settings', serviceSettingsTour, 'overall_leader'),
+  _PromptTourCase('service settings for super admin', serviceSettingsTour, 'super_admin'),
   _PromptTourCase('structure settings', structureSettingsTour, 'overall_leader'),
   _PromptTourCase('service branding', serviceBrandingTour, 'overall_leader'),
+  _PromptTourCase('structure settings for overall helper', structureSettingsTour, 'overall_helper'),
   _PromptTourCase('system settings', systemSettingsTour, 'class_servant'),
   _PromptTourCase('account settings', accountSettingsTour, 'class_servant'),
   _PromptTourCase('student notebook', spiritualNotebookStudentTour, 'class_servant'),
   _PromptTourCase('class students', StudentsTours.classStudentsTour(), 'class_servant'),
   _PromptTourCase('add student', StudentsTours.addStudentTour(), 'overall_leader'),
   _PromptTourCase('student details without edit permission', StudentsTours.studentDetailsTour(canEdit: false), 'class_servant'),
+  _PromptTourCase('student details with approve permission', StudentsTours.studentDetailsTour(canEdit: false, canApprove: true), 'overall_leader'),
   _PromptTourCase('Excel import', StudentsTours.importStudentsExcelTour(), 'overall_leader'),
   _PromptTourCase('sync center', syncCenterTour, 'class_servant'),
   _PromptTourCase('sync conflicts', syncConflictTour, 'class_servant'),
@@ -119,40 +124,49 @@ void main() {
     );
   }
 
-  testWidgets(
-    'current-screen help menu replays the active screen with auto tours disabled',
-    (tester) async {
-      final testCase = _promptCases.first;
-      SharedPreferences.setMockInitialValues({
-        TourPreferences.autoToursEnabledKey: false,
-      });
-      TourRuntime? runtime;
+  for (final testCase in _promptCases) {
+    testWidgets(
+      'PROMPT current-screen help menu replays ${testCase.name} with auto tours disabled',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          TourPreferences.autoToursEnabledKey: false,
+        });
+        TourRuntime? runtime;
 
-      await tester.pumpWidget(
-        _host(testCase, onRuntime: (value) => runtime = value),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('ابدأ جولة سريعة'), findsOneWidget);
+        await tester.pumpWidget(
+          _host(testCase, onRuntime: (value) => runtime = value),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('ابدأ جولة سريعة'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('المساعدة'));
-      await tester.pumpAndSettle();
-      expect(find.text('جولة هذه الشاشة'), findsOneWidget);
-      expect(find.text('مركز المساعدة'), findsOneWidget);
+        await tester.tap(find.byTooltip('المساعدة'));
+        await tester.pumpAndSettle();
+        expect(find.text('جولة هذه الشاشة'), findsOneWidget);
+        expect(find.text('مركز المساعدة'), findsOneWidget);
 
-      await tester.tap(find.text('جولة هذه الشاشة'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('جولة هذه الشاشة'));
+        await tester.pumpAndSettle();
 
-      expect(runtime!.runner.isRunning, isTrue);
-      expect(find.text('ابدأ جولة سريعة'), findsNothing);
-      expect(
-        runtime!.preferences.isSeen(testCase.tour.screenId, testCase.role),
-        isTrue,
-      );
+        expect(runtime!.runner.isRunning, isTrue);
+        expect(find.text('ابدأ جولة سريعة'), findsNothing);
+        expect(
+          runtime!.preferences.isSeen(testCase.tour.screenId, testCase.role),
+          isTrue,
+        );
 
-      await tester.tap(find.text('تخطي الجولة'));
-      await tester.pumpAndSettle();
-    },
-  );
+        await tester.tap(find.text('تخطي الجولة'));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _host(testCase, onRuntime: (value) => runtime = value),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('ابدأ جولة سريعة'), findsNothing);
+      },
+    );
+  }
 
   testWidgets('dismissing a PROMPT is remembered on the next visit', (tester) async {
     final testCase = _promptCases.first;

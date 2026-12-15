@@ -1,12 +1,5 @@
 import 'package:church_service_management_system/app/app_shell.dart';
 import 'package:church_service_management_system/core/tour/tour.dart';
-import 'package:church_service_management_system/features/attendance/presentation/tours/attendance_tours.dart';
-import 'package:church_service_management_system/features/follow_up/presentation/tours/follow_up_tours.dart';
-import 'package:church_service_management_system/features/reports/presentation/tours/reports_tours.dart';
-import 'package:church_service_management_system/features/service/presentation/tours/dashboard_tours.dart';
-import 'package:church_service_management_system/features/spiritual_notebook/presentation/tours/notebook_tours.dart';
-import 'package:church_service_management_system/features/students/presentation/tours/students_tours.dart';
-import 'package:church_service_management_system/features/weekly_prep/presentation/tours/weekly_prep_tours.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -225,6 +218,45 @@ void main() {
       }
     },
   );
+
+  for (final testCase in _cases()) {
+    testWidgets(
+      'AUTO current-screen menu replays ${testCase.name} with auto tours disabled',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          TourPreferences.autoToursEnabledKey: false,
+        });
+        TourRuntime? runtime;
+
+        await tester.pumpWidget(
+          _host(
+            testCase,
+            mode: TourLaunchMode.automatic,
+            onRuntime: (value) => runtime = value,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(runtime!.runner.isRunning, isFalse);
+
+        await tester.tap(find.byTooltip('المساعدة'));
+        await tester.pumpAndSettle();
+        expect(find.text('جولة هذه الشاشة'), findsOneWidget);
+        expect(find.text('مركز المساعدة'), findsOneWidget);
+
+        await tester.tap(find.text('جولة هذه الشاشة'));
+        await tester.pumpAndSettle();
+
+        expect(runtime!.runner.isRunning, isTrue);
+        expect(
+          runtime!.preferences.isSeen(testCase.tour.screenId, testCase.role),
+          isTrue,
+        );
+
+        await tester.tap(find.text('تخطي الجولة'));
+        await tester.pumpAndSettle();
+      },
+    );
+  }
 
   testWidgets(
     'AUTO tour does not restart after it is manually replayed and finished',

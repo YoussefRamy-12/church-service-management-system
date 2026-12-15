@@ -32,100 +32,97 @@ void main() {
     }
 
     // A launch marker must be in the file that actually hosts the screen.
-    // AppShell centralizes the service-route hosts; nested pushed pages own
-    // their own TourScreenHost wrappers.
-    const launchSites = <String, (String, String)>{
-      'dashboard': ('lib/app/app_shell.dart', 'dashboardTourForRole(role)'),
-      'stage_dashboard': ('lib/app/app_shell.dart', 'stageDashboardTour'),
-      'class_dashboard': ('lib/app/app_shell.dart', 'classDashboardTour'),
-      'students': (
-        'lib/app/app_shell.dart',
-        'StudentsTours.studentsTour(canAdd: canAddStudents)',
-      ),
-      'attendance_meeting_list': ('lib/app/app_shell.dart', 'meetingListTour'),
+    // AppShell owns most service-route hosts. Dashboard and students use
+    // page-owned AUTO launchers because they wait for page-specific data targets.
+    const launchSites = <String, (String, String, bool)>{
+      'dashboard': ('lib/features/service/presentation/service_dashboard_page.dart', '_startDashboardTourWhenReady', false, true),
+      'stage_dashboard': ('lib/app/app_shell.dart', 'stageDashboardTour', true),
+      'class_dashboard': ('lib/app/app_shell.dart', 'classDashboardTour', true),
+      'students': ('lib/features/students/presentation/students_page.dart', '_startStudentsTourWhenReady', false, true),
+      'attendance_meeting_list': ('lib/app/app_shell.dart', 'meetingListTour', true),
       'attendance_class_picker': (
         'lib/app/app_shell.dart',
         'attendanceClassPickerTour',
-      ),
-      'attendance_session': ('lib/app/app_shell.dart', 'attendanceSessionTour'),
+      , true),
+      'attendance_session': ('lib/app/app_shell.dart', 'attendanceSessionTour', true),
       'attendance_meeting_schedules': (
         'lib/app/app_shell.dart',
         'meetingSchedulesTour',
-      ),
+      , true),
       'attendance_qr_scan': (
         'lib/features/attendance/presentation/qr_scan_page.dart',
         'tour: qrScanTour',
-      ),
-      'follow_up_hub': ('lib/app/app_shell.dart', 'followUpHubTour'),
+      , true),
+      'follow_up_hub': ('lib/app/app_shell.dart', 'followUpHubTour', true),
       'follow_up_create': (
         'lib/features/follow_up/presentation/pages/create_follow_up_case_page.dart',
         'tour: createFollowUpCaseTour',
-      ),
+      , true),
       'follow_up_details': (
         'lib/features/follow_up/presentation/pages/follow_up_case_details_page.dart',
         'tour: followUpCaseDetailsTour',
-      ),
+      , true),
       'spiritual_notebook': (
         'lib/app/app_shell.dart',
         'spiritualNotebookTour',
-      ),
+      , true),
       'spiritual_notebook_student': (
         'lib/app/app_shell.dart',
         'spiritualNotebookStudentTour',
-      ),
-      'weekly_prep': ('lib/app/app_shell.dart', 'weeklyPrepTour'),
-      'reports': ('lib/app/app_shell.dart', 'reportsTour'),
-      'servants': ('lib/app/app_shell.dart', 'servantsTourForRole(role)'),
-      'export': ('lib/app/app_shell.dart', 'tour: exportTour'),
-      'graduation': ('lib/app/app_shell.dart', 'tour: graduationTour'),
+      , true),
+      'weekly_prep': ('lib/app/app_shell.dart', 'weeklyPrepTour', true),
+      'reports': ('lib/app/app_shell.dart', 'reportsTour', true),
+      'servants': ('lib/app/app_shell.dart', 'servantsTourForRole(role)', true),
+      'export': ('lib/app/app_shell.dart', 'tour: exportTour', true),
+      'graduation': ('lib/app/app_shell.dart', 'tour: graduationTour', true),
       'service_settings': (
         'lib/app/app_shell.dart',
         'serviceSettingsTour',
-      ),
+      , true),
       'structure_settings': (
         'lib/app/app_shell.dart',
         'structureSettingsTour',
-      ),
+      , true),
       'service_branding': (
         'lib/app/app_shell.dart',
         'serviceBrandingTour',
-      ),
+      , true),
       'system_settings': (
         'lib/app/app_shell.dart',
         'systemSettingsTour',
-      ),
+      , true),
       'account_settings': (
         'lib/app/app_shell.dart',
         'accountSettingsTour',
-      ),
-      'help': ('lib/app/app_shell.dart', 'helpTour'),
-      'session_gate': ('lib/app/app.dart', 'tour: sessionGateTour'),
+      , true),
+      'help': ('lib/app/app_shell.dart', 'helpTour', true),
+      'session_gate': ('lib/app/app.dart', 'tour: sessionGateTour', true),
       'system_admin_home': (
         'lib/app/app.dart',
         'tour: systemAdminHomeTour',
-      ),
+      , true),
       'servant_registration_requests': (
         'lib/app/app.dart',
         'tour: servantRegistrationRequestsTour',
-      ),
-      'sync_center': ('lib/app/app.dart', 'tour: syncCenterTour'),
-      'sync_conflicts': ('lib/app/app.dart', 'tour: syncConflictTour'),
+      , true),
+      'sync_center': ('lib/app/app.dart', 'tour: syncCenterTour', true),
+      'sync_conflicts': ('lib/app/app.dart', 'tour: syncConflictTour', true),
       'class_students': (
         'lib/features/students/presentation/class_students_page.dart',
         'StudentsTours.classStudentsTour()',
-      ),
+      , true),
       'add_student': (
         'lib/features/students/presentation/add_student_page.dart',
         'StudentsTours.addStudentTour()',
-      ),
+      , true),
       'student_details': (
         'lib/features/students/presentation/student_details_page.dart',
         'StudentsTours.studentDetailsTour(canEdit: canEdit)',
-      ),
+      , true),
       'import_students_excel': (
         'lib/features/students/presentation/import_students_excel_page.dart',
         'StudentsTours.importStudentsExcelTour()',
-      ),
+      , true),
     };
 
     const explicitExclusions = <String, String>{
@@ -162,11 +159,24 @@ void main() {
         contains(entry.value.$2),
         reason: '${entry.key} launch marker is no longer present.',
       );
-      expect(
-        source,
-        contains('TourScreenHost('),
-        reason: '${entry.key} must be hosted by TourScreenHost.',
-      );
+      if (entry.value.$3) {
+        expect(
+          source,
+          contains('TourScreenHost('),
+          reason: '${entry.key} must be hosted by TourScreenHost.',
+        );
+      } else {
+        expect(
+          source,
+          contains('runtime.registerScreen('),
+          reason: '${entry.key} must register its page-owned launch point.',
+        );
+        expect(
+          source,
+          contains('runtime.start('),
+          reason: '${entry.key} must start through TourRuntime.',
+        );
+      }
     }
 
     expect(explicitExclusions.values.every((reason) => reason.isNotEmpty), isTrue);
