@@ -154,7 +154,7 @@ class TourRunner with WidgetsBindingObserver {
       while (_queue.isNotEmpty && !_isDisposed) {
         final next = _queue.removeFirst();
         final lastFinished = _lastTourFinishedAt;
-        if (lastFinished != null) {
+        if (!next.forceReplay && lastFinished != null) {
           final remaining =
               _betweenToursCooldown - DateTime.now().difference(lastFinished);
           if (remaining > Duration.zero) await Future<void>.delayed(remaining);
