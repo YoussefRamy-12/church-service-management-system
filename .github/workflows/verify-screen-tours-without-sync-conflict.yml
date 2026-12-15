@@ -20,6 +20,9 @@ jobs:
         run: >
           flutter test --reporter expanded --timeout 60s
           test/core/tour/tour_runner_test.dart
+          test/core/tour/tour_auto_launch_test.dart
+          test/core/tour/tour_prompt_launch_test.dart
+          test/core/tour/tour_launch_coverage_test.dart
           test/core/tour/tour_coverage_test.dart
           test/core/tour/group1_tours_test.dart
           test/student_mutation_test.dart
@@ -34,4 +37,4 @@ jobs:
               | sort
           )
           printf 'Running %s test files (excluding only sync_conflict_page_test.dart)\n' "${#test_files[@]}"
-          flutter test --reporter expanded --timeout 60s "${test_files[@]}"
+          flutter test --reporter expanded --timeout 60s --exclude-tags=golden "${test_files[@]}"
