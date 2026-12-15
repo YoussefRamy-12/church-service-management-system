@@ -37,7 +37,7 @@ class SupabaseSeasonResetRepository implements SeasonResetRepository {
         pointsCleared: _asInt(data['points_cleared']),
       );
     } on FunctionException catch (error) {
-      throw _exceptionFromPayload(error.details);
+      throw _exceptionFromPayload(error.details, status: error.status);
     } on PointsSeasonResetException {
       rethrow;
     } catch (_) {
@@ -45,9 +45,24 @@ class SupabaseSeasonResetRepository implements SeasonResetRepository {
     }
   }
 
-  PointsSeasonResetException _exceptionFromPayload(Object? payload) {
+  PointsSeasonResetException _exceptionFromPayload(
+    Object? payload, {
+    int? status,
+  }) {
     final map = payload is Map ? payload : const <Object?, Object?>{};
     final code = map['error']?.toString();
+    if (code == null && status == 401) {
+      return const PointsSeasonResetNotSignedInException();
+    }
+    if (code == null && status == 403) {
+      return const PointsSeasonResetUnauthorizedException();
+    }
+    if (code == null && status == 429) {
+      return const PointsSeasonResetTooManyAttemptsException();
+    }
+    if (code == null && status == 409) {
+      return const PointsSeasonResetNoOpenSeasonException();
+    }
     return switch (code) {
       'PASSWORD_VERIFICATION_FAILED' =>
         const PointsSeasonResetWrongPasswordException(),

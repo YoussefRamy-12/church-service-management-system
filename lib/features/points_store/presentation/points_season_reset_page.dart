@@ -150,11 +150,24 @@ class _PointsSeasonResetPageState extends ConsumerState<PointsSeasonResetPage> {
         const SnackBar(content: Text('تم بدء موسم نقاط جديد بنجاح.')),
       );
     } catch (error) {
-      if (mounted) setState(() => _error = pointsSeasonResetErrorMessage(error));
+      if (!mounted) return;
+      Object displayError = error;
+      try {
+        if (!await ref.read(pointsAnalyticsConnectivityProvider).isOnline) {
+          displayError = const PointsSeasonResetOfflineException();
+        }
+      } catch (_) {
+        displayError = const PointsSeasonResetOfflineException();
+      }
+      if (mounted) {
+        setState(() => _error = pointsSeasonResetErrorMessage(displayError));
+      }
     } finally {
-      _nameController.clear();
-      _passwordController.clear();
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        _nameController.clear();
+        _passwordController.clear();
+        setState(() => _saving = false);
+      }
     }
   }
 
