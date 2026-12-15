@@ -5,6 +5,8 @@ class ServantsTourIds {
 
   static const addServant = 'servants_add_button';
   static const filterButton = 'servants_filter_button';
+  static const addButton = addServant;
+  static const filterBar = filterButton;
   static const firstRow = 'servants_first_row';
 }
 

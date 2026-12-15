@@ -7,6 +7,7 @@ class ReportsTourIds {
   static const filterBar = 'reports_filter_bar';
   static const exportButton = 'reports_export_button';
   static const summaryCards = 'reports_summary_cards';
+  static const studentDetailSummary = 'student_analytics_detail_summary';
 }
 
 final ScreenTour reportsTour = ScreenTour(

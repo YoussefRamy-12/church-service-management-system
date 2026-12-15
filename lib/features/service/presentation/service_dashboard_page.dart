@@ -176,7 +176,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 900;
               final isMobile = constraints.maxWidth < 600;
-              final isCompactTour = constraints.maxWidth < 1100;
 
               final tour = role != null ? dashboardTourForRole(role) : null;
               if (_scopeLoaded &&
@@ -188,7 +187,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                 WidgetsBinding.instance.addPostFrameCallback((_) async {
                   if (!mounted) return;
                   final prefs = await SharedPreferences.getInstance();
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   final runner = TourRunner(preferences: TourPreferences(prefs));
                   await runner.enqueue(context, tour, role: role);
                 });

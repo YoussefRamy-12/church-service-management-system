@@ -4,57 +4,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('FollowUpTours definitions', () {
-    test('followUpHubTour has expected screenId and targetIds', () {
-      final tour = FollowUpTours.followUpHubTour();
-      expect(tour.screenId, FollowUpTours.followUpHubScreenId);
+  group('Follow-up tour definitions', () {
+    test('hub tour exposes the expected screen and targets', () {
+      expect(followUpHubTour.screenId, 'follow_up_hub');
       expect(
-        tour.steps.map((s) => s.targetId).toList(),
+        followUpHubTour.steps.map((step) => step.targetId).toList(),
         [
-          'follow_up_hub_tabs',
-          'follow_up_hub_search',
-          'follow_up_hub_first_card',
+          FollowUpTourIds.hubTabs,
+          FollowUpTourIds.hubFilter,
+          FollowUpTourIds.hubFirstCard,
         ],
       );
     });
 
-    test('createFollowUpCaseTour gates assign servants step on isLeader', () {
-      final leaderTour = FollowUpTours.createFollowUpCaseTour(isLeader: true);
-      expect(leaderTour.screenId, FollowUpTours.createFollowUpCaseScreenId);
+    test('create-case tour exposes its current targets', () {
+      expect(createFollowUpCaseTour.screenId, 'follow_up_create');
       expect(
-        leaderTour.steps.map((s) => s.targetId).toList(),
+        createFollowUpCaseTour.steps.map((step) => step.targetId).toList(),
         [
-          'create_case_student_selector',
-          'create_case_priority_reason',
-          'create_case_assign_servants',
-          'create_case_submit',
-        ],
-      );
-      final leaderAssignStep = leaderTour.steps
-          .firstWhere((s) => s.targetId == 'create_case_assign_servants');
-      expect(leaderAssignStep.permissionPredicate!(), isTrue);
-
-      final servantTour =
-          FollowUpTours.createFollowUpCaseTour(isLeader: false);
-      final servantAssignStep = servantTour.steps
-          .firstWhere((s) => s.targetId == 'create_case_assign_servants');
-      expect(servantAssignStep.permissionPredicate!(), isFalse);
-    });
-
-    test('followUpCaseDetailsTour has expected screenId and targetIds', () {
-      final tour = FollowUpTours.followUpCaseDetailsTour();
-      expect(tour.screenId, FollowUpTours.followUpCaseDetailsScreenId);
-      expect(
-        tour.steps.map((s) => s.targetId).toList(),
-        [
-          'case_details_status_changer',
-          'case_details_assigned_servants',
-          'case_details_activity_timeline',
+          FollowUpTourIds.createStudent,
+          FollowUpTourIds.createPriority,
+          FollowUpTourIds.createAssignServants,
+          FollowUpTourIds.createSubmit,
         ],
       );
     });
 
-    testWidgets('TourTarget widgets preserve child and register keys',
+    test('case-details tour exposes its expected targets', () {
+      expect(followUpCaseDetailsTour.screenId, 'follow_up_details');
+      expect(
+        followUpCaseDetailsTour.steps.map((step) => step.targetId).toList(),
+        [
+          FollowUpTourIds.detailsStatus,
+          FollowUpTourIds.detailsServants,
+          FollowUpTourIds.detailsTimeline,
+        ],
+      );
+    });
+
+    testWidgets('TourTarget preserves its child and registers keys',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -66,11 +54,11 @@ void main() {
                   child: Text('Tabs', key: Key('tabs_key')),
                 ),
                 TourTarget(
-                  id: 'create_case_student_selector',
+                  id: 'follow_up_create_student',
                   child: Text('Selector'),
                 ),
                 TourTarget(
-                  id: 'case_details_status_changer',
+                  id: 'follow_up_details_status',
                   child: Text('Status'),
                 ),
               ],

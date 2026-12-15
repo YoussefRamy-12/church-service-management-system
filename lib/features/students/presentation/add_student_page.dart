@@ -793,7 +793,8 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                   }
                                   return null;
                                 },
-                                textInputAction: TextInputAction.next,
+                                  textInputAction: TextInputAction.next,
+                                ),
                               ),
                               const SizedBox(height: 16),
                               LayoutBuilder(
@@ -1177,7 +1178,6 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                 ),
                                 keyboardType: TextInputType.phone,
                                 textInputAction: TextInputAction.next,
-                              ),
                               ),
                               const SizedBox(height: 14),
                               LayoutBuilder(

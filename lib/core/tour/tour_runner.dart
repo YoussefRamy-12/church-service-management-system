@@ -73,6 +73,8 @@ class TourRunner with WidgetsBindingObserver {
       if (preferences.isSeen(tour.screenId, role)) return;
     }
 
+    if (!context.mounted) return;
+
     if (tour.rolePredicate != null && !tour.rolePredicate!(role)) {
       return;
     }
