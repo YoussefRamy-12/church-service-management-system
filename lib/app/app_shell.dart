@@ -140,6 +140,7 @@ class AppShell extends ConsumerWidget {
       ],
     );
 
+    // Shell targets live in the parent registry; routed pages can nest their own.
     return TourRegistryScope(
       child: Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
