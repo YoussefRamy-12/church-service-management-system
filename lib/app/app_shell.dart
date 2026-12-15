@@ -248,13 +248,16 @@ class AppShell extends ConsumerWidget {
             ),
           ),
         Expanded(
-          child: _buildScreenTourHost(
-            location: location,
-            serviceId: serviceId,
+          child: TourRoleScope(
             role: isSuperAdmin ? 'super_admin' : (role ?? 'authenticated'),
-            canAddStudents:
-                isSuperAdmin || (profile != null && profile.isActive),
-            child: child,
+            child: _buildScreenTourHost(
+              location: location,
+              serviceId: serviceId,
+              role: isSuperAdmin ? 'super_admin' : (role ?? 'authenticated'),
+              canAddStudents:
+                  isSuperAdmin || (profile != null && profile.isActive),
+              child: child,
+            ),
           ),
         ),
       ],
