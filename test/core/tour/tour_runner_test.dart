@@ -219,6 +219,39 @@ void main() {
     expect(runner.isRunning, isFalse);
   });
 
+
+  testWidgets('system Back closes the active tour without popping the screen', (tester) async {
+    const tour = ScreenTour(
+      screenId: 'system_back_test',
+      steps: [
+        TourStepDef(
+          targetId: 'target_1',
+          titleAr: 'اختبار الرجوع',
+          bodyAr: 'زر الرجوع يغلق الجولة فقط.',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      buildHarness(
+        size: const Size(390, 844),
+        textScale: 1.0,
+        onReady: (ctx) => runner.enqueue(ctx, tour, role: 'admin'),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('start_tour_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اختبار الرجوع'), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+
+    expect(runner.isRunning, isFalse);
+    expect(find.text('اختبار الرجوع'), findsNothing);
+    expect(find.byKey(const Key('start_tour_btn')), findsOneWidget);
+  });
+
   testWidgets('Esc key closes active tour', (tester) async {
     const tour = ScreenTour(
       screenId: 'esc_test',
