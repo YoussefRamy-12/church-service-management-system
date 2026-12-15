@@ -72,7 +72,7 @@ import 'ui/responsive.dart';
     return (tour: reportsTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);
   }
   if (path == '/prep') {
-    return (tour: weeklyPrepTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
+    return (tour: weeklyPrepTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/spiritual-notebook') {
     return (tour: spiritualNotebookTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
