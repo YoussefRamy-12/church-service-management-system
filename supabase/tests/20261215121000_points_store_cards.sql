@@ -91,19 +91,25 @@ UNION ALL SELECT membership_inactive,student_inactive,service_a,class_a,'inactiv
 -- Service B has a separate membership wallet: earned 40; spend 10 = balance 30.
 INSERT INTO public.points_transactions (
  service_id,service_student_id,season_id,transaction_type,points,
- operation_id,description,performed_by
+ source_type,source_id,operation_id,description,performed_by
 )
-SELECT p.service_a,p.membership_a,ps.id,'earn',100,p.operation_a,'Cards earn A',p.admin_a
+SELECT p.service_a,p.membership_a,ps.id,'earn',100,
+ 'cards_test_earn',pg_catalog.gen_random_uuid(),p.operation_a,'Cards earn A',p.admin_a
 FROM points_cards_test_ids p JOIN public.points_seasons ps ON ps.service_id=p.service_a AND ps.ended_at IS NULL
-UNION ALL SELECT p.service_a,p.membership_a,ps.id,'adjustment',5,p.operation_b,'Cards adjustment A',p.admin_a
+UNION ALL SELECT p.service_a,p.membership_a,ps.id,'adjustment',5,
+ NULL,NULL,p.operation_b,'Cards adjustment A',p.admin_a
 FROM points_cards_test_ids p JOIN public.points_seasons ps ON ps.service_id=p.service_a AND ps.ended_at IS NULL
-UNION ALL SELECT p.service_a,p.membership_a,ps.id,'spend',20,p.operation_c,'Cards spend A',p.admin_a
+UNION ALL SELECT p.service_a,p.membership_a,ps.id,'spend',20,
+ NULL,NULL,p.operation_c,'Cards spend A',p.admin_a
 FROM points_cards_test_ids p JOIN public.points_seasons ps ON ps.service_id=p.service_a AND ps.ended_at IS NULL
-UNION ALL SELECT p.service_a,p.membership_a,ps.id,'refund',5,p.operation_d,'Cards refund A',p.admin_a
+UNION ALL SELECT p.service_a,p.membership_a,ps.id,'refund',5,
+ 'points_spend_refund',pg_catalog.gen_random_uuid(),p.operation_d,'Cards refund A',p.admin_a
 FROM points_cards_test_ids p JOIN public.points_seasons ps ON ps.service_id=p.service_a AND ps.ended_at IS NULL
-UNION ALL SELECT p.service_b,p.membership_b,ps.id,'earn',40,p.operation_e,'Cards earn B',p.admin_b
+UNION ALL SELECT p.service_b,p.membership_b,ps.id,'earn',40,
+ 'cards_test_earn',pg_catalog.gen_random_uuid(),p.operation_e,'Cards earn B',p.admin_b
 FROM points_cards_test_ids p JOIN public.points_seasons ps ON ps.service_id=p.service_b AND ps.ended_at IS NULL
-UNION ALL SELECT p.service_b,p.membership_b,ps.id,'spend',10,p.operation_f,'Cards spend B',p.admin_b
+UNION ALL SELECT p.service_b,p.membership_b,ps.id,'spend',10,
+ NULL,NULL,p.operation_f,'Cards spend B',p.admin_b
 FROM points_cards_test_ids p JOIN public.points_seasons ps ON ps.service_id=p.service_b AND ps.ended_at IS NULL;
 
 -- 301 active students in a single class prove the server-side limit.

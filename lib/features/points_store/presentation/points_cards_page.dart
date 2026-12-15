@@ -58,6 +58,13 @@ class _PointsCardsPageState extends ConsumerState<PointsCardsPage> {
     }
   }
 
+  String? get _selectedClassName {
+    for (final item in _classes) {
+      if (item.id == _selectedClassId) return item.name;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final access = ref.watch(
@@ -126,10 +133,7 @@ class _PointsCardsPageState extends ConsumerState<PointsCardsPage> {
                         : _selectedClassId,
                     className: _selectedClassId == _allClasses
                         ? 'كل الفصول'
-                        : _classes
-                            .where((item) => item.id == _selectedClassId)
-                            .firstOrNull
-                            ?.name,
+                        : _selectedClassName,
                   ),
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   label: const Text('تصدير بطاقات النقاط'),
