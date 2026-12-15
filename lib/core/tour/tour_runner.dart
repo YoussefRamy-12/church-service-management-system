@@ -76,13 +76,6 @@ class TourRunner with WidgetsBindingObserver {
     final replayRequested = await preferences.consumeReplayNextTour();
     final shouldForceReplay = forceReplay || replayRequested;
 
-    if (shouldForceReplay) {
-      await preferences.clearSeen(tour.screenId, role);
-    } else {
-      if (!preferences.autoToursEnabled) return;
-      if (preferences.isSeen(tour.screenId, role)) return;
-    }
-
     if (!context.mounted) return;
 
     if (tour.rolePredicate != null && !tour.rolePredicate!(role)) {
@@ -95,6 +88,15 @@ class TourRunner with WidgetsBindingObserver {
           (item) => item.tour.screenId == tour.screenId && item.role == role,
         );
     if (alreadyQueued) return;
+
+    if (shouldForceReplay) {
+      await preferences.clearSeen(tour.screenId, role);
+    } else {
+      if (!preferences.autoToursEnabled) return;
+      if (preferences.isSeen(tour.screenId, role)) return;
+    }
+
+    if (!context.mounted) return;
 
     _queue.add(_QueuedTour(
       context: context,
