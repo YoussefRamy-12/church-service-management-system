@@ -102,6 +102,14 @@ void main() {
       ).groupValue,
       PointsCardsMetric.currentBalance,
     );
+    await tester.tap(find.byKey(const Key('points_cards_metric_earned')));
+    await tester.pump();
+    expect(
+      tester.widget<RadioListTile<PointsCardsMetric>>(
+        find.byKey(const Key('points_cards_metric_earned')),
+      ).groupValue,
+      PointsCardsMetric.seasonEarned,
+    );
   });
 
   testWidgets('offline export shows the required Arabic message', (tester) async {

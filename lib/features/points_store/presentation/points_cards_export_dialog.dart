@@ -111,8 +111,9 @@ class _PointsCardsExportDialogState
         filename: 'points-cards-${safeService.isEmpty ? 'service' : safeService}-$date.pdf',
       );
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('تم إنشاء بطاقات النقاط لعدد ${ordered.length} طالب.')),
       );
     } catch (error) {
