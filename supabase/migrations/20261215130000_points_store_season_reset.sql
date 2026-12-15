@@ -183,3 +183,6 @@ COMMENT ON TABLE public.points_reset_attempts IS
   'Service-role-only password verification attempts used to throttle season resets.';
 COMMENT ON FUNCTION public.reset_points_season_for_actor(uuid, uuid) IS
   'Atomically closes the current points season, opens a new season, and writes an audit row. Service-role only; actor UUID is independently authorized.';
+
+COMMENT ON FUNCTION public.reset_points_season(uuid) IS
+  'Legacy service_role-only reset RPC retained unchanged for compatibility. The password-verifying Edge Function uses reset_points_season_for_actor(uuid, uuid), which performs actor-ID authorization and writes the reset audit row.';
