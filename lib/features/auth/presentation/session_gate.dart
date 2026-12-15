@@ -157,17 +157,23 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const TourTarget(
+        title: TourTarget(
           id: AuthAdminTourIds.servicePickerHeader,
-          child: Text('اختر الخدمة'),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 28),
+            child: const Text('اختر الخدمة'),
+          ),
         ),
         actions: [
-          IconButton(
-            tooltip: 'تسجيل الخروج',
-            onPressed: () async {
-              await signOutAndGoToLogin(ref, context);
-            },
-            icon: const Icon(Icons.logout_rounded),
+          TourTarget(
+            id: AuthAdminTourIds.servicePickerLogout,
+            child: IconButton(
+              tooltip: 'تسجيل الخروج',
+              onPressed: () async {
+                await signOutAndGoToLogin(ref, context);
+              },
+              icon: const Icon(Icons.logout_rounded),
+            ),
           ),
         ],
       ),
@@ -238,7 +244,7 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
                             ? serviceState.value
                             : null;
                         final name = service?.name ?? 'الخدمة';
-                        return Card(
+                        final card = Card(
                           key: Key('session_service_${profile.serviceId}'),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(12),
@@ -302,6 +308,12 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
                             ),
                           ),
                         );
+                        return index == 0
+                            ? TourTarget(
+                                id: AuthAdminTourIds.servicePickerFirstCard,
+                                child: card,
+                              )
+                            : card;
                       },
                     );
                   },

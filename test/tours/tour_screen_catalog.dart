@@ -83,6 +83,7 @@ import 'package:church_service_management_system/features/weekly_prep/presentati
 import 'package:church_service_management_system/features/weekly_prep/presentation/weekly_prep_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -1086,22 +1087,24 @@ final List<TourScreenEntry> tourScreenCatalog = <TourScreenEntry>[
     inAppShell: false,
     mode: TourLaunchMode.prompt,
     resolveTour: (_) => sessionGateTour,
-    buildPage: (_) => const SessionGate(),
-    extraOverrides: (_, _) => [
-      currentSessionIdentityProvider.overrideWith(
-        (_) async => MultiServiceServantIdentity([
-          profileForRole('overall_leader'),
-          const ServantProfile(
-            id: 'servant-other',
-            authUserId: 'user-ol',
-            serviceId: 'service-2',
-            name: 'أبانوب عادل',
-            role: 'overall_leader',
-            accountStatus: 'active',
-          ),
-        ]),
-      ),
-    ],
+    buildPage: (_) => ProviderScope(
+      overrides: [
+        currentSessionIdentityProvider.overrideWith(
+          (_) async => MultiServiceServantIdentity([
+            profileForRole('overall_leader'),
+            const ServantProfile(
+              id: 'servant-other',
+              authUserId: 'user-ol',
+              serviceId: 'service-2',
+              name: 'أبانوب عادل',
+              role: 'overall_leader',
+              accountStatus: 'active',
+            ),
+          ]),
+        ),
+      ],
+      child: const SessionGate(),
+    ),
   ),
   TourScreenEntry(
     screenId: 'system_admin_home',

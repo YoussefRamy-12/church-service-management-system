@@ -193,6 +193,14 @@ Future<void> validateScreenTourRun({
     }
 
     if (runtime == null) {
+      _drainFlutterErrors(
+        capturedErrors,
+        entry.screenId,
+        role,
+        config,
+        '*',
+        violations,
+      );
       addViolation('*', 'V7_TOUR_NEVER_STARTED', 'TourRuntime failed to initialize');
       return;
     }

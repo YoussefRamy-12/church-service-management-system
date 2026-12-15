@@ -346,9 +346,12 @@ class _ServantRegistrationRequestsPageState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const TourTarget(
+      title: TourTarget(
         id: AuthAdminTourIds.registrationRequestsOverview,
-        child: Text('طلبات تسجيل الخدام'),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 28),
+          child: const Text('طلبات تسجيل الخدام'),
+        ),
       ),
       leading: IconButton(
         tooltip: 'لوحة مسؤول النظام',
@@ -356,10 +359,13 @@ class _ServantRegistrationRequestsPageState
         icon: const Icon(Icons.arrow_back_rounded),
       ),
       actions: [
-        IconButton(
-          tooltip: 'تحديث',
-          onPressed: _reload,
-          icon: const Icon(Icons.refresh_rounded),
+        TourTarget(
+          id: AuthAdminTourIds.registrationRefreshButton,
+          child: IconButton(
+            tooltip: 'تحديث',
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
         ),
       ],
     ),
@@ -409,10 +415,11 @@ class _ServantRegistrationRequestsPageState
                 (request['phone'] as String? ?? '').trim().isNotEmpty &&
                 request['birth_date'] != null &&
                 (request['work_study'] as String? ?? '').trim().isNotEmpty;
-            return Card(
+            final card = Card(
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 10),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const CircleAvatar(
                       child: Icon(Icons.person_outline_rounded),
@@ -457,41 +464,56 @@ class _ServantRegistrationRequestsPageState
                               );
                             },
                           ),
-                          const SizedBox(height: 4),
-                          StatusChip(
-                            status: status == 'pending'
-                                ? AppStatus.pending
-                                : status == 'rejected'
-                                ? AppStatus.conflict
-                                : AppStatus.synced,
-                            label: _statusLabel(status),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              StatusChip(
+                                status: status == 'pending'
+                                    ? AppStatus.pending
+                                    : status == 'rejected'
+                                    ? AppStatus.conflict
+                                    : AppStatus.synced,
+                                label: _statusLabel(status),
+                              ),
+                              if (pending || status == 'enrolled')
+                                FilledButton.tonalIcon(
+                                  key: Key(
+                                    'enroll_servant_${request['auth_user_id']}',
+                                  ),
+                                  onPressed: profileComplete
+                                      ? () => _enroll(request)
+                                      : null,
+                                  icon: const Icon(Icons.add_business_rounded),
+                                  label: Text(
+                                    status == 'enrolled'
+                                        ? 'تعديل أو إضافة خدمات'
+                                        : 'ربط بخدمة',
+                                  ),
+                                ),
+                              if (pending)
+                                IconButton(
+                                  tooltip: 'رفض الطلب',
+                                  onPressed: () => _reject(request),
+                                  icon: const Icon(Icons.person_off_outlined),
+                                ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    if (pending || status == 'enrolled')
-                      FilledButton.tonalIcon(
-                        key: Key('enroll_servant_${request['auth_user_id']}'),
-                        onPressed: profileComplete
-                            ? () => _enroll(request)
-                            : null,
-                        icon: const Icon(Icons.add_business_rounded),
-                        label: Text(
-                          status == 'enrolled'
-                              ? 'تعديل أو إضافة خدمات'
-                              : 'ربط بخدمة',
-                        ),
-                      ),
-                    if (pending)
-                      IconButton(
-                        tooltip: 'رفض الطلب',
-                        onPressed: () => _reject(request),
-                        icon: const Icon(Icons.person_off_outlined),
-                      ),
                   ],
                 ),
               ),
             );
+            return index == 0
+                ? TourTarget(
+                    id: AuthAdminTourIds.registrationFirstCard,
+                    child: card,
+                  )
+                : card;
           },
         );
       },

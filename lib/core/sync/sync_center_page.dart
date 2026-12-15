@@ -64,9 +64,12 @@ class _SyncCenterPageState extends ConsumerState<SyncCenterPage> {
     final offlineSyncEnabled = ref.watch(offlineSyncEnabledProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const TourTarget(
+        title: TourTarget(
           id: SyncTourIds.syncCenterOverview,
-          child: Text('مركز المزامنة'),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 28),
+            child: const Text('مركز المزامنة'),
+          ),
         ),
       ),
       body: AppContent(
@@ -96,10 +99,13 @@ class _SyncCenterPageState extends ConsumerState<SyncCenterPage> {
                   Row(
                     children: [
                       Expanded(
-                        child: _CountCard(
-                          icon: Icons.cloud_upload_outlined,
-                          title: 'بانتظار المزامنة',
-                          count: pendingCount,
+                        child: TourTarget(
+                          id: SyncTourIds.syncPendingCard,
+                          child: _CountCard(
+                            icon: Icons.cloud_upload_outlined,
+                            title: 'بانتظار المزامنة',
+                            count: pendingCount,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -113,20 +119,23 @@ class _SyncCenterPageState extends ConsumerState<SyncCenterPage> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  FilledButton.icon(
-                    key: const Key('sync_now'),
-                    onPressed: (_working || !offlineSyncEnabled) ? null : _sync,
-                    icon: _working
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.sync_rounded),
-                    label: Text(
-                      !offlineSyncEnabled
-                          ? 'المزامنة معطلة مؤقتًا'
-                          : (_working ? 'جارٍ التحقق...' : 'مزامنة الآن'),
+                  TourTarget(
+                    id: SyncTourIds.syncNowButton,
+                    child: FilledButton.icon(
+                      key: const Key('sync_now'),
+                      onPressed: (_working || !offlineSyncEnabled) ? null : _sync,
+                      icon: _working
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.sync_rounded),
+                      label: Text(
+                        !offlineSyncEnabled
+                            ? 'المزامنة معطلة مؤقتًا'
+                            : (_working ? 'جارٍ التحقق...' : 'مزامنة الآن'),
+                      ),
                     ),
                   ),
                   if (conflictCount > 0) ...[

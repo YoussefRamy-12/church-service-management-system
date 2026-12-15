@@ -33,7 +33,9 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
   Future<List<Map<String, dynamic>>> _loadServices() async => await ref
       .read(supabaseClientProvider)
       .from('services')
-      .select('id, name, church_name, meeting_start_time, logo_path, logo_version')
+      .select(
+        'id, name, church_name, meeting_start_time, logo_path, logo_version',
+      )
       .order('name');
 
   Future<int> _loadPendingServantCount() async {
@@ -204,22 +206,31 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const TourTarget(
+        title: TourTarget(
           id: AuthAdminTourIds.adminHomeOverview,
-          child: Text('لوحة مسؤول النظام'),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 28),
+            child: const Text('لوحة مسؤول النظام'),
+          ),
         ),
         actions: [
-          IconButton(
-            key: const Key('admin_servant_registrations'),
-            tooltip: 'طلبات تسجيل الخدام',
-            onPressed: () => context.go('/admin/servant-registrations'),
-            icon: const Icon(Icons.person_search_rounded),
+          TourTarget(
+            id: AuthAdminTourIds.adminRegistrationsButton,
+            child: IconButton(
+              key: const Key('admin_servant_registrations'),
+              tooltip: 'طلبات تسجيل الخدام',
+              onPressed: () => context.go('/admin/servant-registrations'),
+              icon: const Icon(Icons.person_search_rounded),
+            ),
           ),
-          IconButton(
-            key: const Key('admin_add_service'),
-            tooltip: 'إضافة خدمة',
-            onPressed: _createService,
-            icon: const Icon(Icons.add_business_rounded),
+          TourTarget(
+            id: AuthAdminTourIds.adminAddServiceButton,
+            child: IconButton(
+              key: const Key('admin_add_service'),
+              tooltip: 'إضافة خدمة',
+              onPressed: _createService,
+              icon: const Icon(Icons.add_business_rounded),
+            ),
           ),
           IconButton(
             key: const Key('admin_logout'),
@@ -335,7 +346,10 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     const Text(
                                       'طلبات تسجيل الخدام',
@@ -344,13 +358,11 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                                         fontSize: 16,
                                       ),
                                     ),
-                                    if (hasPending) ...[
-                                      const SizedBox(width: 8),
+                                    if (hasPending)
                                       GlassBadge(
                                         label: '$count بانتظار المراجعة',
                                         color: const Color(0xFFF59E0B),
                                       ),
-                                    ],
                                   ],
                                 ),
                                 const SizedBox(height: 4),
@@ -444,14 +456,18 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
                                   children: [
                                     ServiceLogo(
                                       serviceId: service['id'] as String,
-                                      serviceName: service['name']?.toString() ??
+                                      serviceName:
+                                          service['name']?.toString() ??
                                           'خدمة بدون اسم',
                                       logoPath: service['logo_path'] as String?,
-                                      logoVersion: service['logo_version'] as int?,
+                                      logoVersion:
+                                          service['logo_version'] as int?,
                                       size: 44,
                                       fallback: Icon(
                                         Icons.church_rounded,
-                                        color: Theme.of(context).colorScheme.primary,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
                                         size: 24,
                                       ),
                                     ),
