@@ -531,9 +531,12 @@ Future<void> _pumpFrames(
 }
 
 Future<void> _pumpUntilTooltipVisible(WidgetTester tester) async {
-  for (var i = 0; i < 12; i++) {
+  for (var i = 0; i < 15; i++) {
     if (find.text('التالي').evaluate().isNotEmpty ||
         find.text('إنهاء').evaluate().isNotEmpty) {
+      // Wait for focus animation + AnimatedOpacity fade-in to finish so
+      // AnimatedFocusLight._isAnimating becomes false before tapping Next.
+      await _pumpFrames(tester, count: 4, step: const Duration(milliseconds: 90));
       return;
     }
     await tester.pump(const Duration(milliseconds: 80));
