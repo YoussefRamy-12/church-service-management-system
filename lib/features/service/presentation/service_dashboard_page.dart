@@ -945,11 +945,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                     ),
                   ],
                 ],
-                    ),
-                  );
-                },
-              ),
-            );
+                    );
+                  },
+                ),
+              );
             },
           ),
         );
