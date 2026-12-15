@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'tour_models.dart';
-import 'tour_preferences.dart';
 import 'tour_registry.dart';
 import 'tour_runtime_scope.dart';
 
@@ -124,10 +123,10 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
     if (runtime == null || tour == null) return;
 
     final registry = TourRegistryScope.maybeOf(context);
-    final firstTarget = tour.steps.isEmpty ? null : tour.steps.first.targetId;
-    if (registry == null ||
-        firstTarget == null ||
-        !registry.isMounted(firstTarget)) {
+    final hasMountedTarget =
+        registry != null &&
+        tour.steps.any((step) => registry.isMounted(step.targetId));
+    if (!hasMountedTarget) {
       if (_targetWaitAttempts++ >= 50) return;
       _retryTimer?.cancel();
       _retryTimer = Timer(const Duration(milliseconds: 120), () {
