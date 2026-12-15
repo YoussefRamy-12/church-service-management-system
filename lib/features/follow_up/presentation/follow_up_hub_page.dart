@@ -282,7 +282,7 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
             if (filtered.isEmpty)
               const TourTarget(
                 id: 'follow_up_hub_first_card',
-                child: const EmptyState(
+                child: EmptyState(
                   icon: Icons.person_search_rounded,
                   title: 'لا يوجد طلاب يطابقون البحث أو الفلتر',
                   message: 'جرّب تغيير عبارة البحث أو اختيار فلتر آخر.',

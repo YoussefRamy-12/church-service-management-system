@@ -11,9 +11,9 @@ void main() {
 
     final screenIds = <String>{};
     final screenIdPattern = RegExp(r"screenId:\s*'([^']+)'");
-    final screenIdReferencePattern = RegExp(r'screenId:\s*([A-Za-z_]\\w*)');
+    final screenIdReferencePattern = RegExp(r"screenId:\s*([A-Za-z_]\w*)");
     final constantPattern = RegExp(
-      r'(?:static\\s+)?const\\s+(?:String\\s+)?([A-Za-z_]\\w*)\\s*=\\s*\'([^\']+)\'',
+      r"const\s+(?:String\s+)?([A-Za-z_]\w*)\s*=\s*'([^']+)'",
     );
     for (final file in definitions) {
       final source = file.readAsStringSync();

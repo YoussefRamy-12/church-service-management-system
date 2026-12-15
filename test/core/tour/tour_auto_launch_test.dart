@@ -1,3 +1,4 @@
+import 'package:church_service_management_system/app/app_shell.dart';
 import 'package:church_service_management_system/core/tour/tour.dart';
 import 'package:church_service_management_system/features/attendance/presentation/tours/attendance_tours.dart';
 import 'package:church_service_management_system/features/follow_up/presentation/tours/follow_up_tours.dart';
@@ -11,11 +12,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _AutoTourCase {
-  const _AutoTourCase(this.name, this.tour, this.role);
+  const _AutoTourCase(
+    this.name,
+    this.tour,
+    this.role, {
+    required this.ready,
+    required this.requiredMountedTargets,
+  });
 
   final String name;
   final ScreenTour tour;
   final String role;
+  final bool ready;
+  final int requiredMountedTargets;
 }
 
 const _roles = <String>[
@@ -27,31 +36,43 @@ const _roles = <String>[
   'class_servant',
 ];
 
+const _autoRoutes = <MapEntry<String, String>>[
+  MapEntry('dashboard', '/service/tour-test/dashboard'),
+  MapEntry('students', '/service/tour-test/students'),
+  MapEntry('attendance', '/service/tour-test/attendance'),
+  MapEntry('follow-up', '/service/tour-test/follow-up'),
+  MapEntry('spiritual-notebook', '/service/tour-test/spiritual-notebook'),
+  MapEntry('weekly-prep', '/service/tour-test/prep'),
+  MapEntry('reports', '/service/tour-test/reports'),
+];
+
 List<_AutoTourCase> _cases() {
   final result = <_AutoTourCase>[];
+  const serviceId = 'tour-test';
 
   for (final role in _roles) {
-    final dashboard = dashboardTourForRole(role);
-    if (dashboard != null) {
-      result.add(_AutoTourCase('dashboard/$role', dashboard, role));
-    }
-
-    result.add(
-      _AutoTourCase(
-        'students/$role',
-        StudentsTours.studentsTour(canAdd: true),
-        role,
-      ),
-    );
-    result.add(_AutoTourCase('attendance/$role', meetingListTour, role));
-    result.add(_AutoTourCase('follow-up/$role', followUpHubTour, role));
-    result.add(
-      _AutoTourCase('spiritual-notebook/$role', spiritualNotebookTour, role),
-    );
-    result.add(_AutoTourCase('weekly-prep/$role', weeklyPrepTour, role));
-
-    if (reportsTour.rolePredicate?.call(role) ?? true) {
-      result.add(_AutoTourCase('reports/$role', reportsTour, role));
+    for (final route in _autoRoutes) {
+      final config = resolveServiceTour(
+        route.value,
+        serviceId: serviceId,
+        role: role,
+        canAddStudents: true,
+      );
+      final tour = config.tour;
+      if (tour == null ||
+          config.mode != TourLaunchMode.automatic ||
+          (tour.rolePredicate != null && !tour.rolePredicate!(role))) {
+        continue;
+      }
+      result.add(
+        _AutoTourCase(
+          '${route.key}/$role',
+          tour,
+          role,
+          ready: config.ready,
+          requiredMountedTargets: config.requiredMountedTargets,
+        ),
+      );
     }
   }
 
@@ -72,10 +93,14 @@ Widget _host(
             tour: testCase.tour,
             role: testCase.role,
             mode: mode,
+            ready: testCase.ready,
+            requiredMountedTargets: testCase.requiredMountedTargets,
             child: Scaffold(
               body: Column(
                 children: [
-                  for (final step in testCase.tour.steps)
+                  for (final step in testCase.tour.steps.where(
+                    (step) => step.permissionPredicate?.call() ?? true,
+                  ))
                     TourTarget(
                       id: step.targetId,
                       child: SizedBox(
@@ -95,6 +120,34 @@ Widget _host(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('production route resolver exposes every AUTO screen for eligible roles', () {
+    for (final role in _roles) {
+      for (final route in _autoRoutes) {
+        final config = resolveServiceTour(
+          route.value,
+          serviceId: 'tour-test',
+          role: role,
+          canAddStudents: true,
+        );
+        final tour = config.tour;
+        if (tour == null ||
+            (tour.rolePredicate != null && !tour.rolePredicate!(role))) {
+          continue;
+        }
+        expect(
+          config.mode,
+          TourLaunchMode.automatic,
+          reason: '${route.key} must remain AUTO for $role.',
+        );
+        expect(
+          config.ready,
+          isTrue,
+          reason: '${route.key} must wait on mounted targets, not a permanently false ready flag.',
+        );
+      }
+    }
+  });
 
   for (final testCase in _cases()) {
     testWidgets(

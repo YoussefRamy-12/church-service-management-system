@@ -141,15 +141,18 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
     if (runtime == null || tour == null) return;
 
     final registry = TourRegistryScope.maybeOf(context);
+    final eligibleSteps = tour.steps
+        .where((step) => step.permissionPredicate?.call() ?? true)
+        .toList();
     final requiredCount = widget.mode == TourLaunchMode.automatic
-        ? widget.requiredMountedTargets.clamp(1, tour.steps.length).toInt()
+        ? widget.requiredMountedTargets.clamp(0, eligibleSteps.length).toInt()
         : 1;
-    final readyTargets = tour.steps.take(requiredCount).toList();
+    final readyTargets = eligibleSteps.take(requiredCount).toList();
     final hasRequiredTargets = registry != null &&
         readyTargets.length == requiredCount &&
         readyTargets.every((step) => registry.isMounted(step.targetId));
     final hasAnyTarget = registry != null &&
-        tour.steps.any((step) => registry.isMounted(step.targetId));
+        eligibleSteps.any((step) => registry.isMounted(step.targetId));
     final targetsReady = widget.mode == TourLaunchMode.automatic
         ? hasRequiredTargets
         : hasAnyTarget;
@@ -261,11 +264,11 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
           ),
         if (_promptVisible)
           PositionedDirectional(
+            top: MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
             start: 12,
-            end: 12,
-            bottom: 96,
+            end: 72,
             child: Align(
-              alignment: AlignmentDirectional.bottomCenter,
+              alignment: AlignmentDirectional.topStart,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 320),
                 child: Material(
