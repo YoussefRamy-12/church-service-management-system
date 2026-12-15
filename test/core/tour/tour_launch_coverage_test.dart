@@ -45,6 +45,16 @@ void main() {
         '_startStudentsTourWhenReady',
         false,
       ),
+      'stage_dashboard': (
+        'lib/app/app_shell.dart',
+        'stageDashboardTour',
+        true,
+      ),
+      'class_dashboard': (
+        'lib/app/app_shell.dart',
+        'classDashboardTour',
+        true,
+      ),
       'attendance_meeting_list': (
         'lib/app/app_shell.dart',
         'meetingListTour',

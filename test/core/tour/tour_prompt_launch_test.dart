@@ -254,11 +254,21 @@ void main() {
           .permissionPredicate!(),
       isTrue,
     );
+    final approvableStudentTour = StudentsTours.studentDetailsTour(
+      canEdit: false,
+      canApprove: true,
+    );
     expect(
-      editableStudentTour.steps.any(
-        (step) => step.targetId == 'student_approve',
-      ),
+      editableStudentTour.steps
+          .firstWhere((step) => step.targetId == 'student_approve')
+          .permissionPredicate!(),
       isFalse,
+    );
+    expect(
+      approvableStudentTour.steps
+          .firstWhere((step) => step.targetId == 'student_approve')
+          .permissionPredicate!(),
+      isTrue,
     );
   });
 }
