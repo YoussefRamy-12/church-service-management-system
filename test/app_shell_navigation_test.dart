@@ -299,6 +299,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_settings')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings/branding')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_points-store/analytics')), findsOneWidget);
+      expect(find.byKey(const Key('nav_more_points-store/cards')), findsOneWidget);
       expect(find.byKey(const Key('nav_switch_service')), findsOneWidget);
     });
 
@@ -319,6 +320,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_settings')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings/branding')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_points-store/analytics')), findsOneWidget);
+      expect(find.byKey(const Key('nav_more_points-store/cards')), findsOneWidget);
       expect(find.byKey(const Key('nav_switch_service')), findsNothing);
     });
 
@@ -336,6 +338,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('nav_more_points-store/analytics')), findsOneWidget);
+      expect(find.byKey(const Key('nav_more_points-store/cards')), findsOneWidget);
     });
 
     testShell('class leader sees reports but not management settings',
@@ -355,6 +358,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_settings')), findsNothing);
       expect(find.byKey(const Key('nav_more_settings/branding')), findsNothing);
       expect(find.byKey(const Key('nav_more_points-store/analytics')), findsNothing);
+      expect(find.byKey(const Key('nav_more_points-store/cards')), findsNothing);
     });
 
     testShell('class servant sees only universally available More items',
@@ -374,6 +378,7 @@ void main() {
       expect(find.byKey(const Key('nav_more_settings')), findsNothing);
       expect(find.byKey(const Key('nav_more_settings/branding')), findsNothing);
       expect(find.byKey(const Key('nav_more_points-store/analytics')), findsNothing);
+      expect(find.byKey(const Key('nav_more_points-store/cards')), findsNothing);
       expect(find.byKey(const Key('nav_more_my-settings')), findsOneWidget);
     });
     testShell('stage leader cannot see points analytics', (tester) async {
@@ -386,6 +391,7 @@ void main() {
       await openMore(tester);
 
       expect(find.byKey(const Key('nav_more_points-store/analytics')), findsNothing);
+      expect(find.byKey(const Key('nav_more_points-store/cards')), findsNothing);
     });
   });
 
