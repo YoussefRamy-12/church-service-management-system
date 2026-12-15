@@ -120,6 +120,17 @@ class TourRunner with WidgetsBindingObserver {
     }
   }
 
+  /// Consumes the platform/system Back action while a tour is active.
+  ///
+  /// The route remains in place; Back dismisses the tour rather than
+  /// navigating away from the screen underneath it.
+  @override
+  Future<bool> didPopRoute() async {
+    if (!_isRunning) return false;
+    _finishActiveTour();
+    return true;
+  }
+
   Future<void> _processQueue() async {
     if (_isDisposed || _isRunning) return;
 
@@ -424,60 +435,7 @@ class TourRunner with WidgetsBindingObserver {
     if (overlay == null) return;
 
     _escapeOverlayEntry = OverlayEntry(
-      builder: (ctx) => PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) onSkip();
-        },
-        child: Focus(
-          autofocus: true,
-          onKeyEvent: (_, event) {
-            if (event is KeyDownEvent &&
-                event.logicalKey == LogicalKeyboardKey.escape) {
-              onSkip();
-              return KeyEventResult.handled;
-            }
-            return KeyEventResult.ignored;
-          },
-          child: SafeArea(
-            child: Align(
-              alignment: AlignmentDirectional.topEnd,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Material(
-                  color: Theme.of(ctx).colorScheme.surface.withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(24),
-                  elevation: 4,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(24),
-                    onTap: onSkip,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
-                      ),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        child: Center(
-                          widthFactor: 1,
-                          heightFactor: 1,
-                          child: Text(
-                            'تخطي الجولة',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => _TourEscapeOverlay(onSkip: onSkip),
     );
 
     overlay.insert(_escapeOverlayEntry!);
@@ -521,6 +479,97 @@ class TourRunner with WidgetsBindingObserver {
     _activeScreenSize = null;
     _activeScreenId = null;
     _activeRole = null;
+  }
+}
+
+
+/// Escape controls are hosted in the root overlay so keyboard focus remains
+/// available above the coach-mark barrier. The focus node is owned by this
+/// widget and is explicitly requested both before and after the first frame.
+class _TourEscapeOverlay extends StatefulWidget {
+  const _TourEscapeOverlay({required this.onSkip});
+
+  final VoidCallback onSkip;
+
+  @override
+  State<_TourEscapeOverlay> createState() => _TourEscapeOverlayState();
+}
+
+class _TourEscapeOverlayState extends State<_TourEscapeOverlay> {
+  final FocusNode _focusNode = FocusNode(debugLabel: 'Tour escape controls');
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) widget.onSkip();
+      },
+      child: Focus(
+        focusNode: _focusNode,
+        autofocus: true,
+        onKeyEvent: (_, event) {
+          if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
+              event.logicalKey == LogicalKeyboardKey.escape) {
+            widget.onSkip();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: SafeArea(
+          child: Align(
+            alignment: AlignmentDirectional.topEnd,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Material(
+                color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(24),
+                elevation: 4,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTap: widget.onSkip,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          'تخطي الجولة',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
