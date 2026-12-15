@@ -202,7 +202,7 @@ void main() {
       ),
       'import_students_excel': (
         'lib/features/students/presentation/import_students_excel_page.dart',
-        'StudentsTours.importStudentsExcelTour()',
+        'StudentsTours.importStudentsExcelTour(',
         true,
       ),
     };

@@ -6,17 +6,31 @@ import 'package:flutter/widgets.dart';
 class TourRegistry {
   final Map<String, GlobalKey> _keys = {};
   final Map<String, GlobalKey> _reservedKeys = {};
+  final Map<String, List<GlobalKey>> _liveKeys = {};
 
   /// Registers [key] for [id].
   void register(String id, GlobalKey key) {
+    final live = _liveKeys.putIfAbsent(id, () => <GlobalKey>[]);
+    if (!live.contains(key)) live.add(key);
     _keys[id] = key;
     _reservedKeys[id] = key;
   }
 
   /// Unregisters [id] only if it still maps to [key].
   void unregister(String id, GlobalKey key) {
+    final live = _liveKeys[id];
+    live?.remove(key);
     if (_keys[id] == key) {
-      _keys.remove(id);
+      if (live != null && live.isNotEmpty) {
+        final promoted = live.first;
+        _keys[id] = promoted;
+        _reservedKeys[id] = promoted;
+      } else {
+        _keys.remove(id);
+      }
+    }
+    if (live != null && live.isEmpty) {
+      _liveKeys.remove(id);
     }
   }
 
@@ -30,18 +44,24 @@ class TourRegistry {
   }
 
   /// Claims the reserved [GlobalKey] for [id] when mounting a [TourTarget],
-  /// or creates a distinct key if another live widget already holds it.
+  /// or tracks a distinct live key if another widget currently holds it
+  /// (promoting it automatically if the prior holder disposes on rebuild).
   GlobalKey claimOrCreateKey(String id) {
+    final live = _liveKeys.putIfAbsent(id, () => <GlobalKey>[]);
     final active = _keys[id];
     if (active != null && active.currentContext != null) {
-      return GlobalKey();
+      final fresh = GlobalKey();
+      live.add(fresh);
+      return fresh;
     }
     final reserved = _reservedKeys[id];
     if (reserved != null && reserved.currentContext == null) {
+      if (!live.contains(reserved)) live.add(reserved);
       _keys[id] = reserved;
       return reserved;
     }
     final created = GlobalKey();
+    live.add(created);
     _keys[id] = created;
     _reservedKeys[id] = created;
     return created;
@@ -57,6 +77,7 @@ class TourRegistry {
   void clear() {
     _keys.clear();
     _reservedKeys.clear();
+    _liveKeys.clear();
   }
 }
 
