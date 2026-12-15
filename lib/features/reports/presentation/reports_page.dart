@@ -134,13 +134,11 @@ class _ReportsPageState extends ConsumerState<ReportsPage>
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
             // Filter Bar
-            TourTarget(
-              id: ReportsTourIds.filterBar,
-              child: ReportFilterBar(
-                serviceId: widget.serviceId,
-                stages: stages,
-                classes: classes,
-              ),
+            ReportFilterBar(
+              serviceId: widget.serviceId,
+              stages: stages,
+              classes: classes,
+              tourTargetId: ReportsTourIds.filterBar,
             ),
 
             // 4 Primary Navigation Tabs
@@ -400,14 +398,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage>
             final isTablet = width >= 600 && width < 900;
 
             final cards = [
-              ReportKpiCard(
-                title: 'معدل الحضور العام',
-                value: '${report.attendancePercentage.toStringAsFixed(1)}%',
-                icon: Icons.check_circle_outline_rounded,
-                color: AppColors.of(context).present.foreground,
-                changePercentage: report.attendanceChange,
-                subtitle:
-                    'حضر ${report.present} من أصل ${report.expectedAttendance} متوقع',
+              TourTarget(
+                id: ReportsTourIds.summaryCards,
+                child: ReportKpiCard(
+                  title: 'معدل الحضور العام',
+                  value: '${report.attendancePercentage.toStringAsFixed(1)}%',
+                  icon: Icons.check_circle_outline_rounded,
+                  color: AppColors.of(context).present.foreground,
+                  changePercentage: report.attendanceChange,
+                  subtitle:
+                      'حضر ${report.present} من أصل ${report.expectedAttendance} متوقع',
+                ),
               ),
               ReportKpiCard(
                 title: 'حضور مبكر',

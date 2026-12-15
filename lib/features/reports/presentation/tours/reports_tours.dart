@@ -23,21 +23,25 @@ final ScreenTour reportsTour = ScreenTour(
       targetId: ReportsTourIds.tabs,
       titleAr: 'تبويبات التقارير',
       bodyAr: 'استعرض تقارير الحضور والمتابعة والنوتة الروحية والخدام.',
+      expectedKind: TourTargetKind.tab,
     ),
     const TourStepDef(
       targetId: ReportsTourIds.filterBar,
       titleAr: 'تصفية الفترة والنطاق',
       bodyAr: 'اختر الفترة الزمنية أو المرحلة أو الفصل لتحديث الأرقام.',
+      expectedKind: TourTargetKind.button,
     ),
     const TourStepDef(
       targetId: ReportsTourIds.summaryCards,
       titleAr: 'ملخص المؤشرات',
       bodyAr: 'تعرض هذه البطاقات نسب الحضور والمقارنات السريعة.',
+      expectedKind: TourTargetKind.card,
     ),
     const TourStepDef(
       targetId: ReportsTourIds.exportButton,
       titleAr: 'تصدير التقرير',
       bodyAr: 'اضغط هنا لتصدير التقرير الحالي بصيغة مناسبة.',
+      expectedKind: TourTargetKind.button,
     ),
   ],
 );

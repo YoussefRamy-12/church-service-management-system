@@ -82,8 +82,12 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
   Widget build(BuildContext context) {
     final repository = ref.watch(servantRepositoryProvider);
     final isSuperAdmin = ref.watch(isSuperAdminProvider);
-    final currentProfile = ref.watch(currentServantProfileProvider).asData?.value;
-    final isServiceOverallAdmin = currentProfile != null &&
+    final currentProfile = ref
+        .watch(currentServantProfileProvider)
+        .asData
+        ?.value;
+    final isServiceOverallAdmin =
+        currentProfile != null &&
         currentProfile.serviceId == widget.serviceId &&
         currentProfile.isActive &&
         (currentProfile.role == 'overall_leader' ||
@@ -104,13 +108,16 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                 icon: const Icon(Icons.person_add_alt_1_rounded),
               ),
             ),
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () async {
-              await repository.refresh(widget.serviceId);
-              await _loadHierarchy();
-            },
-            icon: const Icon(Icons.refresh),
+          TourTarget(
+            id: ServantsTourIds.refreshButton,
+            child: IconButton(
+              tooltip: 'تحديث',
+              onPressed: () async {
+                await repository.refresh(widget.serviceId);
+                await _loadHierarchy();
+              },
+              icon: const Icon(Icons.refresh),
+            ),
           ),
         ],
       ),
@@ -252,61 +259,61 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                       TourTarget(
                         id: ServantsTourIds.filterBar,
                         child: AppCard(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextField(
-                              decoration: InputDecoration(
-                                isDense: true,
-                                labelText: 'بحث بالاسم أو الهاتف',
-                                prefixIcon: const Icon(Icons.search_rounded),
-                                suffixIcon: search.isNotEmpty
-                                    ? IconButton(
-                                        tooltip: 'مسح البحث',
-                                        icon: const Icon(Icons.clear_rounded),
-                                        onPressed: () =>
-                                            setState(() => search = ''),
-                                      )
-                                    : null,
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TextField(
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  labelText: 'بحث بالاسم أو الهاتف',
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffixIcon: search.isNotEmpty
+                                      ? IconButton(
+                                          tooltip: 'مسح البحث',
+                                          icon: const Icon(Icons.clear_rounded),
+                                          onPressed: () =>
+                                              setState(() => search = ''),
+                                        )
+                                      : null,
+                                ),
+                                onChanged: (value) =>
+                                    setState(() => search = value),
                               ),
-                              onChanged: (value) =>
-                                  setState(() => search = value),
-                            ),
-                            const SizedBox(height: 12),
-                            ServantRoleFilter(
-                              selectedRole: roleFilter,
-                              onChanged: (value) =>
-                                  setState(() => roleFilter = value),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'حالة الحساب',
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final option in const [
-                                  ('all', 'الكل'),
-                                  ('active', 'نشط'),
-                                  ('pending', 'معلق'),
-                                  ('inactive', 'غير نشط'),
-                                ])
-                                  ChoiceChip(
-                                    label: Text(option.$2),
-                                    selected: statusFilter == option.$1,
-                                    onSelected: (_) => setState(
-                                      () => statusFilter = option.$1,
+                              const SizedBox(height: 12),
+                              ServantRoleFilter(
+                                selectedRole: roleFilter,
+                                onChanged: (value) =>
+                                    setState(() => roleFilter = value),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'حالة الحساب',
+                                style: Theme.of(context).textTheme.labelLarge,
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final option in const [
+                                    ('all', 'الكل'),
+                                    ('active', 'نشط'),
+                                    ('pending', 'معلق'),
+                                    ('inactive', 'غير نشط'),
+                                  ])
+                                    ChoiceChip(
+                                      label: Text(option.$2),
+                                      selected: statusFilter == option.$1,
+                                      onSelected: (_) => setState(
+                                        () => statusFilter = option.$1,
+                                      ),
                                     ),
-                                  ),
-                              ],
-                            ),
-                          ],
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                       ),
                     SizedBox(height: isMobile ? 12 : 16),
                     if (filtered.isEmpty)
@@ -344,11 +351,24 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                                       i == 0
                                           ? TourTarget(
                                               id: ServantsTourIds.firstRow,
-                                              child: Text(filtered[i].name),
+                                              child: ConstrainedBox(
+                                                constraints:
+                                                    const BoxConstraints(
+                                                      minHeight: 28,
+                                                    ),
+                                                child: Align(
+                                                  alignment:
+                                                      AlignmentDirectional
+                                                          .centerStart,
+                                                  child: Text(filtered[i].name),
+                                                ),
+                                              ),
                                             )
                                           : Text(filtered[i].name),
                                     ),
-                                    DataCell(Text(_roleLabel(filtered[i].role))),
+                                    DataCell(
+                                      Text(_roleLabel(filtered[i].role)),
+                                    ),
                                     DataCell(
                                       Text(_assignmentLabel(filtered[i])),
                                     ),
@@ -374,22 +394,15 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
                           for (var i = 0; i < filtered.length; i++)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
-                              child: i == 0
-                                  ? TourTarget(
-                                      id: ServantsTourIds.firstRow,
-                                      child: _buildMobileServantCard(
-                                        context,
-                                        filtered[i],
-                                        isSuperAdmin,
-                                        canAssignServants,
-                                      ),
-                                    )
-                                  : _buildMobileServantCard(
-                                      context,
-                                      filtered[i],
-                                      isSuperAdmin,
-                                      canAssignServants,
-                                    ),
+                              child: _buildMobileServantCard(
+                                context,
+                                filtered[i],
+                                isSuperAdmin,
+                                canAssignServants,
+                                headerTourTargetId: i == 0
+                                    ? ServantsTourIds.firstRow
+                                    : null,
+                              ),
                             ),
                         ],
                       ),
@@ -653,9 +666,14 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
     BuildContext context,
     ServantProfile servant,
     bool isSuperAdmin,
-    bool canAssignServants,
-  ) {
+    bool canAssignServants, {
+    String? headerTourTargetId,
+  }) {
     final scheme = Theme.of(context).colorScheme;
+    final nameText = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 28),
+      child: Text(servant.name, style: Theme.of(context).textTheme.titleMedium),
+    );
     return AppCard(
       onTap: canAssignServants ? () => _openEditor(servant) : null,
       padding: const EdgeInsets.all(14),
@@ -675,10 +693,10 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  servant.name,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                if (headerTourTargetId != null)
+                  TourTarget(id: headerTourTargetId, child: nameText)
+                else
+                  nameText,
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
@@ -827,9 +845,9 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
     } catch (error) {
       debugPrint('Presentation operation failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('تعذر حفظ التعديل. حاول مرة أخرى.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر حفظ التعديل. حاول مرة أخرى.')),
+      );
     }
   }
 
@@ -861,7 +879,9 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
       debugPrint('Presentation operation failed: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذرت إضافة الخادم. تحقق من البيانات وحاول مرة أخرى.')),
+        const SnackBar(
+          content: Text('تعذرت إضافة الخادم. تحقق من البيانات وحاول مرة أخرى.'),
+        ),
       );
     }
   }
@@ -898,9 +918,9 @@ class _ServantManagementPageState extends ConsumerState<ServantManagementPage> {
     } catch (error) {
       debugPrint('Presentation operation failed: $error');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('تعذر حذف ملف الخادم. حاول مرة أخرى.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر حذف ملف الخادم. حاول مرة أخرى.')),
+        );
       }
     }
   }

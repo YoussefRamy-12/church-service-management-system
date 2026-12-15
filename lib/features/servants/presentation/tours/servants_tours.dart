@@ -8,6 +8,7 @@ class ServantsTourIds {
   static const addButton = addServant;
   static const filterBar = filterButton;
   static const firstRow = 'servants_first_row';
+  static const refreshButton = 'servants_refresh_button';
 }
 
 final ScreenTour servantsTour = ScreenTour(
@@ -22,16 +23,26 @@ final ScreenTour servantsTour = ScreenTour(
       targetId: ServantsTourIds.addServant,
       titleAr: 'إضافة خادم',
       bodyAr: 'اضغط هنا لإضافة خادم جديد وتحديد دوره في الخدمة.',
+      expectedKind: TourTargetKind.icon,
+      expectedLabel: 'إضافة خادم',
     ),
     const TourStepDef(
       targetId: ServantsTourIds.filterButton,
       titleAr: 'تصفية الخدام',
       bodyAr: 'صفِّ قائمة الخدام حسب الدور أو المرحلة أو الفصل.',
+      expectedKind: TourTargetKind.field,
     ),
     const TourStepDef(
       targetId: ServantsTourIds.firstRow,
       titleAr: 'بيانات الخادم',
       bodyAr: 'اعرض بيانات الخادم ودوره في الخدمة من هذه القائمة.',
+    ),
+    const TourStepDef(
+      targetId: ServantsTourIds.refreshButton,
+      titleAr: 'تحديث القائمة',
+      bodyAr: 'اضغط هنا لتحديث قائمة الخدام ومزامنة البيانات.',
+      expectedKind: TourTargetKind.icon,
+      expectedLabel: 'تحديث',
     ),
   ],
 );
