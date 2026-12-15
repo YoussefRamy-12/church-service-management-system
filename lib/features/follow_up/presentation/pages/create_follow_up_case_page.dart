@@ -71,7 +71,10 @@ class _CreateFollowUpCasePageState
         profile?.role == 'stage_leader' ||
         profile?.role == 'class_leader';
 
-    return Scaffold(
+    return TourScreenHost(
+      tour: createFollowUpCaseTour,
+      mode: TourLaunchMode.prompt,
+      child: Scaffold(
       appBar: AppBar(title: const Text('فتح حالة متابعة جديدة')),
       body: AppContent(
         maxWidth: 680,
@@ -381,7 +384,7 @@ class _CreateFollowUpCasePageState
           ),
         ),
       ),
-    );
+    ));
   }
 
   Future<void> _createCase() async {

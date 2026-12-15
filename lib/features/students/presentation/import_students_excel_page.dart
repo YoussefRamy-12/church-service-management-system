@@ -18,6 +18,7 @@ import '../domain/entities/student_candidate.dart';
 import '../services/excel_student_import_service.dart';
 import 'add_student_page.dart';
 import 'student_providers.dart';
+import 'tours/students_tours.dart';
 
 class ImportStudentsExcelPage extends ConsumerStatefulWidget {
   const ImportStudentsExcelPage({
@@ -359,7 +360,10 @@ class _ImportStudentsExcelPageState
         ? (_stageClasses[_selectedStageId] ?? [])
         : <ServiceClass>[];
 
-    return Scaffold(
+    return TourScreenHost(
+      tour: StudentsTours.importStudentsExcelTour(),
+      mode: TourLaunchMode.prompt,
+      child: Scaffold(
       appBar: AppBar(
         title: const Text(
           'استيراد الطلاب من Excel',
@@ -790,7 +794,7 @@ class _ImportStudentsExcelPageState
                 ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildImportButton() {

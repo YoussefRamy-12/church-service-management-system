@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'student_providers.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/tour/tour.dart';
+import 'tours/students_tours.dart';
 import '../../attendance/presentation/meeting_picker_page.dart';
 import '../domain/entities/student.dart';
 import 'student_details_page.dart';
@@ -92,7 +93,10 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
         .watch(studentRepositoryProvider)
         .watchStudentsForClass(widget.classId);
 
-    return Scaffold(
+    return TourScreenHost(
+      tour: StudentsTours.classStudentsTour(),
+      mode: TourLaunchMode.prompt,
+      child: Scaffold(
       key: const Key('students_class_page'),
       appBar: AppBar(
         title: TourTarget(
@@ -354,7 +358,7 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
           },
         ),
       ),
-    );
+    ));
   }
 
   Widget _filterChip(String value, String label, int count) => ChoiceChip(

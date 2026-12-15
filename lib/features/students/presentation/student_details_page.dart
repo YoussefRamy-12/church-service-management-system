@@ -9,6 +9,7 @@ import '../domain/entities/sensitive_student_data.dart';
 import '../domain/entities/student.dart';
 import '../domain/student_permissions.dart';
 import 'student_providers.dart';
+import 'tours/students_tours.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/components/status_chip.dart';
@@ -384,7 +385,11 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
       isSuperAdmin: isSuperAdmin,
     );
 
-    return DefaultTabController(
+    return TourScreenHost(
+      tour: StudentsTours.studentDetailsTour(canEdit: canEdit),
+      role: profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated'),
+      mode: TourLaunchMode.prompt,
+      child: DefaultTabController(
       length: 3,
       child: Scaffold(
         key: const Key('student_details'),
@@ -689,7 +694,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _section(BuildContext context, String title, List<Widget> children) {

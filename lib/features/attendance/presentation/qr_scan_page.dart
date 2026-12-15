@@ -355,7 +355,10 @@ class _QrScanPageState extends State<QrScanPage>
     final alreadyPresent =
         student != null && _presentStudentIds.contains(student.id);
 
-    return PopScope<void>(
+    return TourScreenHost(
+      tour: qrScanTour,
+      mode: TourLaunchMode.prompt,
+      child: PopScope<void>(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _closeScanner();
@@ -443,7 +446,7 @@ class _QrScanPageState extends State<QrScanPage>
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildHeader(BuildContext context) {

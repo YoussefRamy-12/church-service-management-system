@@ -9,6 +9,7 @@ import '../../../auth/presentation/auth_providers.dart';
 import '../../domain/entities/case_status.dart';
 import '../../domain/entities/follow_up_case.dart';
 import '../follow_up_case_providers.dart';
+import '../tours/follow_up_tours.dart';
 import '../widgets/case_priority_badge.dart';
 import '../widgets/case_status_badge.dart';
 import '../widgets/follow_up_activity_card.dart';
@@ -40,7 +41,10 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
         userRole == 'stage_leader' ||
         userRole == 'class_leader';
 
-    return Scaffold(
+    return TourScreenHost(
+      tour: followUpCaseDetailsTour,
+      mode: TourLaunchMode.prompt,
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('تفاصيل حالة المتابعة'),
         actions: [
@@ -407,7 +411,7 @@ class FollowUpCaseDetailsPage extends ConsumerWidget {
             },
           ),
         ),
-    );
+    ));
   }
 
   Widget _buildStatusChanger(

@@ -14,6 +14,7 @@ import '../../../core/config/config_provider.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/sync/sync_engine_provider.dart';
 import '../../../core/tour/tour.dart';
+import 'tours/students_tours.dart';
 import '../../../core/sync/sync_operation.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../service/domain/entities/service_class.dart';
@@ -671,7 +672,10 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         ? (_stageClasses[_selectedStageId] ?? [])
         : <ServiceClass>[];
 
-    return Scaffold(
+    return TourScreenHost(
+      tour: StudentsTours.addStudentTour(),
+      mode: TourLaunchMode.prompt,
+      child: Scaffold(
       appBar: AppBar(
         title: const Text(
           'إضافة طالب جديد',
@@ -1593,7 +1597,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildSectionHeader(String title, IconData icon) {
