@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,15 +34,13 @@ class GlobalSettingsPage extends ConsumerWidget {
       body: AppContent(
         maxWidth: 780,
         child: ListView(
+          scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
           padding: const EdgeInsets.symmetric(vertical: 24),
           children: [
             // ── 1. Appearance ──────────────────────────────────
             const _SectionHeader(icon: Icons.palette_rounded, title: 'المظهر'),
             const SizedBox(height: 8),
-            const TourTarget(
-              id: AccountSettingsTourIds.themeFontControls,
-              child: _AppearanceSection(),
-            ),
+            const _AppearanceSection(),
             const SizedBox(height: 12),
             const TourTarget(
               id: AccountSettingsTourIds.autoToursSwitch,
@@ -51,15 +50,18 @@ class GlobalSettingsPage extends ConsumerWidget {
             const SizedBox(height: 32),
 
             // ── 2. User Profile ───────────────────────────────
-            const _SectionHeader(
-              icon: Icons.person_rounded,
-              title: 'الملف الشخصي',
-            ),
-            const SizedBox(height: 8),
             TourTarget(
               id: AccountSettingsTourIds.profileCard,
-              child: _ProfileSection(serviceId: serviceId),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 28),
+                child: const _SectionHeader(
+                  icon: Icons.person_rounded,
+                  title: 'الملف الشخصي',
+                ),
+              ),
             ),
+            const SizedBox(height: 8),
+            _ProfileSection(serviceId: serviceId),
 
             const SizedBox(height: 32),
 
@@ -204,19 +206,22 @@ class _AppearanceSection extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final mode in AppThemeMode.values)
-                _ChoiceChipTile(
-                  icon: mode.icon,
-                  label: mode.label,
-                  selected: settings.themeMode == mode,
-                  onTap: () =>
-                      ref.read(appSettingsProvider.notifier).setThemeMode(mode),
-                ),
-            ],
+          TourTarget(
+            id: AccountSettingsTourIds.themeFontControls,
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final mode in AppThemeMode.values)
+                  _ChoiceChipTile(
+                    icon: mode.icon,
+                    label: mode.label,
+                    selected: settings.themeMode == mode,
+                    onTap: () =>
+                        ref.read(appSettingsProvider.notifier).setThemeMode(mode),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
           Divider(

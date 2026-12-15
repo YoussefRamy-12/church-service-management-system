@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -417,13 +418,12 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
       onPopInvokedWithResult: _handlePop,
       child: Scaffold(
         appBar: AppBar(title: const Text('بيانات الخدمة')),
-        body: TourTarget(
-          id: ServiceSettingsTourIds.brandingForm,
-          child: AppContent(
-            maxWidth: 760,
-            child: Form(
-              key: _formKey,
+        body: AppContent(
+          maxWidth: 760,
+          child: Form(
+            key: _formKey,
             child: ListView(
+              scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
               padding: const EdgeInsets.symmetric(vertical: 20),
               children: [
                 if (_connectivityLoaded && !_isOnline)
@@ -490,11 +490,14 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                         spacing: 10,
                         runSpacing: 10,
                         children: [
-                          OutlinedButton.icon(
-                            key: const Key('branding_choose_logo'),
-                            onPressed: canEdit ? _chooseLogo : null,
-                            icon: const Icon(Icons.upload_file_rounded),
-                            label: const Text('اختيار شعار'),
+                          TourTarget(
+                            id: ServiceSettingsTourIds.brandingForm,
+                            child: OutlinedButton.icon(
+                              key: const Key('branding_choose_logo'),
+                              onPressed: canEdit ? _chooseLogo : null,
+                              icon: const Icon(Icons.upload_file_rounded),
+                              label: const Text('اختيار شعار'),
+                            ),
                           ),
                           TextButton.icon(
                             key: const Key('branding_remove_logo'),
@@ -561,25 +564,28 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('branding_arabic_name'),
-                        controller: _arabicNameController,
-                        enabled: canEdit,
-                        onChanged: (_) => setState(() {}),
-                        maxLength: 120,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'اسم الخدمة بالعربية *',
-                          hintText: 'أدخل اسم الخدمة',
+                      TourTarget(
+                        id: ServiceSettingsTourIds.brandingNameField,
+                        child: TextFormField(
+                          key: const Key('branding_arabic_name'),
+                          controller: _arabicNameController,
+                          enabled: canEdit,
+                          onChanged: (_) => setState(() {}),
+                          maxLength: 120,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'اسم الخدمة بالعربية *',
+                            hintText: 'أدخل اسم الخدمة',
+                          ),
+                          validator: (value) {
+                            final name = value?.trim() ?? '';
+                            if (name.isEmpty) return 'اسم الخدمة مطلوب.';
+                            if (name.runes.length > 120) {
+                              return 'يجب ألا يزيد الاسم عن 120 حرفًا.';
+                            }
+                            return null;
+                          },
                         ),
-                        validator: (value) {
-                          final name = value?.trim() ?? '';
-                          if (name.isEmpty) return 'اسم الخدمة مطلوب.';
-                          if (name.runes.length > 120) {
-                            return 'يجب ألا يزيد الاسم عن 120 حرفًا.';
-                          }
-                          return null;
-                        },
                       ),
                       const SizedBox(height: 8),
                       TextFormField(
@@ -663,18 +669,20 @@ class _ServiceBrandingPageState extends ConsumerState<ServiceBrandingPage> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                FilledButton.icon(
-                  key: const Key('branding_save'),
-                  onPressed: canEdit ? _save : null,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('حفظ التغييرات'),
+                TourTarget(
+                  id: ServiceSettingsTourIds.brandingSaveButton,
+                  child: FilledButton.icon(
+                    key: const Key('branding_save'),
+                    onPressed: canEdit ? _save : null,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('حفظ التغييرات'),
+                  ),
                 ),
                 ],
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
   }
-}

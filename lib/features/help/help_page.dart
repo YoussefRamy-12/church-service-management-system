@@ -139,21 +139,28 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                   padding: EdgeInsets.all(32),
                   child: Center(child: Text('لا توجد نتائج مطابقة للبحث.')),
                 ),
-              TourTarget(
-                id: HelpTourIds.faqList,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'أدلة الميزات',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TourTarget(
+                    id: HelpTourIds.faqList,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'أدلة الميزات',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text('إرشادات مرتبة حسب الشاشات والميزات المتاحة لدورك.'),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    const Text('إرشادات مرتبة حسب الشاشات والميزات المتاحة لدورك.'),
-                    const SizedBox(height: 12),
-                    for (final entry in categories.entries) ...[
+                  ),
+                  const SizedBox(height: 12),
+                  for (final entry in categories.entries) ...[
                 Padding(
                   padding: const EdgeInsetsDirectional.only(
                     start: 4,
@@ -211,8 +218,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 ),
                     const SizedBox(height: 12),
                   ],
-                  ],
-                ),
+                ],
               ),
             ],
           ),

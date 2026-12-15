@@ -257,10 +257,13 @@ class _StructureSettingsPageState extends ConsumerState<StructureSettingsPage> {
       appBar: AppBar(
         title: const Text('المراحل والفصول'),
         actions: [
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () => repository.refreshStages(widget.serviceId),
-            icon: const Icon(Icons.refresh),
+          TourTarget(
+            id: ServiceSettingsTourIds.structureRefreshButton,
+            child: IconButton(
+              tooltip: 'تحديث',
+              onPressed: () => repository.refreshStages(widget.serviceId),
+              icon: const Icon(Icons.refresh),
+            ),
           ),
         ],
       ),
@@ -303,16 +306,29 @@ class _StructureSettingsPageState extends ConsumerState<StructureSettingsPage> {
                   'أضف المراحل والفصول التي ستُستخدم في تسجيل التلاميذ والحضور.',
                 ),
                 const SizedBox(height: 16),
-                for (final stage in stages)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ExpansionTile(
-                      key: Key('structure_stage_${stage.id}'),
-                      leading: const Icon(Icons.layers_outlined),
-                      title: Text(
-                        stage.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
+                for (var i = 0; i < stages.length; i++)
+                  Builder(
+                    builder: (context) {
+                      final stage = stages[i];
+                      final titleWidget = ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 28),
+                        child: Text(
+                          stage.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      );
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: ExpansionTile(
+                          key: Key('structure_stage_${stage.id}'),
+                          leading: const Icon(Icons.layers_outlined),
+                          title: i == 0
+                              ? TourTarget(
+                                  id: ServiceSettingsTourIds
+                                      .structureFirstStage,
+                                  child: titleWidget,
+                                )
+                              : titleWidget,
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -421,6 +437,8 @@ class _StructureSettingsPageState extends ConsumerState<StructureSettingsPage> {
                         ),
                       ],
                     ),
+                  );
+                    },
                   ),
               ],
             ),

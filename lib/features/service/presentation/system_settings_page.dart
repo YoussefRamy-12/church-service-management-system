@@ -17,11 +17,9 @@ class SystemSettingsPage extends ConsumerWidget {
     final identity = ref.watch(currentSessionIdentityProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('إعدادات النظام')),
-      body: TourTarget(
-        id: ServiceSettingsTourIds.systemSettingsOverview,
-        child: AppContent(
-          maxWidth: 850,
-          child: identity.when(
+      body: AppContent(
+        maxWidth: 850,
+        child: identity.when(
           loading: () =>
               const LoadingView(message: 'جاري تحميل بيانات الحساب...'),
           error: (error, _) {
@@ -63,10 +61,13 @@ class SystemSettingsPage extends ConsumerWidget {
                 Card(
                   child: Column(
                     children: [
-                      ListTile(
-                        leading: const Icon(Icons.badge_outlined),
-                        title: const Text('الدور'),
-                        subtitle: Text(role),
+                      TourTarget(
+                        id: ServiceSettingsTourIds.systemSettingsOverview,
+                        child: ListTile(
+                          leading: const Icon(Icons.badge_outlined),
+                          title: const Text('الدور'),
+                          subtitle: Text(role),
+                        ),
                       ),
                       const Divider(height: 1),
                       ListTile(
@@ -87,24 +88,30 @@ class SystemSettingsPage extends ConsumerWidget {
                 Card(
                   child: Column(
                     children: [
-                      ListTile(
-                        leading: const Icon(Icons.sync_rounded),
-                        title: const Text('مركز المزامنة'),
-                        subtitle: const Text(
-                          'الاتصال، التغييرات المعلقة والتعارضات',
+                      TourTarget(
+                        id: ServiceSettingsTourIds.systemSyncCenterTile,
+                        child: ListTile(
+                          leading: const Icon(Icons.sync_rounded),
+                          title: const Text('مركز المزامنة'),
+                          subtitle: const Text(
+                            'الاتصال، التغييرات المعلقة والتعارضات',
+                          ),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/sync'),
                         ),
-                        trailing: const Icon(Icons.chevron_left),
-                        onTap: () => context.go('/sync'),
                       ),
                       const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.warning_amber_rounded),
-                        title: const Text('تعارضات البيانات'),
-                        subtitle: const Text(
-                          'مراجعة التغييرات التي تحتاج قرارًا',
+                      TourTarget(
+                        id: ServiceSettingsTourIds.systemConflictsTile,
+                        child: ListTile(
+                          leading: const Icon(Icons.warning_amber_rounded),
+                          title: const Text('تعارضات البيانات'),
+                          subtitle: const Text(
+                            'مراجعة التغييرات التي تحتاج قرارًا',
+                          ),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/sync/conflicts'),
                         ),
-                        trailing: const Icon(Icons.chevron_left),
-                        onTap: () => context.go('/sync/conflicts'),
                       ),
                     ],
                   ),
@@ -123,7 +130,6 @@ class SystemSettingsPage extends ConsumerWidget {
             );
           },
         ),
-      ),
       ),
     );
   }
