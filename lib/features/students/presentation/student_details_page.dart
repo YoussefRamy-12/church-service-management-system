@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -385,10 +386,11 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
       isSuperAdmin: isSuperAdmin,
     );
 
+    final canApproveAction = student.isPending && canApprove;
     return TourScreenHost(
       tour: StudentsTours.studentDetailsTour(
-        canEdit: canEdit,
-        canApprove: canApprove,
+        canEdit: canEdit && !canApproveAction,
+        canApprove: canApproveAction,
       ),
       role: profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated'),
       mode: TourLaunchMode.prompt,
@@ -497,6 +499,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
             AppContent(
               maxWidth: 900,
               child: ListView(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
                 padding: const EdgeInsets.fromLTRB(0, 20, 0, 32),
                 children: [
                   _StudentProfileHeader(

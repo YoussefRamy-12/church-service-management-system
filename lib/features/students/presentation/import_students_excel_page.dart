@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -364,7 +365,9 @@ class _ImportStudentsExcelPageState
         : <ServiceClass>[];
 
     return TourScreenHost(
-      tour: StudentsTours.importStudentsExcelTour(),
+      tour: StudentsTours.importStudentsExcelTour(
+        hasParsedFile: _parseResult != null,
+      ),
       role: tourRole,
       mode: TourLaunchMode.prompt,
       child: Scaffold(
@@ -394,6 +397,7 @@ class _ImportStudentsExcelPageState
                   message: 'جاري تحميل الفصول وإعدادات الاستيراد...',
                 )
               : ListView(
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
                   padding: EdgeInsets.fromLTRB(
                     MediaQuery.sizeOf(context).width < 650 ? 16 : 20,
                     20,
@@ -423,42 +427,46 @@ class _ImportStudentsExcelPageState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (_isClassLocked)
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              margin: const EdgeInsets.only(bottom: 12),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: Theme.of(context).colorScheme.outlineVariant,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.lock_outline_rounded,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    size: 20,
+                            TourTarget(
+                              id: 'import_excel_class_picker',
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                margin: const EdgeInsets.only(bottom: 12),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Theme.of(context).colorScheme.outlineVariant,
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      'الوجهة محددة بفصلك المصرح لك إدارته: ${_lockedClassLabel ?? ''}',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.lock_outline_rounded,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'الوجهة محددة بفصلك المصرح لك إدارته: ${_lockedClassLabel ?? ''}',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.primary,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             )
                           else ...[
                             DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: _selectedStudyYear,
                               decoration: const InputDecoration(
                                 labelText: 'سنة الخدمة / السنة الدراسية *',
@@ -483,6 +491,7 @@ class _ImportStudentsExcelPageState
                                     Expanded(
                                       flex: isWide ? 1 : 0,
                                       child: DropdownButtonFormField<String>(
+                                        isExpanded: true,
                                         initialValue: _selectedStageId,
                                         decoration: const InputDecoration(
                                           labelText: 'المرحلة الدراسية *',
@@ -517,7 +526,10 @@ class _ImportStudentsExcelPageState
                                       const SizedBox(height: 14),
                                     Expanded(
                                       flex: isWide ? 1 : 0,
-                                      child: DropdownButtonFormField<String>(
+                                      child: TourTarget(
+                                        id: 'import_excel_class_picker',
+                                        child: DropdownButtonFormField<String>(
+                                        isExpanded: true,
                                         initialValue: _selectedClassId,
                                         decoration: const InputDecoration(
                                           labelText: 'الفصل الدراسي المستهدف *',
@@ -535,6 +547,7 @@ class _ImportStudentsExcelPageState
                                         onChanged: (newClassId) => setState(
                                           () => _selectedClassId = newClassId,
                                         ),
+                                      ),
                                       ),
                                     ),
                                   ],
@@ -557,41 +570,48 @@ class _ImportStudentsExcelPageState
                             'طريقة التعامل مع طلاب الفصل الحاليين:',
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
-                          RadioListTile<bool>(
-                            contentPadding: EdgeInsets.zero,
-                            value: false,
-                            // ignore: duplicate_ignore
-                            // ignore: deprecated_member_use
-                            groupValue: _replaceClassStudents,
-                            title: const Text('الإضافة إلى الطلاب الحاليين'),
-                            subtitle: const Text(
-                              'يتخطى الطلاب الموجودين بالفعل في هذا الفصل.',
+                          Material(
+                            type: MaterialType.transparency,
+                            child: Column(
+                              children: [
+                                RadioListTile<bool>(
+                                  contentPadding: EdgeInsets.zero,
+                                  value: false,
+                                  // ignore: duplicate_ignore
+                                  // ignore: deprecated_member_use
+                                  groupValue: _replaceClassStudents,
+                                  title: const Text('الإضافة إلى الطلاب الحاليين'),
+                                  subtitle: const Text(
+                                    'يتخطى الطلاب الموجودين بالفعل في هذا الفصل.',
+                                  ),
+                                  onChanged: _importing
+                                      ? null
+                                      : (_) => setState(() {
+                                          _replaceClassStudents = false;
+                                          _parseResult = null;
+                                          _pickedFile = null;
+                                          _fileName = '';
+                                        }),
+                                ),
+                                RadioListTile<bool>(
+                                  contentPadding: EdgeInsets.zero,
+                                  value: true,
+                                  groupValue: _replaceClassStudents,
+                                  title: const Text('استبدال جميع طلاب الفصل'),
+                                  subtitle: const Text(
+                                    'يحذف القائمة الحالية وسجلاتها المرتبطة قبل استيراد القائمة الجديدة.',
+                                  ),
+                                  onChanged: _importing
+                                      ? null
+                                      : (_) => setState(() {
+                                          _replaceClassStudents = true;
+                                          _parseResult = null;
+                                          _pickedFile = null;
+                                          _fileName = '';
+                                        }),
+                                ),
+                              ],
                             ),
-                            onChanged: _importing
-                                ? null
-                                : (_) => setState(() {
-                                    _replaceClassStudents = false;
-                                    _parseResult = null;
-                                    _pickedFile = null;
-                                    _fileName = '';
-                                  }),
-                          ),
-                          RadioListTile<bool>(
-                            contentPadding: EdgeInsets.zero,
-                            value: true,
-                            groupValue: _replaceClassStudents,
-                            title: const Text('استبدال جميع طلاب الفصل'),
-                            subtitle: const Text(
-                              'يحذف القائمة الحالية وسجلاتها المرتبطة قبل استيراد القائمة الجديدة.',
-                            ),
-                            onChanged: _importing
-                                ? null
-                                : (_) => setState(() {
-                                    _replaceClassStudents = true;
-                                    _parseResult = null;
-                                    _pickedFile = null;
-                                    _fileName = '';
-                                  }),
                           ),
                         ],
                       ),
@@ -647,23 +667,26 @@ class _ImportStudentsExcelPageState
                             ),
                           ),
                           const SizedBox(width: 12),
-                          OutlinedButton.icon(
-                            key: const Key('download_excel_template_button'),
-                            onPressed: () {
-                              ref
-                                  .read(excelStudentImportServiceProvider)
-                                  .downloadTemplate();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('تم تنزيل قالب Excel بنجاح.'),
-                                ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.file_download_outlined,
-                              size: 20,
+                          TourTarget(
+                            id: 'import_excel_download_template',
+                            child: OutlinedButton.icon(
+                              key: const Key('download_excel_template_button'),
+                              onPressed: () {
+                                ref
+                                    .read(excelStudentImportServiceProvider)
+                                    .downloadTemplate();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('تم تنزيل قالب Excel بنجاح.'),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.file_download_outlined,
+                                size: 20,
+                              ),
+                              label: const Text('تحميل القالب'),
                             ),
-                            label: const Text('تحميل القالب'),
                           ),
                         ],
                       ),
@@ -674,24 +697,24 @@ class _ImportStudentsExcelPageState
                       'الخطوة 3: اختيار ملف Excel وفحصه',
                       Icons.upload_file_rounded,
                     ),
-                    TourTarget(
-                      id: 'import_excel_file_picker',
-                      child: SolidCard(
+                    SolidCard(
                       padding: const EdgeInsets.all(20),
                       margin: const EdgeInsets.only(bottom: 24),
                       child: Column(
                         children: [
-                          InkWell(
-                            onTap: _parsingFile || _importing
-                                ? null
-                                : _pickAndParseFile,
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 28,
-                                horizontal: 16,
-                              ),
+                          TourTarget(
+                            id: 'import_excel_file_picker',
+                            child: InkWell(
+                              onTap: _parsingFile || _importing
+                                  ? null
+                                  : _pickAndParseFile,
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                  horizontal: 14,
+                                ),
                               decoration: BoxDecoration(
                                 border: Border.all(
                                   color: Theme.of(
@@ -704,47 +727,56 @@ class _ImportStudentsExcelPageState
                                   context,
                                 ).colorScheme.primary.withValues(alpha: 0.03),
                               ),
-                              child: Column(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   if (_parsingFile)
-                                    const CircularProgressIndicator()
+                                    const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                      ),
+                                    )
                                   else
                                     Icon(
                                       Icons.cloud_upload_outlined,
-                                      size: 44,
+                                      size: 28,
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.primary,
                                     ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    _pickedFile != null
-                                        ? _fileName
-                                        : 'اضغط لاختيار ملف Excel (.xlsx) من جهازك',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _pickedFile != null
-                                        ? 'الحجم: ${(_fileSizeBytes / 1024).toStringAsFixed(1)} كيلوبايت - اضغط للتغيير'
-                                        : 'يدعم الملفات بصيغة .xlsx فقط مع التحقق التلقائي من التكرار والبيانات',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? AppDesignColors.darkMutedInk
-                                          : AppDesignColors.lightMutedInk,
+                                  const SizedBox(width: 10),
+                                  Flexible(
+                                    child: Text(
+                                      _pickedFile != null
+                                          ? _fileName
+                                          : 'اضغط لاختيار ملف Excel (.xlsx)',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _pickedFile != null
+                                ? 'الحجم: ${(_fileSizeBytes / 1024).toStringAsFixed(1)} كيلوبايت - اضغط للتغيير'
+                                : 'يدعم الملفات بصيغة .xlsx فقط مع التحقق التلقائي من التكرار والبيانات',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark
+                                  ? AppDesignColors.darkMutedInk
+                                  : AppDesignColors.lightMutedInk,
+                            ),
+                          ),
                         ],
                       ),
-                    ),
                     ),
 
                     // Step 4: Preview & Validation Results

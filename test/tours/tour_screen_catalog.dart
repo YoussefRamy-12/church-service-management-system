@@ -782,9 +782,7 @@ final List<TourScreenEntry> tourScreenCatalog = <TourScreenEntry>[
     mode: TourLaunchMode.prompt,
     resolveTour: (role) => StudentsTours.studentDetailsTour(
       canEdit: true,
-      canApprove: role == 'overall_leader' ||
-          role == 'overall_helper' ||
-          role == 'stage_leader',
+      canApprove: false,
     ),
     buildPage: (_) => StudentDetailsPage(
       student: goldenStudentsList.first.copyWith(membershipId: 'membership-1'),

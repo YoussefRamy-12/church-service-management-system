@@ -665,7 +665,11 @@ bool _subtreeMatchesKind(BuildContext root, TourTargetKind kind) {
             (w is Material &&
                 (w.elevation > 0 || w.shape != null)),
       TourTargetKind.listRow =>
-        w is ListTile || w is DataRow || w is Card || w is InkWell,
+        w is ListTile ||
+            w is DataRow ||
+            w is Card ||
+            w is InkWell ||
+            (w is Row && _hasAncestor<DataTable>(root)),
       TourTargetKind.icon => w is Icon || w is IconButton,
     };
     if (matches) {
@@ -678,6 +682,9 @@ bool _subtreeMatchesKind(BuildContext root, TourTargetKind kind) {
   (root as Element).visitChildren(visit);
   return found;
 }
+
+bool _hasAncestor<T extends Widget>(BuildContext context) =>
+    context.findAncestorWidgetOfExactType<T>() != null;
 
 bool _subtreeContainsLabel(BuildContext root, String expectedLabel) {
   var found = false;

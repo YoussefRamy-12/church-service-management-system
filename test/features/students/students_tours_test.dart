@@ -98,6 +98,8 @@ void main() {
       expect(
         StudentsTours.importStudentsExcelTour().steps.map((s) => s.targetId),
         [
+          'import_excel_class_picker',
+          'import_excel_download_template',
           'import_excel_file_picker',
           'import_excel_confirm',
         ],

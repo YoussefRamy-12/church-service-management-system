@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -695,6 +696,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                 : Form(
                     key: _formKey,
                     child: ListView(
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 24,
@@ -1285,39 +1287,43 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (_isClassLocked)
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  margin: const EdgeInsets.only(bottom: 16),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: theme.colorScheme.primary.withValues(alpha: 0.2),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.lock_outline_rounded,
-                                        color: theme.colorScheme.primary,
-                                        size: 20,
+                                TourTarget(
+                                  id: 'add_student_class_picker',
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    margin: const EdgeInsets.only(bottom: 16),
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: theme.colorScheme.primary.withValues(alpha: 0.2),
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          'التسكين محدد بفصلك المسند: ${_lockedClassLabel ?? ''}',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            color: theme.colorScheme.primary,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.lock_outline_rounded,
+                                          color: theme.colorScheme.primary,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            'التسكين محدد بفصلك المسند: ${_lockedClassLabel ?? ''}',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: theme.colorScheme.primary,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 )
                               else ...[
                                 DropdownButtonFormField<String>(
                                   key: const Key('add_student_year_dropdown'),
+                                  isExpanded: true,
                                   initialValue: _selectedStudyYear,
                                   decoration: const InputDecoration(
                                     labelText: 'السنة الدراسية *',
@@ -1350,6 +1356,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                             key: const Key(
                                               'add_student_stage_dropdown',
                                             ),
+                                            isExpanded: true,
                                             initialValue: _selectedStageId,
                                             decoration: const InputDecoration(
                                               labelText: 'المرحلة *',
@@ -1392,6 +1399,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                                                   key: const Key(
                                                     'add_student_class_dropdown',
                                                   ),
+                                                isExpanded: true,
                                                 initialValue: _selectedClassId,
                                                 decoration:
                                                     const InputDecoration(
