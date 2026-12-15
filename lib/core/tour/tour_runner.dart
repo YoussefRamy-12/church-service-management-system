@@ -135,6 +135,7 @@ class TourRunner with WidgetsBindingObserver {
     return true;
   }
 
+  // Keep one processor across awaits so replay cannot race overlay teardown.
   Future<void> _processQueue() async {
     if (_isDisposed || _isRunning || _isProcessingQueue) return;
     _isProcessingQueue = true;
