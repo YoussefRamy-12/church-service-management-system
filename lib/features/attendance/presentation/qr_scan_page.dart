@@ -24,6 +24,7 @@ class QrScanPage extends StatefulWidget {
     required this.students,
     required this.presentStudentIds,
     required this.onCheckIn,
+    this.tourRole = 'authenticated',
     @visibleForTesting this.initialCameraError,
     @visibleForTesting this.initialScannedStudent,
   });

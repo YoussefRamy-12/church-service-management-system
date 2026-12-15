@@ -345,6 +345,7 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
       if (!mounted) return;
 
       final profile = await ref.read(currentServantProfileProvider.future);
+      if (!mounted) return;
       final isSuperAdmin = ref.read(isSuperAdminProvider);
       final tourRole = profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated');
       await Navigator.of(context, rootNavigator: true).push<void>(

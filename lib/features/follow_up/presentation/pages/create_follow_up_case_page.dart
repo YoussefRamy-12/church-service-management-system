@@ -10,6 +10,7 @@ import '../../../servants/presentation/servant_providers.dart';
 import '../../../students/domain/entities/student.dart';
 import '../../domain/entities/case_priority.dart';
 import '../follow_up_case_providers.dart';
+import '../tours/follow_up_tours.dart';
 import 'follow_up_case_details_page.dart';
 
 class CreateFollowUpCasePage extends ConsumerStatefulWidget {

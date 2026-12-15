@@ -180,7 +180,7 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
       ),
       GoRoute(
         path: '/session',
-        builder: (context, state) => TourScreenHost(
+        builder: (context, state) => const TourScreenHost(
           tour: sessionGateTour,
           mode: TourLaunchMode.prompt,
           child: const SessionGate(),
@@ -188,7 +188,7 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
       ),
       GoRoute(
         path: '/sync/conflicts',
-        builder: (context, state) => TourScreenHost(
+        builder: (context, state) => const TourScreenHost(
           tour: syncConflictTour,
           mode: TourLaunchMode.prompt,
           child: const SyncConflictPage(),
@@ -196,7 +196,7 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
       ),
       GoRoute(
         path: '/sync',
-        builder: (context, state) => TourScreenHost(
+        builder: (context, state) => const TourScreenHost(
           tour: syncCenterTour,
           mode: TourLaunchMode.prompt,
           child: const SyncCenterPage(),

@@ -34,13 +34,13 @@ class TourScreenHost extends StatelessWidget {
   Widget build(BuildContext context) {
     return TourRegistryScope(
       child: _TourScreenLaunchLayer(
-        child: child,
-        tour: tour,
+          tour: tour,
         role: role ?? TourRoleScope.maybeOf(context) ?? 'authenticated',
         mode: mode,
         ready: ready,
         requiredMountedTargets: requiredMountedTargets,
         showHelpMenu: showHelpMenu,
+        child: child,
       ),
     );
   }

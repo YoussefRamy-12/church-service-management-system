@@ -226,7 +226,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
             role == 'overall_helper' ||
             role == 'leader' ||
             role == 'helper';
-        final isSuperAdmin = ref.watch(isSuperAdminProvider);
 
         return Scaffold(
           body: LayoutBuilder(

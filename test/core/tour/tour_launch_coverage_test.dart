@@ -11,12 +11,24 @@ void main() {
 
     final screenIds = <String>{};
     final screenIdPattern = RegExp(r"screenId:\s*'([^']+)'");
+    final screenIdReferencePattern = RegExp(r'screenId:\s*([A-Za-z_]\\w*)');
+    final constantPattern = RegExp(
+      r'(?:static\\s+)?const\\s+(?:String\\s+)?([A-Za-z_]\\w*)\\s*=\\s*\'([^\']+)\'',
+    );
     for (final file in definitions) {
       final source = file.readAsStringSync();
       if (!source.contains('ScreenTour(')) continue;
       screenIds.addAll(
         screenIdPattern.allMatches(source).map((match) => match.group(1)!),
       );
+      final constants = <String, String>{
+        for (final match in constantPattern.allMatches(source))
+          match.group(1)!: match.group(2)!,
+      };
+      for (final match in screenIdReferencePattern.allMatches(source)) {
+        final resolved = constants[match.group(1)];
+        if (resolved != null) screenIds.add(resolved);
+      }
     }
 
     // A launch marker must be in the file that actually hosts the screen.

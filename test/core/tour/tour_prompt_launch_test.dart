@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _PromptTourCase {
-  const _PromptTourCase(this.name, this.tour, this.role);
+  _PromptTourCase(this.name, this.tour, this.role);
 
   final String name;
   final ScreenTour tour;

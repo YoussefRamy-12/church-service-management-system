@@ -280,7 +280,7 @@ class _FollowUpHubPageState extends ConsumerState<FollowUpHubPage>
             const SizedBox(height: 14),
 
             if (filtered.isEmpty)
-              TourTarget(
+              const TourTarget(
                 id: 'follow_up_hub_first_card',
                 child: const EmptyState(
                   icon: Icons.person_search_rounded,
