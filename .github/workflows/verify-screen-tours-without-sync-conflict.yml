@@ -6,7 +6,6 @@ on:
 
 jobs:
   filtered-suite:
-    if: contains(github.event.head_commit.message, '[run-filtered-tour-suite]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
