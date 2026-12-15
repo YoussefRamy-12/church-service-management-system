@@ -30,6 +30,7 @@ void main() {
 
     test('dashboardTourForRole returns tour for allowed roles and null for disallowed', () {
       const allowedRoles = [
+        'super_admin',
         'overall_leader',
         'overall_helper',
         'stage_leader',

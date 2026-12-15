@@ -164,7 +164,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
           );
         }
 
-        final role = profile.hasValue ? profile.value?.role : null;
+        final isSuperAdmin = ref.watch(isSuperAdminProvider);
+    final role = profile.hasValue
+        ? (profile.value?.role ?? (isSuperAdmin ? 'super_admin' : null))
+        : null;
         final isClassScoped =
             role == 'class_servant' || role == 'class_leader';
         final assignedClassId = profile.hasValue

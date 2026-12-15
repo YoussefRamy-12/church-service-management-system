@@ -30,6 +30,7 @@ bool hasDashboardTourForRole(String role) =>
 ScreenTour? dashboardTourForRole(String role) {
   final normalized = normalizeServantRole(role);
   return switch (normalized) {
+    'super_admin' => _superAdminTour,
     'overall_leader' => _overallLeaderTour,
     'overall_helper' => _overallHelperTour,
     'stage_leader' => _stageLeaderTour,
@@ -38,6 +39,38 @@ ScreenTour? dashboardTourForRole(String role) {
     _ => null,
   };
 }
+
+
+final _superAdminTour = ScreenTour(
+  screenId: 'dashboard',
+  rolePredicate: (r) => r == 'super_admin',
+  steps: const [
+    TourStepDef(
+      targetId: DashboardTourIds.serviceIdentity,
+      titleAr: 'الخدمة الحالية',
+      bodyAr: 'هنا تظهر هوية الخدمة التي تديرها من حساب مسؤول النظام.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.studentMetrics,
+      titleAr: 'ملخص الأرقام',
+      bodyAr: 'تابع أعداد المخدومين والفصول والخدام ونسبة الحضور.',
+      align: ContentAlign.bottom,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.quickActions,
+      titleAr: 'إجراءات سريعة',
+      bodyAr: 'انتقل مباشرة إلى الحضور أو المتابعة أو الدفتر الروحي.',
+      align: ContentAlign.top,
+    ),
+    TourStepDef(
+      targetId: DashboardTourIds.stagesOverview,
+      titleAr: 'المراحل والفصول',
+      bodyAr: 'استعرض المراحل والفصول التابعة للخدمة.',
+      align: ContentAlign.top,
+    ),
+  ],
+);
 
 final _overallLeaderTour = ScreenTour(
   screenId: 'dashboard',
