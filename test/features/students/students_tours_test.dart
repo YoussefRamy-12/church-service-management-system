@@ -12,9 +12,10 @@ void main() {
         adminTour.steps.map((s) => s.targetId).toList(),
         [
           'students_search',
+          'students_status_filter',
+          'students_first_row',
           'students_add',
           'students_import_excel',
-          'students_first_row',
         ],
       );
       for (final step in adminTour.steps) {
