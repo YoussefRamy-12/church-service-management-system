@@ -3,7 +3,6 @@ import 'package:church_service_management_system/features/attendance/presentatio
 import 'package:church_service_management_system/features/follow_up/presentation/tours/follow_up_tours.dart';
 import 'package:church_service_management_system/features/reports/presentation/tours/reports_tours.dart';
 import 'package:church_service_management_system/features/service/presentation/tours/dashboard_tours.dart';
-import 'package:church_service_management_system/features/settings/presentation/tours/account_settings_tour.dart';
 import 'package:church_service_management_system/features/spiritual_notebook/presentation/tours/notebook_tours.dart';
 import 'package:church_service_management_system/features/students/presentation/tours/students_tours.dart';
 import 'package:church_service_management_system/features/weekly_prep/presentation/tours/weekly_prep_tours.dart';
