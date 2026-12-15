@@ -197,7 +197,8 @@ class _MeetingListPageState extends ConsumerState<MeetingListPage> {
                     ),
                   ),
                 ),
-              );
+              ),
+            );
             }
 
             final meetings = List.of(rawMeetings)
