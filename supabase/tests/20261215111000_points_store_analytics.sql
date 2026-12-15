@@ -509,4 +509,40 @@ END;
 $season_reset$;
 
 RESET ROLE;
+
+-- 22:30 UTC on Sunday is 00:30 Monday in Cairo (standard time).
+INSERT INTO public.points_transactions (
+  service_id, service_student_id, season_id, transaction_type, points,
+  source_type, source_id, operation_id, description, performed_by, created_at
+)
+SELECT p.service_c, p.membership_e, ps.id, 'earn', 7,
+       'analytics_test_cairo_week', pg_catalog.gen_random_uuid(),
+       p.operation_g, 'Cairo week boundary', p.admin_c,
+       TIMESTAMPTZ '2026-12-13 22:30:00+00'
+FROM points_analytics_test_ids p
+JOIN public.points_seasons ps
+  ON ps.service_id = p.service_c AND ps.ended_at IS NULL;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', (SELECT admin_c::text FROM points_analytics_test_ids), true);
+SELECT set_config('request.jwt.claims',
+  pg_catalog.jsonb_build_object('sub', (SELECT admin_c::text FROM points_analytics_test_ids),
+                                'role', 'authenticated')::text, true);
+DO $cairo_week_boundary$
+DECLARE v_result jsonb;
+BEGIN
+  v_result := public.get_points_analytics(
+    (SELECT service_c FROM points_analytics_test_ids), 'earned', NULL, false
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.jsonb_array_elements(v_result -> 'weekly_series') week
+    WHERE week ->> 'week_start' = '2026-12-14'
+  ) THEN
+    RAISE EXCEPTION 'weekly series did not use Africa/Cairo week boundary: %',
+      v_result -> 'weekly_series';
+  END IF;
+END;
+$cairo_week_boundary$;
+
+RESET ROLE;
 ROLLBACK;

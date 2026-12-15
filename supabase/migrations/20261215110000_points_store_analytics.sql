@@ -255,7 +255,7 @@ BEGIN
     ) AS series
     FROM (
       SELECT
-        pg_catalog.date_trunc('week', pt.created_at)::date AS week_start,
+        pg_catalog.date_trunc('week', pt.created_at AT TIME ZONE 'Africa/Cairo')::date AS week_start,
         (
           COALESCE(pg_catalog.sum(pt.points) FILTER (
             WHERE pt.transaction_type = 'earn'
@@ -279,7 +279,7 @@ BEGIN
           OR (v_season_id IS NOT NULL AND pt.season_id = v_season_id)
         )
         AND pt.transaction_type IN ('earn', 'adjustment', 'spend', 'refund')
-      GROUP BY pg_catalog.date_trunc('week', pt.created_at)::date
+      GROUP BY pg_catalog.date_trunc('week', pt.created_at AT TIME ZONE 'Africa/Cairo')::date
     ) w
   ),
   top_students AS (
