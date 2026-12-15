@@ -8,7 +8,6 @@ import '../features/auth/domain/entities/session_identity.dart';
 
 import '../core/auth/servant_role_normalization.dart';
 import '../core/tour/tour.dart';
-import '../core/sync/sync_tours.dart';
 import '../features/attendance/presentation/tours/attendance_tours.dart';
 import '../features/export/presentation/tours/export_tours.dart';
 import '../features/follow_up/presentation/tours/follow_up_tours.dart';

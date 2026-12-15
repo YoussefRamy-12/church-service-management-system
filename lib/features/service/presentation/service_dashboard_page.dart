@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/app_ui.dart';
@@ -32,8 +31,9 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   String? _assignedStageId;
   String? _assignedClassLabel;
   bool _scopeLoaded = false;
-  String? _onboardingTourScheduledForRole;
-  TourRunner? _dashboardTourRunner;
+  String? _dashboardTourScheduledForRole;
+  TourRuntime? _dashboardTourRuntime;
+  final Object _dashboardTourRegistrationToken = Object();
 
   Future<void> _addStudent() async {
     final repository = ref.read(serviceRepositoryProvider);
@@ -74,7 +74,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
   @override
   void dispose() {
-    _dashboardTourRunner?.dispose();
+    _dashboardTourRuntime?.unregisterScreen(_dashboardTourRegistrationToken);
     super.dispose();
   }
 
@@ -196,13 +196,17 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                       _onboardingTourScheduledForRole = role;
                       WidgetsBinding.instance.addPostFrameCallback((_) async {
                         if (!mounted || !tourContext.mounted) return;
-                        final prefs = await SharedPreferences.getInstance();
                         if (!mounted || !tourContext.mounted) return;
-                        final runner = TourRunner(
-                          preferences: TourPreferences(prefs),
+                        final runtime = TourRuntimeScope.maybeOf(tourContext);
+                        if (runtime == null) return;
+                        _dashboardTourRuntime = runtime;
+                        runtime.registerScreen(
+                          token: _dashboardTourRegistrationToken,
+                          context: tourContext,
+                          tour: tour,
+                          role: role,
                         );
-                        _dashboardTourRunner = runner;
-                        await runner.enqueue(
+                        await runtime.start(
                           tourContext,
                           tour,
                           role: role,

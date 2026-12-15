@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/design/app_colors.dart';
 import '../../../core/tour/tour.dart';
@@ -36,8 +35,9 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
   String _sortColumn = 'name';
   bool _sortAscending = true;
   Map<String, String> _classDisplayNames = {};
-  TourRunner? _studentsTourRunner;
   String? _studentsTourScheduledForRole;
+  TourRuntime? _studentsTourRuntime;
+  final Object _studentsTourRegistrationToken = Object();
 
   @override
   void initState() {
@@ -63,7 +63,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
 
   @override
   void dispose() {
-    _studentsTourRunner?.dispose();
+    _studentsTourRuntime?.unregisterScreen(_studentsTourRegistrationToken);
     _searchController.dispose();
     super.dispose();
   }
@@ -96,16 +96,18 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!tourContext.mounted) return;
-      final prefs = await SharedPreferences.getInstance();
       if (!tourContext.mounted) return;
-
-      final runner = TourRunner(preferences: TourPreferences(prefs));
-      _studentsTourRunner = runner;
-      await runner.enqueue(
-        tourContext,
-        StudentsTours.studentsTour(canAdd: canAdd),
+      final runtime = TourRuntimeScope.maybeOf(tourContext);
+      if (runtime == null) return;
+      final tour = StudentsTours.studentsTour(canAdd: canAdd);
+      _studentsTourRuntime = runtime;
+      runtime.registerScreen(
+        token: _studentsTourRegistrationToken,
+        context: tourContext,
+        tour: tour,
         role: role,
       );
+      await runtime.start(tourContext, tour, role: role);
     });
   }
 
