@@ -66,7 +66,7 @@ bool _isFullScreenFlow(String path, String serviceId) {
     return (tour: StudentsTours.studentsTour(canAdd: canAddStudents), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);
   }
   if (path == '/attendance') {
-    return (tour: meetingListTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
+    return (tour: meetingListTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
   }
   if (path.startsWith('/attendance/class-picker/')) {
     return (tour: attendanceClassPickerTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);

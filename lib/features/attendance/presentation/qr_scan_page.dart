@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -423,7 +425,10 @@ class _QrScanPageState extends State<QrScanPage>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               _buildViewfinder(
-                                size: 250.0,
+                                size: math.min(
+                                  240.0,
+                                  MediaQuery.sizeOf(context).height * 0.24,
+                                ),
                                 student: student,
                                 colors: colors,
                               ),
@@ -537,16 +542,19 @@ class _QrScanPageState extends State<QrScanPage>
           const SizedBox(width: AppSpacing.xs),
 
           // Camera Direction Switch (Front/Back)
-          IconButton(
-            onPressed: _closing || _controllerDisposed
-                ? null
-                : () => _controller.switchCamera(),
-            icon: const Icon(Icons.flip_camera_ios_rounded, color: AppDesignColors.darkMutedInk),
-            tooltip: 'تبديل الكاميرا',
-            style: IconButton.styleFrom(
-              backgroundColor: AppDesignColors.darkSurfaceSubtle,
-              minimumSize: const Size(44, 44),
-              padding: const EdgeInsets.all(AppSpacing.xs),
+          TourTarget(
+            id: AttendanceTourIds.qrCameraSwitchButton,
+            child: IconButton(
+              onPressed: _closing || _controllerDisposed
+                  ? null
+                  : () => _controller.switchCamera(),
+              icon: const Icon(Icons.flip_camera_ios_rounded, color: AppDesignColors.darkMutedInk),
+              tooltip: 'تبديل الكاميرا',
+              style: IconButton.styleFrom(
+                backgroundColor: AppDesignColors.darkSurfaceSubtle,
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.all(AppSpacing.xs),
+              ),
             ),
           ),
         ],

@@ -207,7 +207,16 @@ class _MeetingSchedulesPageState extends ConsumerState<MeetingSchedulesPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('إعدادات اجتماعات الخدمة'),
-        actions: [IconButton(tooltip: 'تحديث', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+        actions: [
+          TourTarget(
+            id: AttendanceTourIds.refreshSchedulesButton,
+            child: IconButton(
+              tooltip: 'تحديث',
+              onPressed: _load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ),
+        ],
       ),
       floatingActionButton: canManage
           ? TourTarget(

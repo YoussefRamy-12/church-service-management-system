@@ -656,6 +656,35 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
                                   _allStudentsMode &&
                                   classId != previousClassId;
 
+                              final tile = AttendanceStudentTile(
+                                student: student,
+                                record: record,
+                                isBusy: isBusy,
+                                readOnly: _readOnly,
+                                classColor: classColor,
+                                classLabel: _allStudentsMode
+                                    ? _classLabelFor(student)
+                                    : '',
+                                attendanceTimingLabel: record != null
+                                    ? _attendanceLabel(record.checkedInAt)
+                                    : '',
+                                onCheckIn: () => _checkIn(student),
+                                onEditTime: () {
+                                  if (record != null) {
+                                    _editAttendance(
+                                      record.id,
+                                      record.checkedInAt,
+                                    );
+                                  }
+                                },
+                              );
+                              final wrappedTile = i == 0
+                                  ? TourTarget(
+                                      id: AttendanceTourIds.firstStudentCheckIn,
+                                      child: tile,
+                                    )
+                                  : tile;
+
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -714,51 +743,8 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
                                         ],
                                       ),
                                     ),
-                                    AttendanceStudentTile(
-                                      student: student,
-                                      record: record,
-                                      isBusy: isBusy,
-                                      readOnly: _readOnly,
-                                      classColor: classColor,
-                                      classLabel: _allStudentsMode
-                                            ? _classLabelFor(student)
-                                            : '',
-                                        attendanceTimingLabel: record != null
-                                            ? _attendanceLabel(record.checkedInAt)
-                                            : '',
-                                        onCheckIn: () => _checkIn(student),
-                                        onEditTime: () {
-                                          if (record != null) {
-                                            _editAttendance(
-                                              record.id,
-                                              record.checkedInAt,
-                                            );
-                                          }
-                                        },
-                                      ),
-                                  ] else
-                                    AttendanceStudentTile(
-                                    student: student,
-                                    record: record,
-                                    isBusy: isBusy,
-                                    readOnly: _readOnly,
-                                    classColor: classColor,
-                                    classLabel: _allStudentsMode
-                                        ? _classLabelFor(student)
-                                        : '',
-                                    attendanceTimingLabel: record != null
-                                        ? _attendanceLabel(record.checkedInAt)
-                                        : '',
-                                    onCheckIn: () => _checkIn(student),
-                                    onEditTime: () {
-                                      if (record != null) {
-                                        _editAttendance(
-                                          record.id,
-                                          record.checkedInAt,
-                                        );
-                                      }
-                                    },
-                                  ),
+                                  ],
+                                  wrappedTile,
                                 ],
                               );
                             },

@@ -5,6 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('attendance_tours', () {
+    test(
+      'attendanceClassPickerTour restricts to multi-class/stage roles',
+      () {
+        final predicate = attendanceClassPickerTour.rolePredicate!;
+        expect(predicate('overall_leader'), isTrue);
+        expect(predicate('overall_helper'), isTrue);
+        expect(predicate('stage_leader'), isTrue);
+        expect(predicate('super_admin'), isTrue);
+
+        expect(predicate('class_leader'), isFalse);
+        expect(predicate('class_servant'), isFalse);
+      },
+    );
+
     test('meetingSchedulesTour rolePredicate restricts to leadership roles', () {
       final predicate = meetingSchedulesTour.rolePredicate!;
       expect(predicate('overall_leader'), isTrue);

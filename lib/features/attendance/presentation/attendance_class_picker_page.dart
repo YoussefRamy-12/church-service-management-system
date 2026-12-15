@@ -72,10 +72,13 @@ class _AttendanceClassPickerPageState
         title: const Text('اختيار الفصل للحضور'),
         actions: [
           const SyncStatusWidget(),
-          IconButton(
-            icon: const Icon(Icons.sync),
-            tooltip: 'تحديث المراحل',
-            onPressed: () => repository.refreshStages(widget.serviceId),
+          TourTarget(
+            id: AttendanceTourIds.refreshStagesButton,
+            child: IconButton(
+              icon: const Icon(Icons.sync),
+              tooltip: 'تحديث المراحل',
+              onPressed: () => repository.refreshStages(widget.serviceId),
+            ),
           ),
         ],
       ),
@@ -96,17 +99,30 @@ class _AttendanceClassPickerPageState
               : stages;
           return AppContent(
             maxWidth: 900,
-            child: TourTarget(
-              id: AttendanceTourIds.classList,
-              child: ListView(
+            child: ListView(
               padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
               children: [
-                Text(
-                  'اختر الفصل الذي ستسجل حضوره.',
-                  style: Theme.of(context).textTheme.titleMedium,
+                TourTarget(
+                  id: AttendanceTourIds.classList,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 32),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'اختر الفصل الذي ستسجل حضوره.',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'افتح المرحلة ثم اختر الفصل لبدء تسجيل الحضور.',
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                const Text('افتح المرحلة ثم اختر الفصل لبدء تسجيل الحضور.'),
                 const SizedBox(height: 16),
                 if (canUseServiceRoster)
                   Card(
@@ -137,6 +153,9 @@ class _AttendanceClassPickerPageState
                 for (final stage in visibleStages)
                   ExpansionTile(
                     key: Key('attendance_stage_' + stage.id),
+                    initiallyExpanded:
+                        visibleStages.isNotEmpty &&
+                        stage.id == visibleStages.first.id,
                     title: Text(stage.name),
                     onExpansionChanged: (expanded) {
                       if (expanded) repository.refreshClasses(stage.id);
@@ -194,7 +213,6 @@ class _AttendanceClassPickerPageState
                     ],
                   ),
               ],
-            ),
             ),
           );
         },
