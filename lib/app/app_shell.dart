@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/auth/servant_role_normalization.dart';
 import '../core/tour/tour.dart';
 import 'tours/shell_tour.dart';
-import '../features/service/presentation/tours/dashboard_tours.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
@@ -131,6 +130,7 @@ class AppShell extends ConsumerWidget {
             bottom: false,
             child: _ShellTopBar(
               title: pageTitle,
+              tourRole: isSuperAdmin ? 'system_admin' : (role ?? 'servant'),
               showSyncBadge: !isDesktop,
               onSyncTap: () => context.go('/sync'),
               onHelpTap: () => context.go('/service/$serviceId/help'),
@@ -140,7 +140,8 @@ class AppShell extends ConsumerWidget {
       ],
     );
 
-    return Scaffold(
+    return TourRegistryScope(
+      child: Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       resizeToAvoidBottomInset: true,
       body: Row(
@@ -198,6 +199,7 @@ class AppShell extends ConsumerWidget {
               ),
             )
           : null,
+      ),
     );
   }
 
@@ -578,18 +580,33 @@ class _DestinationIcon extends StatelessWidget {
   }
 }
 
-class _ShellTopBar extends StatelessWidget {
+class _ShellTopBar extends StatefulWidget {
   const _ShellTopBar({
     required this.title,
+    required this.tourRole,
     required this.showSyncBadge,
     required this.onSyncTap,
     required this.onHelpTap,
   });
 
   final String title;
+  final String tourRole;
   final bool showSyncBadge;
   final VoidCallback onSyncTap;
   final VoidCallback onHelpTap;
+
+  @override
+  State<_ShellTopBar> createState() => _ShellTopBarState();
+}
+
+class _ShellTopBarState extends State<_ShellTopBar> {
+  TourRunner? _tourRunner;
+
+  @override
+  void dispose() {
+    _tourRunner?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -611,7 +628,7 @@ class _ShellTopBar extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              title,
+              widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleLarge,
@@ -625,7 +642,7 @@ class _ShellTopBar extends StatelessWidget {
             icon: const Icon(Icons.help_outline_rounded),
             onSelected: (value) async {
               if (value == 'help') {
-                onHelpTap();
+                widget.onHelpTap();
               } else if (value == 'tour') {
                 final scope = TourRegistryScope.maybeOf(context);
                 if (scope == null) {
@@ -638,16 +655,15 @@ class _ShellTopBar extends StatelessWidget {
                 }
                 final prefs = await SharedPreferences.getInstance();
                 if (!context.mounted) return;
-                final runner = TourRunner(preferences: TourPreferences(prefs));
-                final tour = dashboardTourForRole('overall_leader');
-                if (tour != null) {
-                  await runner.enqueue(
-                    context,
-                    tour,
-                    role: 'overall_leader',
-                    forceReplay: true,
-                  );
-                }
+                final runner = _tourRunner ??= TourRunner(
+                  preferences: TourPreferences(prefs),
+                );
+                await runner.enqueue(
+                  context,
+                  shellTour,
+                  role: widget.tourRole,
+                  forceReplay: true,
+                );
               }
             },
             itemBuilder: (context) => const [
@@ -674,9 +690,9 @@ class _ShellTopBar extends StatelessWidget {
             ],
             ),
           ),
-          if (showSyncBadge) ...[
+          if (widget.showSyncBadge) ...[
             const SizedBox(width: AppSpacing.sm),
-            _ShellSyncBadge(onTap: onSyncTap),
+            _ShellSyncBadge(onTap: widget.onSyncTap),
           ],
         ],
       ),
