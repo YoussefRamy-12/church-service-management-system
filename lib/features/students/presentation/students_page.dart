@@ -36,6 +36,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
   bool _sortAscending = true;
   Map<String, String> _classDisplayNames = {};
   String? _studentsTourScheduledForRole;
+  String? _studentsTourPendingRole;
   TourRuntime? _studentsTourRuntime;
   final Object _studentsTourRegistrationToken = Object();
 
@@ -91,24 +92,65 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
     required String role,
     required bool canAdd,
   }) {
+    if (_studentsTourScheduledForRole == role ||
+        _studentsTourPendingRole == role) {
+      return;
+    }
+    _studentsTourPendingRole = role;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startStudentsTourWhenReady(
+        tourContext,
+        role: role,
+        canAdd: canAdd,
+        attempts: 0,
+      );
+    });
+  }
+
+  Future<void> _startStudentsTourWhenReady(
+    BuildContext tourContext, {
+    required String role,
+    required bool canAdd,
+    required int attempts,
+  }) async {
+    if (!mounted || !tourContext.mounted) return;
+    final registry = TourRegistryScope.maybeOf(tourContext);
+    const requiredTargets = [
+      'students_search',
+      'students_status_filter',
+      'students_first_row',
+    ];
+    final ready = registry != null &&
+        requiredTargets.every(registry.isMounted);
+    if (!ready) {
+      if (attempts >= 50) {
+        _studentsTourPendingRole = null;
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted || !tourContext.mounted) return;
+      return _startStudentsTourWhenReady(
+        tourContext,
+        role: role,
+        canAdd: canAdd,
+        attempts: attempts + 1,
+      );
+    }
+
     if (_studentsTourScheduledForRole == role) return;
     _studentsTourScheduledForRole = role;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!tourContext.mounted) return;
-      if (!tourContext.mounted) return;
-      final runtime = TourRuntimeScope.maybeOf(tourContext);
-      if (runtime == null) return;
-      final tour = StudentsTours.studentsTour(canAdd: canAdd);
-      _studentsTourRuntime = runtime;
-      runtime.registerScreen(
-        token: _studentsTourRegistrationToken,
-        context: tourContext,
-        tour: tour,
-        role: role,
-      );
-      await runtime.start(tourContext, tour, role: role);
-    });
+    _studentsTourPendingRole = null;
+    final runtime = TourRuntimeScope.maybeOf(tourContext);
+    if (runtime == null) return;
+    final tour = StudentsTours.studentsTour(canAdd: canAdd);
+    _studentsTourRuntime = runtime;
+    runtime.registerScreen(
+      token: _studentsTourRegistrationToken,
+      context: tourContext,
+      tour: tour,
+      role: role,
+    );
+    await runtime.start(tourContext, tour, role: role);
   }
 
   @override

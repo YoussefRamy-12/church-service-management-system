@@ -35,6 +35,42 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   TourRuntime? _dashboardTourRuntime;
   final Object _dashboardTourRegistrationToken = Object();
 
+  Future<void> _startDashboardTourWhenReady(
+    BuildContext tourContext,
+    ScreenTour tour,
+    String role, {
+    required int attempts,
+  }) async {
+    if (!mounted || !tourContext.mounted) return;
+    final registry = TourRegistryScope.maybeOf(tourContext);
+    final requiredTargets = tour.steps.take(2);
+    final ready = registry != null &&
+        requiredTargets.isNotEmpty &&
+        requiredTargets.every((step) => registry.isMounted(step.targetId));
+    if (!ready) {
+      if (attempts >= 50) return;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted || !tourContext.mounted) return;
+      return _startDashboardTourWhenReady(
+        tourContext,
+        tour,
+        role,
+        attempts: attempts + 1,
+      );
+    }
+
+    final runtime = TourRuntimeScope.maybeOf(tourContext);
+    if (runtime == null) return;
+    _dashboardTourRuntime = runtime;
+    runtime.registerScreen(
+      token: _dashboardTourRegistrationToken,
+      context: tourContext,
+      tour: tour,
+      role: role,
+    );
+    await runtime.start(tourContext, tour, role: role);
+  }
+
   Future<void> _addStudent() async {
     final repository = ref.read(serviceRepositoryProvider);
     final profile = await ref.read(currentServantProfileProvider.future);
@@ -197,22 +233,12 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                         _onboardingTourScheduledForRole != role &&
                         tour != null) {
                       _onboardingTourScheduledForRole = role;
-                      WidgetsBinding.instance.addPostFrameCallback((_) async {
-                        if (!mounted || !tourContext.mounted) return;
-                        if (!mounted || !tourContext.mounted) return;
-                        final runtime = TourRuntimeScope.maybeOf(tourContext);
-                        if (runtime == null) return;
-                        _dashboardTourRuntime = runtime;
-                        runtime.registerScreen(
-                          token: _dashboardTourRegistrationToken,
-                          context: tourContext,
-                          tour: tour,
-                          role: role,
-                        );
-                        await runtime.start(
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        _startDashboardTourWhenReady(
                           tourContext,
                           tour,
-                          role: role,
+                          role,
+                          attempts: 0,
                         );
                       });
                     }
