@@ -49,8 +49,6 @@ class TourRunner with WidgetsBindingObserver {
   bool _controlsVisible = false;
   Size? _activeScreenSize;
   BuildContext? _activeContext;
-  String? _activeScreenId;
-  String? _activeRole;
 
   bool get isRunning => _isRunning;
 
@@ -92,7 +90,9 @@ class TourRunner with WidgetsBindingObserver {
     ));
 
     if (!_isRunning) {
-      await _processQueue();
+      // Queue the tour without tying the caller's Future to user interaction.
+      // Replay buttons and post-frame startup callbacks must return immediately.
+      unawaited(_processQueue());
     }
   }
 
@@ -199,16 +199,7 @@ class TourRunner with WidgetsBindingObserver {
       return;
     }
 
-    // Guarantee 4: Seen flag written when tour STARTS.
-    await preferences.markSeen(tour.screenId, item.role);
-    if (_isDisposed || !context.mounted) {
-      _isRunning = false;
-      return;
-    }
-
     _activeContext = context;
-    _activeScreenId = tour.screenId;
-    _activeRole = item.role;
     _activeScreenSize = MediaQuery.sizeOf(context);
 
     final completer = Completer<void>();
@@ -249,6 +240,15 @@ class TourRunner with WidgetsBindingObserver {
       _activeCoachMark?.skip();
       completeTour();
     });
+
+    // Persist as soon as the tour is about to become visible, not when
+    // the user finishes or skips it. Replay clears this flag in enqueue().
+    await preferences.markSeen(tour.screenId, item.role);
+    if (_isDisposed || !context.mounted) {
+      _cleanupActiveResources();
+      _isRunning = false;
+      return;
+    }
 
     _activeCoachMark = TutorialCoachMark(
       targets: targets,
@@ -446,9 +446,6 @@ class TourRunner with WidgetsBindingObserver {
     _watchdogTimer?.cancel();
     _watchdogTimer = Timer(watchdogDuration, () {
       if (!_controlsVisible && _isRunning) {
-        if (_activeScreenId != null && _activeRole != null) {
-          preferences.markSeen(_activeScreenId!, _activeRole!);
-        }
         onTimeout();
       }
     });
@@ -477,8 +474,6 @@ class TourRunner with WidgetsBindingObserver {
     _activeCoachMark = null;
     _activeContext = null;
     _activeScreenSize = null;
-    _activeScreenId = null;
-    _activeRole = null;
   }
 }
 
