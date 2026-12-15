@@ -180,6 +180,7 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                   } catch (_) {
                     // The export dialog still displays the online-only state.
                   }
+                  if (!context.mounted) return;
                   await showPointsCardsExportDialog(
                     context,
                     serviceId: serviceId,

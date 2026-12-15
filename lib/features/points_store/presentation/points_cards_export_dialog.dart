@@ -135,24 +135,23 @@ class _PointsCardsExportDialogState
             const SizedBox(height: 8),
             RadioGroup<PointsCardsMetric>(
               groupValue: _metric,
-              onChanged: _exporting
-                  ? null
-                  : (value) {
-                      if (value != null) setState(() => _metric = value);
-                    },
-              child: Column(
+              onChanged: (value) {
+                if (_exporting || value == null) return;
+                setState(() => _metric = value);
+              },
+              child: const Column(
                 children: [
                   RadioListTile<PointsCardsMetric>(
-                    key: const Key('points_cards_metric_balance'),
+                    key: Key('points_cards_metric_balance'),
                     contentPadding: EdgeInsets.zero,
                     value: PointsCardsMetric.currentBalance,
-                    title: const Text('الرصيد الحالي'),
+                    title: Text('الرصيد الحالي'),
                   ),
                   RadioListTile<PointsCardsMetric>(
-                    key: const Key('points_cards_metric_earned'),
+                    key: Key('points_cards_metric_earned'),
                     contentPadding: EdgeInsets.zero,
                     value: PointsCardsMetric.seasonEarned,
-                    title: const Text('إجمالي المكتسب في الموسم'),
+                    title: Text('إجمالي المكتسب في الموسم'),
                   ),
                 ],
               ),
