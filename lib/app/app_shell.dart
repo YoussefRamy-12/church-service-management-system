@@ -60,10 +60,10 @@ import 'ui/responsive.dart';
     return (tour: attendanceClassPickerTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path.startsWith('/attendance/session/')) {
-    return (tour: attendanceSessionTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: attendanceSessionTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/settings/meetings') {
-    return (tour: meetingSchedulesTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: meetingSchedulesTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/follow-up') {
     return (tour: followUpHubTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
@@ -78,34 +78,34 @@ import 'ui/responsive.dart';
     return (tour: spiritualNotebookTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
   }
   if (path.startsWith('/spiritual-notebook/student/')) {
-    return (tour: spiritualNotebookStudentTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: spiritualNotebookStudentTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path.startsWith('/help')) {
-    return (tour: helpTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: helpTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/servants') {
-    return (tour: servantsTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: servantsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/export') {
-    return (tour: exportTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: exportTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/graduation') {
-    return (tour: graduationTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: graduationTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/my-settings') {
-    return (tour: accountSettingsTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: accountSettingsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/settings') {
-    return (tour: serviceSettingsTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: serviceSettingsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/settings/branding') {
-    return (tour: serviceBrandingTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: serviceBrandingTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/settings/structure') {
-    return (tour: structureSettingsTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: structureSettingsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   if (path == '/settings/system') {
-    return (tour: systemSettingsTour, mode: TourLaunchMode.prompt, ready: true);
+    return (tour: systemSettingsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
   }
   return (tour: null, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 1);
 }
