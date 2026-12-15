@@ -129,7 +129,7 @@ Widget _buildScreenTourHost({
     mode: config.mode,
     ready: config.ready,
     requiredMountedTargets: config.requiredMountedTargets,
-    showHelpMenu: false,
+    showHelpMenu: _isFullScreenFlow(location),
     child: child,
   );
 }
