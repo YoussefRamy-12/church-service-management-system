@@ -33,6 +33,7 @@ class QrScanPage extends StatefulWidget {
   final Future<bool> Function(Student) onCheckIn;
   final String? initialCameraError;
   final Student? initialScannedStudent;
+  final String tourRole;
 
   @override
   State<QrScanPage> createState() => _QrScanPageState();
@@ -357,6 +358,7 @@ class _QrScanPageState extends State<QrScanPage>
 
     return TourScreenHost(
       tour: qrScanTour,
+      role: widget.tourRole,
       mode: TourLaunchMode.prompt,
       child: PopScope<void>(
       canPop: _allowPop,

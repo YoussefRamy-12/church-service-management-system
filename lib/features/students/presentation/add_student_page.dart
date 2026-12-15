@@ -667,6 +667,10 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final profileState = ref.watch(currentServantProfileProvider);
+    final profile = profileState.hasValue ? profileState.value : null;
+    final isSuperAdmin = ref.watch(isSuperAdminProvider);
+    final tourRole = profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated');
 
     final currentStageClasses = _selectedStageId != null
         ? (_stageClasses[_selectedStageId] ?? [])
@@ -674,6 +678,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
 
     return TourScreenHost(
       tour: StudentsTours.addStudentTour(),
+      role: tourRole,
       mode: TourLaunchMode.prompt,
       child: Scaffold(
       appBar: AppBar(

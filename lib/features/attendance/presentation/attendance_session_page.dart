@@ -10,6 +10,7 @@ import '../../../core/network/network_error_formatter.dart';
 import '../../../core/sync/sync_engine_provider.dart';
 import '../../../core/tour/tour.dart';
 import '../../service/presentation/service_providers.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../../students/domain/entities/student.dart';
 import '../../students/presentation/student_providers.dart';
 import '../domain/entities/attendance_record.dart';
@@ -343,9 +344,13 @@ class _AttendanceSessionPageState extends ConsumerState<AttendanceSessionPage> {
           .first;
       if (!mounted) return;
 
+      final profile = await ref.read(currentServantProfileProvider.future);
+      final isSuperAdmin = ref.read(isSuperAdminProvider);
+      final tourRole = profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated');
       await Navigator.of(context, rootNavigator: true).push<void>(
             MaterialPageRoute(
               builder: (_) => QrScanPage(
+                tourRole: tourRole,
                 students: students,
                 presentStudentIds: attendance
                     .map((record) => record.studentId)

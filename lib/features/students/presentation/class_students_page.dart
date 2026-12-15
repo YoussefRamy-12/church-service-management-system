@@ -7,6 +7,7 @@ import '../../../app/ui/app_ui.dart';
 import '../../../core/tour/tour.dart';
 import 'tours/students_tours.dart';
 import '../../attendance/presentation/meeting_picker_page.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../domain/entities/student.dart';
 import 'student_details_page.dart';
 import 'add_student_page.dart';
@@ -92,9 +93,13 @@ class _ClassStudentsPageState extends ConsumerState<ClassStudentsPage> {
     final stream = ref
         .watch(studentRepositoryProvider)
         .watchStudentsForClass(widget.classId);
+    final profile = ref.watch(currentServantProfileProvider).value;
+    final isSuperAdmin = ref.watch(isSuperAdminProvider);
+    final tourRole = profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated');
 
     return TourScreenHost(
       tour: StudentsTours.classStudentsTour(),
+      role: tourRole,
       mode: TourLaunchMode.prompt,
       child: Scaffold(
       key: const Key('students_class_page'),

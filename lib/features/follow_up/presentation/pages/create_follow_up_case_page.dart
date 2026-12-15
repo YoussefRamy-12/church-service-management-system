@@ -73,6 +73,7 @@ class _CreateFollowUpCasePageState
 
     return TourScreenHost(
       tour: createFollowUpCaseTour,
+      role: profile?.role ?? 'authenticated',
       mode: TourLaunchMode.prompt,
       child: Scaffold(
       appBar: AppBar(title: const Text('فتح حالة متابعة جديدة')),
