@@ -32,9 +32,9 @@ const _scheduleAllowedRoles = <String>{
 };
 
 /// Guided tour for [MeetingListPage].
-final meetingListTour = const ScreenTour(
+const meetingListTour = ScreenTour(
   screenId: 'attendance_meeting_list',
-  steps: const [
+  steps: [
     TourStepDef(
       targetId: AttendanceTourIds.meetingList,
       titleAr: 'قائمة الاجتماعات',
@@ -49,9 +49,9 @@ final meetingListTour = const ScreenTour(
 );
 
 /// Guided tour for [AttendanceClassPickerPage].
-final attendanceClassPickerTour = const ScreenTour(
+const attendanceClassPickerTour = ScreenTour(
   screenId: 'attendance_class_picker',
-  steps: const [
+  steps: [
     TourStepDef(
       targetId: AttendanceTourIds.classList,
       titleAr: 'قائمة الفصول',
@@ -66,9 +66,9 @@ final attendanceClassPickerTour = const ScreenTour(
 );
 
 /// Guided tour for [AttendanceSessionPage].
-final attendanceSessionTour = const ScreenTour(
+const attendanceSessionTour = ScreenTour(
   screenId: 'attendance_session',
-  steps: const [
+  steps: [
     TourStepDef(
       targetId: AttendanceTourIds.sessionHeader,
       titleAr: 'معلومات الجلسة',
@@ -93,9 +93,9 @@ final attendanceSessionTour = const ScreenTour(
 );
 
 /// Guided tour for [QrScanPage].
-final qrScanTour = const ScreenTour(
+const qrScanTour = ScreenTour(
   screenId: 'attendance_qr_scan',
-  steps: const [
+  steps: [
     TourStepDef(
       targetId: AttendanceTourIds.qrScannerReticle,
       titleAr: 'ماسح رمز QR',
@@ -110,7 +110,7 @@ final qrScanTour = const ScreenTour(
 );
 
 /// Guided tour for [MeetingSchedulesPage] (restricted to leadership roles).
-final meetingSchedulesTour = const ScreenTour(
+final meetingSchedulesTour = ScreenTour(
   screenId: 'attendance_meeting_schedules',
   rolePredicate: (role) => _scheduleAllowedRoles.contains(role),
   steps: const [

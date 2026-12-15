@@ -19,7 +19,7 @@ class SyncConflictPage extends ConsumerWidget {
       appBar: AppBar(
         title: const TourTarget(
           id: SyncTourIds.syncConflictOverview,
-          child: const Text('تعارضات المزامنة'),
+          child: Text('تعارضات المزامنة'),
         ),
         actions: [
           IconButton(

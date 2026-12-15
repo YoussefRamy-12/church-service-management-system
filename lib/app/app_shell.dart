@@ -489,12 +489,12 @@ class _MobileNavigationBar extends StatelessWidget {
           label: AppShell._primaryLabels[item.segment] ?? item.label,
         ),
       const NavigationDestination(
-        key: const Key('nav_tab_more'),
-        icon: const TourTarget(
+        key: Key('nav_tab_more'),
+        icon: TourTarget(
           id: ShellTourIds.moreButton,
           child: Icon(Icons.more_horiz_rounded),
         ),
-        selectedIcon: const Icon(Icons.more_horiz_rounded),
+        selectedIcon: Icon(Icons.more_horiz_rounded),
         label: 'المزيد',
       ),
     ];

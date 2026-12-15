@@ -159,7 +159,7 @@ class _ServiceChooserState extends ConsumerState<_ServiceChooser> {
       appBar: AppBar(
         title: const TourTarget(
           id: AuthAdminTourIds.servicePickerHeader,
-          child: const Text('اختر الخدمة'),
+          child: Text('اختر الخدمة'),
         ),
         actions: [
           IconButton(

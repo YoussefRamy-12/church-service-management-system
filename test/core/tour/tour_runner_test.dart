@@ -90,9 +90,9 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
 
-          final tour = const ScreenTour(
+          const tour = ScreenTour(
             screenId: 'test_screen',
-            steps: const [
+            steps: [
               TourStepDef(
                 targetId: 'target_1',
                 titleAr: 'الخطوة الأولى',

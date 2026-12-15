@@ -348,7 +348,7 @@ class _ServantRegistrationRequestsPageState
     appBar: AppBar(
       title: const TourTarget(
         id: AuthAdminTourIds.registrationRequestsOverview,
-        child: const Text('طلبات تسجيل الخدام'),
+        child: Text('طلبات تسجيل الخدام'),
       ),
       leading: IconButton(
         tooltip: 'لوحة مسؤول النظام',

@@ -23,9 +23,9 @@ const _configureAllowedRoles = <String>{
 
 /// Guided tour for [SpiritualNotebookPage] (roster, leaderboard, and
 /// role-gated settings tab).
-final spiritualNotebookTour = const ScreenTour(
+const spiritualNotebookTour = ScreenTour(
   screenId: 'spiritual_notebook',
-  steps: const [
+  steps: [
     TourStepDef(
       targetId: NotebookTourIds.rosterTab,
       titleAr: 'تبويب الدفاتر',
@@ -55,7 +55,7 @@ final spiritualNotebookTour = const ScreenTour(
 );
 
 /// Role-gated tour for [SpiritualNotebookPage] settings tab (`canConfigure`).
-final spiritualNotebookSettingsTour = const ScreenTour(
+final spiritualNotebookSettingsTour = ScreenTour(
   screenId: 'spiritual_notebook_settings',
   rolePredicate: _configureAllowedRoles.contains,
   steps: const [
@@ -68,7 +68,7 @@ final spiritualNotebookSettingsTour = const ScreenTour(
 );
 
 /// Guided tour for [SpiritualNotebookStudentPage] and its confirmation action.
-final spiritualNotebookStudentTour = const ScreenTour(
+const spiritualNotebookStudentTour = ScreenTour(
   screenId: 'spiritual_notebook_student',
   steps: const [
     TourStepDef(

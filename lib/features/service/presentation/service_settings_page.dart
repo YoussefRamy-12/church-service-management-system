@@ -232,7 +232,7 @@ class _ServiceSettingsPageState extends ConsumerState<ServiceSettingsPage> {
       appBar: AppBar(
         title: const TourTarget(
           id: ServiceSettingsTourIds.serviceSettingsOverview,
-          child: const Text('إعدادات الخدمة'),
+          child: Text('إعدادات الخدمة'),
         ),
       ),
       body: FutureBuilder<List<CachedReportingPeriod>>(

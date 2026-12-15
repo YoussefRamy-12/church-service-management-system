@@ -206,7 +206,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
       appBar: AppBar(
         title: const TourTarget(
           id: AuthAdminTourIds.adminHomeOverview,
-          child: const Text('لوحة مسؤول النظام'),
+          child: Text('لوحة مسؤول النظام'),
         ),
         actions: [
           IconButton(

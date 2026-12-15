@@ -66,7 +66,7 @@ class _SyncCenterPageState extends ConsumerState<SyncCenterPage> {
       appBar: AppBar(
         title: const TourTarget(
           id: SyncTourIds.syncCenterOverview,
-          child: const Text('مركز المزامنة'),
+          child: Text('مركز المزامنة'),
         ),
       ),
       body: AppContent(
