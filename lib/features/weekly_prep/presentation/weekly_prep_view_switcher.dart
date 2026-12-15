@@ -25,14 +25,18 @@ class WeeklyPrepViewSwitcher extends StatelessWidget {
     )) {
       return const SizedBox.shrink();
     }
-    return SegmentedButton<bool>(
-      segments: const [
-        ButtonSegment(value: true, label: Text('تحضيري')),
-        ButtonSegment(value: false, label: Text('متابعة الخدام')),
-      ],
-      selected: {isServantView},
-      onSelectionChanged: (selection) => onChanged(selection.first),
-      showSelectedIcon: false,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerEnd,
+      child: SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: true, label: Text('تحضيري')),
+          ButtonSegment(value: false, label: Text('متابعة الخدام')),
+        ],
+        selected: {isServantView},
+        onSelectionChanged: (selection) => onChanged(selection.first),
+        showSelectedIcon: false,
+      ),
     );
   }
 }

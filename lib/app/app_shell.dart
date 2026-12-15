@@ -84,7 +84,7 @@ bool _isFullScreenFlow(String path, String serviceId) {
     return (tour: reportsTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 3);
   }
   if (path == '/prep') {
-    return (tour: weeklyPrepTour, mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 1);
+    return (tour: weeklyPrepTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
   }
   if (path == '/spiritual-notebook') {
     return (tour: spiritualNotebookTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);

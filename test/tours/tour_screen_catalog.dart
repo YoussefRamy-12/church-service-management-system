@@ -428,14 +428,21 @@ class _FakeWeeklyLessonRepository extends WeeklyLessonRepository {
 
   @override
   Future<List<WeeklyLesson>> list(String serviceId) async {
-    final monday = DateTime.utc(2026, 11, 9);
+    final now = DateTime.now().toUtc();
+    final monday = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: now.weekday - DateTime.monday));
+    final dateStr =
+        '${monday.year.toString().padLeft(4, '0')}-${monday.month.toString().padLeft(2, '0')}-${monday.day.toString().padLeft(2, '0')}';
     return [
       WeeklyLesson(
         id: 'lesson-1',
         serviceId: serviceId,
         stageId: goldenStageId,
         weekStart: monday,
-        storagePath: '$serviceId/$goldenStageId/2026-11-09/lesson.pdf',
+        storagePath: '$serviceId/$goldenStageId/$dateStr/lesson.pdf',
         fileName: 'درس داود وجليات.pdf',
         updatedAt: monday,
       ),
@@ -950,8 +957,8 @@ final List<TourScreenEntry> tourScreenCatalog = <TourScreenEntry>[
     routePath: '/service/$goldenServiceId/prep',
     inAppShell: true,
     mode: TourLaunchMode.automatic,
-    requiredMountedTargets: 1,
-    resolveTour: (_) => weeklyPrepTour,
+    requiredMountedTargets: 2,
+    resolveTour: weeklyPrepTourForRole,
     buildPage: (_) => const WeeklyPrepPage(serviceId: goldenServiceId),
     extraOverrides: (_, client) => [
       weeklyLessonRepositoryProvider.overrideWithValue(

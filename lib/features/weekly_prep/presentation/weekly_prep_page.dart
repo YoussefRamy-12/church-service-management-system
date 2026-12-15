@@ -223,40 +223,34 @@ class _WeeklyPrepPageState extends ConsumerState<WeeklyPrepPage> {
                   data: (lessons) {
                     // If user is a leader and not toggled to personal servant view:
                     if (isLeader && !_forceServantView) {
-                      return TourTarget(
-                        id: WeeklyPrepTourIds.leadershipReview,
-                        child: LeadershipPrepDashboard(
-                          serviceId: widget.serviceId,
-                          currentLeader: profile,
-                          stages: allowedStages,
-                          weeks: weeks,
-                          lessons: lessons,
-                          onRefresh: _refresh,
-                          refreshing: _refreshing,
-                          canManageLessons:
-                              WeeklyPrepPermissions.canManageLessons(
-                                profile: profile,
-                                isSuperAdmin: superAdmin,
-                              ),
-                          headerAction: _viewSwitcher(profile, superAdmin),
-                        ),
+                      return LeadershipPrepDashboard(
+                        serviceId: widget.serviceId,
+                        currentLeader: profile,
+                        stages: allowedStages,
+                        weeks: weeks,
+                        lessons: lessons,
+                        onRefresh: _refresh,
+                        refreshing: _refreshing,
+                        canManageLessons:
+                            WeeklyPrepPermissions.canManageLessons(
+                              profile: profile,
+                              isSuperAdmin: superAdmin,
+                            ),
+                        headerAction: _viewSwitcher(profile, superAdmin),
                       );
                     }
 
                     // Otherwise, Servant preparation view:
-                    return TourTarget(
-                      id: WeeklyPrepTourIds.lessonCard,
-                      child: ServantPrepView(
-                        serviceId: widget.serviceId,
-                        profile: profile,
-                        lessons: lessons,
-                        stages: allowedStages,
-                        initialStageId: profile.stageId ?? _classStageId,
-                        currentWeekMonday: currentWeekMonday,
-                        onRefresh: _refresh,
-                        refreshing: _refreshing,
-                        headerAction: _viewSwitcher(profile, superAdmin),
-                      ),
+                    return ServantPrepView(
+                      serviceId: widget.serviceId,
+                      profile: profile,
+                      lessons: lessons,
+                      stages: allowedStages,
+                      initialStageId: profile.stageId ?? _classStageId,
+                      currentWeekMonday: currentWeekMonday,
+                      onRefresh: _refresh,
+                      refreshing: _refreshing,
+                      headerAction: _viewSwitcher(profile, superAdmin),
                     );
                   },
                 );
