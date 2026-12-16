@@ -15,6 +15,7 @@ const attendanceFeature = ServiceFeatureDescriptor(
     'attendance_meeting_schedules',
   },
   tourTargetIds: {
+    'class-dashboard-attendance',
     'attendance-meeting-list',
     'attendance-first-meeting-card',
     'attendance-refresh-meetings-button',
