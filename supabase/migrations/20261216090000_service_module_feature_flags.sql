@@ -381,81 +381,165 @@ CREATE POLICY points_reset_attempts_feature_gate
     AND (SELECT private.is_feature_enabled(service_id, 'points_store'))
   );
 
-create or replace function public.submit_spiritual_notebook(
-  p_student_id uuid,
+CREATE OR REPLACE FUNCTION public.submit_spiritual_notebook(
+  p_service_student_id uuid,
   p_period_start date,
   p_activity_ids uuid[],
-  p_bonus_points integer default 0,
-  p_bonus_reason text default null,
-  p_operation_id uuid default gen_random_uuid()
-) returns uuid
-language plpgsql security definer set search_path = '' as $$
-declare
+  p_bonus_points integer DEFAULT 0,
+  p_bonus_reason text DEFAULT NULL,
+  p_operation_id uuid DEFAULT gen_random_uuid()
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_membership public.service_students%rowtype;
   v_actor public.servant_profiles%rowtype;
-  v_student public.students%rowtype;
   v_settings public.spiritual_notebook_settings%rowtype;
   v_submission_id uuid;
   v_activity_points integer;
-begin
-  select * into v_actor from public.servant_profiles
-   where auth_user_id = (select auth.uid()) and account_status = 'active'
-     and service_id = (select service_id from public.students where id = p_student_id)
-   limit 1;
-  select * into v_student from public.students where id = p_student_id and approval_status = 'approved';
-  if v_actor.id is null or v_student.id is null then raise exception 'student_not_accessible'; end if;
-  IF NOT private.is_feature_enabled(v_student.service_id, 'spiritual_notebook') THEN
+  v_activity_ids uuid[] := coalesce(p_activity_ids, '{}'::uuid[]);
+  v_bonus_points integer := coalesce(p_bonus_points, 0);
+BEGIN
+  IF (SELECT auth.uid()) IS NULL THEN
+    RAISE EXCEPTION 'authentication_required' USING ERRCODE = '28000';
+  END IF;
+
+  IF p_service_student_id IS NULL OR p_period_start IS NULL OR p_operation_id IS NULL THEN
+    RAISE EXCEPTION 'required_submission_fields_missing' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT ss.* INTO v_membership
+  FROM public.service_students ss
+  WHERE ss.id = p_service_student_id
+    AND ss.status = 'active'
+  FOR SHARE;
+
+  IF v_membership.id IS NULL THEN
+    RAISE EXCEPTION 'active_service_membership_not_found' USING ERRCODE = '42501';
+  END IF;
+  IF NOT private.is_feature_enabled(v_membership.service_id, 'spiritual_notebook') THEN
     RAISE EXCEPTION 'module_disabled:spiritual_notebook' USING ERRCODE = '55000';
   END IF;
-  if v_actor.role not in ('overall_leader','overall_helper','stage_leader','class_leader','class_servant') then
-    raise exception 'role_not_allowed';
-  end if;
-  if v_student.current_class_id is null or not (select private.can_access_class(v_student.current_class_id)) then
-    raise exception 'student_out_of_scope';
-  end if;
-  if extract(isodow from p_period_start) <> 5 then raise exception 'invalid_period'; end if;
-  if p_period_start < ((now() at time zone 'Africa/Cairo')::date - 7)
-     or p_period_start > (now() at time zone 'Africa/Cairo')::date then raise exception 'period_out_of_range'; end if;
-  select * into v_settings from public.spiritual_notebook_settings where service_id = v_student.service_id;
-  if v_settings.service_id is null then raise exception 'notebook_not_configured'; end if;
-  if p_bonus_points < 0 or p_bonus_points > v_settings.max_bonus_points then raise exception 'invalid_bonus'; end if;
-  if p_bonus_points > 0 and (not (v_actor.role = any(v_settings.bonus_roles)) or nullif(trim(p_bonus_reason), '') is null) then
-    raise exception 'bonus_not_authorized';
-  end if;
-  select coalesce(sum(a.points),0) into v_activity_points
-    from public.spiritual_notebook_activities a
-   where a.service_id = v_student.service_id and a.is_active and a.id = any(coalesce(p_activity_ids, '{}'::uuid[]));
-  if cardinality(coalesce(p_activity_ids, '{}'::uuid[])) = 0 and not v_settings.allow_zero_submissions then
-    raise exception 'activity_required';
-  end if;
-  if v_activity_points <> (select coalesce(sum(points),0) from public.spiritual_notebook_activities a
-    where a.service_id = v_student.service_id and a.is_active and a.id = any(coalesce(p_activity_ids, '{}'::uuid[]))) then
-    raise exception 'invalid_activity_selection';
-  end if;
-  -- Ensure every submitted activity belongs to this service and is active.
-  if cardinality(coalesce(p_activity_ids, '{}'::uuid[])) <> (select count(*) from public.spiritual_notebook_activities a
-    where a.service_id = v_student.service_id and a.is_active and a.id = any(coalesce(p_activity_ids, '{}'::uuid[]))) then
-    raise exception 'invalid_activity_selection';
-  end if;
-  insert into public.spiritual_notebook_submissions
-    (id, service_id, student_id, period_start, period_end, period_id, submitted_by, activity_points, bonus_points, bonus_reason, total_points)
-  values (p_operation_id, v_student.service_id, v_student.id, p_period_start, p_period_start + 6,
+
+
+  SELECT sp.* INTO v_actor
+  FROM public.servant_profiles sp
+  WHERE sp.auth_user_id = (SELECT auth.uid())
+    AND sp.service_id = v_membership.service_id
+    AND sp.account_status = 'active'
+  LIMIT 1;
+
+  IF v_actor.id IS NULL THEN
+    RAISE EXCEPTION 'service_access_denied' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_actor.role NOT IN (
+    'overall_leader', 'overall_helper', 'stage_leader', 'class_leader', 'class_servant'
+  ) THEN
+    RAISE EXCEPTION 'role_not_allowed' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_membership.class_id IS NULL
+     OR NOT (SELECT private.can_access_class(v_membership.class_id)) THEN
+    RAISE EXCEPTION 'student_out_of_scope' USING ERRCODE = '42501';
+  END IF;
+
+  IF extract(isodow FROM p_period_start) <> 5 THEN
+    RAISE EXCEPTION 'invalid_period' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_period_start < ((now() AT TIME ZONE 'Africa/Cairo')::date - 7)
+     OR p_period_start > (now() AT TIME ZONE 'Africa/Cairo')::date THEN
+    RAISE EXCEPTION 'period_out_of_range' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_settings
+  FROM public.spiritual_notebook_settings
+  WHERE service_id = v_membership.service_id;
+
+  IF v_settings.service_id IS NULL THEN
+    RAISE EXCEPTION 'notebook_not_configured';
+  END IF;
+
+  IF v_bonus_points < 0 OR v_bonus_points > v_settings.max_bonus_points THEN
+    RAISE EXCEPTION 'invalid_bonus' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_bonus_points > 0
+     AND (
+       NOT (v_actor.role = ANY(v_settings.bonus_roles))
+       OR nullif(btrim(p_bonus_reason), '') IS NULL
+     ) THEN
+    RAISE EXCEPTION 'bonus_not_authorized' USING ERRCODE = '42501';
+  END IF;
+
+  IF cardinality(v_activity_ids) = 0 AND NOT v_settings.allow_zero_submissions THEN
+    RAISE EXCEPTION 'activity_required' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT coalesce(sum(a.points), 0) INTO v_activity_points
+  FROM public.spiritual_notebook_activities a
+  WHERE a.service_id = v_membership.service_id
+    AND a.is_active
+    AND a.id = ANY(v_activity_ids);
+
+  IF cardinality(v_activity_ids) <> (
+    SELECT count(*)
+    FROM public.spiritual_notebook_activities a
+    WHERE a.service_id = v_membership.service_id
+      AND a.is_active
+      AND a.id = ANY(v_activity_ids)
+  ) THEN
+    RAISE EXCEPTION 'invalid_activity_selection' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.spiritual_notebook_submissions (
+    id, service_id, student_id, service_student_id, class_id_at_submission,
+    period_start, period_end, period_id, submitted_by,
+    activity_points, bonus_points, bonus_reason, total_points
+  )
+  VALUES (
+    p_operation_id, v_membership.service_id, v_membership.student_id,
+    v_membership.id, v_membership.class_id,
+    p_period_start, p_period_start + 6,
     to_char(p_period_start, 'YYYY-MM-DD') || '_' || to_char(p_period_start + 6, 'YYYY-MM-DD'),
-    v_actor.id, v_activity_points, p_bonus_points, nullif(trim(p_bonus_reason), ''), v_activity_points + p_bonus_points)
-  on conflict (student_id, period_start) do nothing returning id into v_submission_id;
-  if v_submission_id is null then
-    select id into v_submission_id from public.spiritual_notebook_submissions
-      where student_id = p_student_id and period_start = p_period_start;
-    if v_submission_id <> p_operation_id then raise exception 'already_submitted'; end if;
-    return v_submission_id;
-  end if;
-  insert into public.spiritual_notebook_submission_items
-    (submission_id, activity_id, activity_name_snapshot, points_snapshot, category_name_snapshot)
-  select v_submission_id, a.id, a.name, a.points, c.name
-    from public.spiritual_notebook_activities a left join public.spiritual_notebook_categories c on c.id = a.category_id
-   where a.service_id = v_student.service_id and a.is_active and a.id = any(coalesce(p_activity_ids, '{}'::uuid[]));
-  return v_submission_id;
-end;
-$$;
+    v_actor.id, v_activity_points, v_bonus_points,
+    nullif(btrim(p_bonus_reason), ''), v_activity_points + v_bonus_points
+  )
+  ON CONFLICT (service_student_id, period_start) DO NOTHING
+  RETURNING id INTO v_submission_id;
+
+  IF v_submission_id IS NULL THEN
+    SELECT s.id INTO v_submission_id
+    FROM public.spiritual_notebook_submissions s
+    WHERE s.service_student_id = v_membership.id
+      AND s.period_start = p_period_start;
+
+    IF v_submission_id <> p_operation_id THEN
+      RAISE EXCEPTION 'already_submitted' USING ERRCODE = '23505';
+    END IF;
+    RETURN v_submission_id;
+  END IF;
+
+  INSERT INTO public.spiritual_notebook_submission_items (
+    submission_id, activity_id, activity_name_snapshot,
+    points_snapshot, category_name_snapshot
+  )
+  SELECT v_submission_id, a.id, a.name, a.points, c.name
+  FROM public.spiritual_notebook_activities a
+  LEFT JOIN public.spiritual_notebook_categories c
+    ON c.id = a.category_id
+   AND c.service_id = a.service_id
+  WHERE a.service_id = v_membership.service_id
+    AND a.is_active
+    AND a.id = ANY(v_activity_ids);
+
+  RETURN v_submission_id;
+END;
+$function$;
 
 create or replace function public.review_weekly_preparation(
   p_lesson_id uuid,
