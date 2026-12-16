@@ -55,16 +55,19 @@ final serviceFeaturesProvider =
       }
     }
 
-    if (remote.isNotEmpty) {
-      try {
-        await database.cacheServiceFeatures(serviceId, remote);
-      } catch (_) {
-        // Keep the fresh remote result usable if the optional cache write fails.
-      }
-      yield ServiceFeatureSnapshot.withFallbacks(
+    if (response is List) {
+      final snapshot = ServiceFeatureSnapshot.withFallbacks(
         values: remote,
         registry: registry,
       );
+      try {
+        // Persist a complete registered-key snapshot, including false values
+        // for keys omitted by the server, so a later offline read stays fail-closed.
+        await database.cacheServiceFeatures(serviceId, snapshot.values);
+      } catch (_) {
+        // Keep the fresh remote result usable if the optional cache write fails.
+      }
+      yield snapshot;
     } else if (cached.isEmpty) {
       yield ServiceFeatureSnapshot.offlineDefaults(registry);
     }
@@ -98,19 +101,20 @@ Future<ServiceFeatureSnapshot> refreshServiceFeatures(
       if (key is String && enabled is bool) remote[key] = enabled;
     }
   }
-  if (remote.isEmpty) {
+  if (response is! List) {
     throw StateError('تعذر تحديث إعدادات وحدات الخدمة.');
   }
+  final snapshot = ServiceFeatureSnapshot.withFallbacks(
+    values: remote,
+    registry: registry,
+  );
   try {
-    await database.cacheServiceFeatures(serviceId, remote);
+    await database.cacheServiceFeatures(serviceId, snapshot.values);
   } catch (_) {
     // The server update is authoritative; a local cache failure is non-fatal.
   }
   ref.invalidate(serviceFeaturesProvider(serviceId));
-  return ServiceFeatureSnapshot.withFallbacks(
-    values: remote,
-    registry: registry,
-  );
+  return snapshot;
 }
 
 void invalidateServiceFeatures(Ref ref, String serviceId) {
