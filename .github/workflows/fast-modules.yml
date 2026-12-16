@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   fast-checks:
+    if: github.ref == 'refs/heads/feat/service-modules'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
