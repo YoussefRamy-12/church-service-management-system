@@ -173,7 +173,7 @@ void main() {
   test('module-disabled server rejection becomes a visible terminal conflict', () async {
     transport.backendFailures['op-module'] = const PostgrestException(
       message: 'module_disabled:follow_up',
-      code: 'P0001',
+      code: '55000',
     );
     await queue.enqueue(_operation(
       id: 'op-module',
