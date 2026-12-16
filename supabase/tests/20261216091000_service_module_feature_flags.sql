@@ -61,9 +61,6 @@ INSERT INTO public.service_students(id, student_id, service_id, class_id, status
 SELECT membership_id, student_id, service_id, class_id, 'active'
 FROM service_feature_test_ids;
 
-INSERT INTO public.spiritual_notebook_settings(service_id, allow_zero_submissions)
-SELECT service_id, true FROM service_feature_test_ids;
-
 INSERT INTO public.weekly_lessons(
   id, service_id, stage_id, week_start, storage_path, file_name, uploaded_by
 )
@@ -84,7 +81,7 @@ BEGIN
     FROM public.services s
     LEFT JOIN public.service_features sf ON sf.service_id = s.id
     GROUP BY s.id
-    HAVING count(sf.feature_key) <> 10
+    HAVING count(sf.feature_key) <> 10 OR NOT bool_and(sf.enabled)
   ) THEN
     RAISE EXCEPTION 'service_features backfill did not seed exactly 10 registered keys for every service';
   END IF;
