@@ -614,14 +614,62 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         builder: (context, state) => TourScreenHost(
           tour: attendanceSessionTour,
           mode: TourLaunchMode.prompt,
-          child: AttendanceSessionPage(
+          child: _LegacyAttendanceFeatureGuard(
             serviceId: state.uri.queryParameters['serviceId']!,
-            meetingId: state.pathParameters['meetingId']!,
-            classId: state.pathParameters['classId']!,
-            recordedBy: state.uri.queryParameters['recordedBy']!,
+            child: AttendanceSessionPage(
+              serviceId: state.uri.queryParameters['serviceId']!,
+              meetingId: state.pathParameters['meetingId']!,
+              classId: state.pathParameters['classId']!,
+              recordedBy: state.uri.queryParameters['recordedBy']!,
+            ),
           ),
         ),
       ),
     ],
   );
+}
+
+
+class _LegacyAttendanceFeatureGuard extends ConsumerStatefulWidget {
+  const _LegacyAttendanceFeatureGuard({
+    required this.serviceId,
+    required this.child,
+  });
+
+  final String serviceId;
+  final Widget child;
+
+  @override
+  ConsumerState<_LegacyAttendanceFeatureGuard> createState() =>
+      _LegacyAttendanceFeatureGuardState();
+}
+
+class _LegacyAttendanceFeatureGuardState
+    extends ConsumerState<_LegacyAttendanceFeatureGuard> {
+  bool _redirectScheduled = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final registry = ref.watch(serviceFeatureRegistryProvider);
+    final featureState = ref.watch(serviceFeaturesProvider(widget.serviceId));
+    final flags = featureState.hasValue
+        ? featureState.value!
+        : ServiceFeatureSnapshot.offlineDefaults(registry);
+
+    if (!flags.isEnabled('attendance', registry)) {
+      if (!_redirectScheduled) {
+        _redirectScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          GoRouter.of(context).go(
+            '/service/${widget.serviceId}/dashboard?moduleDisabled=attendance',
+          );
+        });
+      }
+      return const SizedBox.shrink();
+    }
+
+    _redirectScheduled = false;
+    return widget.child;
+  }
 }
