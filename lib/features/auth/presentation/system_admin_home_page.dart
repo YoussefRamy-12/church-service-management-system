@@ -625,6 +625,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
 
 class ServiceConfigurationDialog extends ConsumerStatefulWidget {
   const ServiceConfigurationDialog({
+    super.key,
     required this.initialFeatures,
     required this.onSave,
     this.initialName = '',
