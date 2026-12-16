@@ -95,7 +95,7 @@ jobs:
             echo "::notice::Architecture tests passed."
           else
             echo "::warning::Architecture tests failed (exit $test_status). Failing test names:"
-            grep -E "^  (Expected:|Actual:|Which:|Error:)|^00:.*(loading|+|-)|^  [0-9]+:" /tmp/architecture-tests.log || true
+            grep -E "^00:.* -[0-9]+:|^  (Expected:|Actual:|Which:|Error:)|^  [0-9]+:" /tmp/architecture-tests.log || true
             echo "Full architecture-test output is available in the step log above."
           fi
 
