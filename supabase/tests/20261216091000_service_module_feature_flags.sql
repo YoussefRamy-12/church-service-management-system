@@ -217,6 +217,16 @@ BEGIN
 END;
 $leader_denied$;
 
+DO $write_privileges$
+BEGIN
+  IF has_table_privilege('authenticated', 'public.service_features', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.service_features', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.service_features', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated has direct service_features write privileges';
+  END IF;
+END;
+$write_privileges$;
+
 DO $leader_read$
 DECLARE
   v_count integer;
