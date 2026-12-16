@@ -7,6 +7,7 @@ BEGIN;
 CREATE TEMP TABLE service_feature_test_ids AS
 SELECT
   gen_random_uuid() AS service_id,
+  gen_random_uuid() AS authenticated_service_id,
   gen_random_uuid() AS super_admin,
   gen_random_uuid() AS leader,
   gen_random_uuid() AS student_id,
