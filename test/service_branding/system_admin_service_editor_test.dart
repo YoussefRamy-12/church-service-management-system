@@ -126,8 +126,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'خدمة جديدة');
     await tester.enterText(find.byType(TextFormField).at(1), 'كنيسة جديدة');
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
 
     expect(remote.serviceId, 'service-1');
     expect(remote.name, 'خدمة جديدة');
