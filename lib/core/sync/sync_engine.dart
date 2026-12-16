@@ -193,16 +193,25 @@ class SyncEngine extends ChangeNotifier {
           // has already created that same shared meeting. A class servant also
           // cannot publish meetings, so retaining a rejected meeting insert as
           // a conflict would make the conflict screen permanently noisy.
-          if (operation.entityType == 'meeting' &&
+          if (error is PostgrestException &&
+              (error.code == '55000' ||
+                  error.message.contains('module_disabled:'))) {
+            await queue.markConflict(
+              operation.operationId,
+              status: 'conflict_module_disabled',
+            );
+          } else if (error is PostgrestException && error.code == '42501') {
+            await queue.markConflict(
+              operation.operationId,
+              status: 'conflict_permission_denied',
+            );
+          } else if (operation.entityType == 'meeting' &&
               error is PostgrestException &&
-              (error.code == '23505' || error.code == '42501')) {
+              error.code == '23505') {
             await queue.markDone(operation.operationId);
             continue;
-          }
-          if (error is PostgrestException &&
-              (error.code == '23505' ||
-                  error.code == '23503' ||
-                  error.code == '42501')) {
+          } else if (error is PostgrestException &&
+              (error.code == '23505' || error.code == '23503')) {
             await queue.markConflict(operation.operationId);
           } else if (error is SyncConflictException) {
             await queue.markConflict(operation.operationId);
