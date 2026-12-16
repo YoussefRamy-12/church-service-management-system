@@ -538,10 +538,10 @@ class AppDatabase extends _$AppDatabase {
             cached_at = excluded.cached_at
           ''',
           [
-            Variable.withString(serviceId),
-            Variable.withString(entry.key),
-            Variable.withInt(entry.value ? 1 : 0),
-            Variable.withInt(cachedAt),
+            serviceId,
+            entry.key,
+            entry.value ? 1 : 0,
+            cachedAt,
           ],
         );
       }
