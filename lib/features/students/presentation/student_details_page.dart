@@ -404,7 +404,9 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
     final featureFlags = featureState.hasValue
         ? featureState.value!
         : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
-    final followUpEnabled = featureFlags.isEnabled('follow_up', featureRegistry);
+    final followUpEnabled =
+        featureRegistry.descriptorFor('follow_up') == null ||
+        featureFlags.isEnabled('follow_up', featureRegistry);
     final canApprove =
         isSuperAdmin || (profile != null && _canApprove(profile.role));
     final canEdit = canEditOrDeleteStudent(
