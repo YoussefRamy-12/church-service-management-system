@@ -213,8 +213,8 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
     final tourRuntime = TourRuntimeScope.maybeOf(context);
     ref.listen(serviceFeaturesProvider(widget.serviceId), (previous, next) {
       if (!next.hasValue) return;
-      final previousFlags = previous?.hasValue == true
-          ? previous!.value!
+      final previousFlags = previous != null && previous.hasValue
+          ? previous.value!
           : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
       if (_featureFlagsChanged(previousFlags, next.value!)) {
         // Stop a tour that may have been launched from the pre-refresh flags.
