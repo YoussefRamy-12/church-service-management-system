@@ -74,7 +74,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     );
     final values = <String, bool>{};
     if (response is List) {
-      for (final row in response.whereType<Map>()) {
+      for (final row in response.whereType<Map<String, dynamic>>()) {
         final key = row['feature_key'];
         final enabled = row['enabled'];
         if (key is String && enabled is bool) values[key] = enabled;
