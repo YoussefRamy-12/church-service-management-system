@@ -381,8 +381,10 @@ DECLARE
   v_open_season_id uuid;
   v_new_season_id uuid;
 BEGIN
-  IF NOT private.is_feature_enabled(p_service_id, 'season_reset')
-     OR NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+  IF NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+    RAISE EXCEPTION 'module_disabled:points_store' USING ERRCODE = '55000';
+  END IF;
+  IF NOT private.is_feature_enabled(p_service_id, 'season_reset') THEN
     RAISE EXCEPTION 'module_disabled:season_reset' USING ERRCODE = '55000';
   END IF;
 
@@ -952,8 +954,10 @@ DECLARE
   v_class_name text;
   v_balance bigint;
 BEGIN
-  IF NOT private.is_feature_enabled(p_service_id, 'pos')
-     OR NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+  IF NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+    RAISE EXCEPTION 'module_disabled:points_store' USING ERRCODE = '55000';
+  END IF;
+  IF NOT private.is_feature_enabled(p_service_id, 'pos') THEN
     RAISE EXCEPTION 'module_disabled:pos' USING ERRCODE = '55000';
   END IF;
   IF (SELECT auth.uid()) IS NULL
@@ -1028,8 +1032,10 @@ DECLARE
   v_existing public.points_transactions%ROWTYPE;
   v_note text := NULLIF(pg_catalog.btrim(p_note), '');
 BEGIN
-  IF NOT private.is_feature_enabled(p_service_id, 'pos')
-     OR NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+  IF NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+    RAISE EXCEPTION 'module_disabled:points_store' USING ERRCODE = '55000';
+  END IF;
+  IF NOT private.is_feature_enabled(p_service_id, 'pos') THEN
     RAISE EXCEPTION 'module_disabled:pos' USING ERRCODE = '55000';
   END IF;
   IF v_user_id IS NULL
@@ -1198,8 +1204,10 @@ DECLARE
   v_existing_refund_id uuid;
   v_is_service_admin boolean;
 BEGIN
-  IF NOT private.is_feature_enabled(p_service_id, 'pos')
-     OR NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+  IF NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+    RAISE EXCEPTION 'module_disabled:points_store' USING ERRCODE = '55000';
+  END IF;
+  IF NOT private.is_feature_enabled(p_service_id, 'pos') THEN
     RAISE EXCEPTION 'module_disabled:pos' USING ERRCODE = '55000';
   END IF;
   IF v_user_id IS NULL
@@ -1381,8 +1389,10 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF NOT private.is_feature_enabled(p_service_id, 'pos')
-     OR NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+  IF NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+    RAISE EXCEPTION 'module_disabled:points_store' USING ERRCODE = '55000';
+  END IF;
+  IF NOT private.is_feature_enabled(p_service_id, 'pos') THEN
     RAISE EXCEPTION 'module_disabled:pos' USING ERRCODE = '55000';
   END IF;
   IF (SELECT auth.uid()) IS NULL
@@ -1912,8 +1922,10 @@ DECLARE
   v_students_with_balance integer := 0;
   v_points_cleared bigint := 0;
 BEGIN
-  IF NOT private.is_feature_enabled(p_service_id, 'season_reset')
-     OR NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+  IF NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+    RAISE EXCEPTION 'module_disabled:points_store' USING ERRCODE = '55000';
+  END IF;
+  IF NOT private.is_feature_enabled(p_service_id, 'season_reset') THEN
     RAISE EXCEPTION 'module_disabled:season_reset' USING ERRCODE = '55000';
   END IF;
   IF p_service_id IS NULL OR p_actor IS NULL
