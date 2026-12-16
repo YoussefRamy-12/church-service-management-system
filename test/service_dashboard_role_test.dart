@@ -6,6 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:church_service_management_system/core/database/app_database.dart';
+import 'package:church_service_management_system/core/features/service_feature.dart';
+import 'package:church_service_management_system/core/features/service_features_provider.dart';
+import 'package:church_service_management_system/features/attendance/attendance_module.dart';
+import 'package:church_service_management_system/features/export/export_module.dart';
+import 'package:church_service_management_system/features/follow_up/follow_up_module.dart';
+import 'package:church_service_management_system/features/points_store/points_store_module.dart';
+import 'package:church_service_management_system/features/reports/reports_module.dart';
+import 'package:church_service_management_system/features/spiritual_notebook/spiritual_notebook_module.dart';
+import 'package:church_service_management_system/features/weekly_prep/weekly_prep_module.dart';
 import 'package:church_service_management_system/core/sync/sync_engine_provider.dart';
 import 'package:church_service_management_system/core/sync/sync_queue_repository.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
@@ -203,6 +212,31 @@ class _TestBrandingReader implements ServiceBrandingReader {
   ));
 }
 
+const _featureRegistry = ServiceFeatureRegistry([
+  attendanceFeature,
+  followUpFeature,
+  reportsFeature,
+  weeklyPrepFeature,
+  spiritualNotebookFeature,
+  exportFeature,
+  graduationFeature,
+  pointsStoreFeature,
+  pointsPosFeature,
+  seasonResetFeature,
+]);
+const _allFeaturesEnabled = <String, bool>{
+  'attendance': true,
+  'follow_up': true,
+  'reports': true,
+  'weekly_prep': true,
+  'spiritual_notebook': true,
+  'export': true,
+  'graduation': true,
+  'points_store': true,
+  'pos': true,
+  'season_reset': true,
+};
+
 void main() {
   late AppDatabase database;
 
@@ -221,9 +255,16 @@ void main() {
     String? classId,
     List<Student>? students,
     int conflictCount = 0,
+    Map<String, bool>? featureValues,
   }) {
     return ProviderScope(
       overrides: [
+        serviceFeatureRegistryProvider.overrideWithValue(_featureRegistry),
+        serviceFeaturesProvider.overrideWith(
+          (ref, serviceId) => Stream.value(
+            ServiceFeatureSnapshot(values: featureValues ?? _allFeaturesEnabled),
+          ),
+        ),
         serviceRepositoryProvider.overrideWithValue(_FakeServiceRepository(logoPath: logoPath)),
         serviceBrandingReaderProvider.overrideWithValue(_TestBrandingReader()),
         studentRepositoryProvider.overrideWithValue(
@@ -263,6 +304,32 @@ void main() {
     expect(find.text('كنيسة العذراء'), findsOneWidget);
     expect(find.byKey(const Key('dashboard_attendance')), findsOneWidget);
     expect(find.text('تسجيل الحضور'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+      'dashboard hides disabled module shortcuts and attendance action',
+      (tester) async {
+    await tester.pumpWidget(
+      createWidget(
+        role: 'overall_leader',
+        featureValues: {
+          ..._allFeaturesEnabled,
+          'attendance': false,
+          'follow_up': false,
+          'reports': false,
+          'spiritual_notebook': false,
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('dashboard_attendance')), findsNothing);
+    expect(find.byKey(const Key('dashboard_follow_up')), findsNothing);
+    expect(find.byKey(const Key('dashboard_reports')), findsNothing);
+    expect(find.byKey(const Key('dashboard_notebook')), findsNothing);
+    expect(find.byKey(const Key('dashboard_students')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });
