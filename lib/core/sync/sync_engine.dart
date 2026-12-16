@@ -194,12 +194,16 @@ class SyncEngine extends ChangeNotifier {
           // cannot publish meetings, so retaining a rejected meeting insert as
           // a conflict would make the conflict screen permanently noisy.
           if (error is PostgrestException &&
-              (error.code == '55000' ||
-                  error.message.contains('module_disabled:'))) {
+              error.message.startsWith('module_disabled:')) {
             await queue.markConflict(
               operation.operationId,
               status: 'conflict_module_disabled',
             );
+          } else if (operation.entityType == 'meeting' &&
+              error is PostgrestException &&
+              (error.code == '23505' || error.code == '42501')) {
+            await queue.markDone(operation.operationId);
+            continue;
           } else if (error is PostgrestException && error.code == '42501') {
             await queue.markConflict(
               operation.operationId,
