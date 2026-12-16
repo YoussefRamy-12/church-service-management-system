@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/features/service_feature.dart';
 import '../core/features/service_features_provider.dart';
+import '../core/features/service_feature_tour_filter.dart';
 import '../core/sync/sync_engine_provider.dart';
 import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
@@ -132,6 +133,8 @@ Widget _buildScreenTourHost({
   required String role,
   required bool roleReady,
   required bool canAddStudents,
+  required ServiceFeatureRegistry featureRegistry,
+  required ServiceFeatureSnapshot featureFlags,
   required Widget child,
 }) {
   final config = resolveServiceTour(
@@ -140,7 +143,7 @@ Widget _buildScreenTourHost({
     role: role,
     canAddStudents: canAddStudents,
   );
-  final tour = config.tour;
+  final tour = filterServiceFeatureTour(config.tour, featureFlags, featureRegistry);
   if (tour == null || tour.screenId == 'dashboard' || tour.screenId == 'students') {
     return child;
   }
@@ -317,6 +320,8 @@ class AppShell extends ConsumerWidget {
               roleReady: isSuperAdmin || profileValue.hasValue,
               canAddStudents:
                   isSuperAdmin || (profile != null && profile.isActive),
+              featureRegistry: featureRegistry,
+              featureFlags: featureFlags,
               child: child,
             ),
           ),
