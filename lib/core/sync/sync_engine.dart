@@ -209,11 +209,6 @@ class SyncEngine extends ChangeNotifier {
               operation.operationId,
               status: 'conflict_permission_denied',
             );
-          } else if (operation.entityType == 'meeting' &&
-              error is PostgrestException &&
-              error.code == '23505') {
-            await queue.markDone(operation.operationId);
-            continue;
           } else if (error is PostgrestException &&
               (error.code == '23505' || error.code == '23503')) {
             await queue.markConflict(operation.operationId);
