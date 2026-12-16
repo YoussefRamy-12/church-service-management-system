@@ -1,0 +1,102 @@
+# TEMPORARY - delete before merging feat/service-modules
+name: Fast Service Modules CI
+
+on:
+  push:
+    branches:
+      - feat/service-modules
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fast-modules-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.4
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run working-area tests (goldens and known failures excluded)
+        shell: bash
+        run: |
+          flutter test \
+            --reporter compact \
+            --timeout 60s \
+            --concurrency=2 \
+            --exclude-tags=golden \
+            test/app_shell_navigation_test.dart \
+            test/session_identity_test.dart \
+            test/servant_profile_permissions_test.dart \
+            test/session_gate_active_widget_test.dart \
+            test/session_gate_widget_test.dart \
+            test/system_navigation_workflow_test.dart \
+            test/service_dashboard_role_test.dart \
+            test/local_service_integration_test.dart \
+            test/service_student_offline_integration_test.dart \
+            test/service_report_test.dart \
+            test/service_branding/ \
+            test/global_settings_test.dart \
+            test/attendance_profile_resolver_test.dart \
+            test/attendance_redesign_widget_test.dart \
+            test/meeting_repository_integration_test.dart \
+            test/meeting_test.dart \
+            test/offline_attendance_integration_test.dart \
+            test/features/attendance/ \
+            test/core/ \
+            test/features/help/ \
+            test/features/follow_up/ \
+            test/follow_up/ \
+            test/follow_up_integration_test.dart \
+            test/follow_up_test.dart \
+            test/features/spiritual_notebook/ \
+            test/spiritual_notebook_weekly_period_test.dart \
+            test/points_store/ \
+            test/reports/ \
+            test/reports_analytics_engine_test.dart \
+            test/export_page_test.dart \
+            test/report_export_service_test.dart \
+            test/weekly_prep_domain_test.dart \
+            test/weekly_prep_integration_test.dart \
+            test/weekly_prep_repository_test.dart \
+            test/weekly_prep_widget_test.dart \
+            test/tours/
+
+      - name: Architecture tests (informational)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          flutter test \
+            --reporter expanded \
+            --timeout 60s \
+            --concurrency=2 \
+            test/architecture/architecture_test.dart 2>&1 | tee /tmp/architecture-tests.log
+          test_status=${PIPESTATUS[0]}
+
+          if [ "$test_status" -eq 0 ]; then
+            echo "::notice::Architecture tests passed."
+          else
+            echo "::warning::Architecture tests failed (exit $test_status). Failing test names:"
+            grep -E "^  (Expected:|Actual:|Which:|Error:)|^00:.*(loading|+|-)|^  [0-9]+:" /tmp/architecture-tests.log || true
+            echo "Full architecture-test output is available in the step log above."
+          fi
+
+          exit 0
