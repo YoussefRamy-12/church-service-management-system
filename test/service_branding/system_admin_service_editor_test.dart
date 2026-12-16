@@ -132,6 +132,6 @@ void main() {
     expect(remote.serviceId, 'service-1');
     expect(remote.name, 'خدمة جديدة');
     expect(remote.churchName, 'كنيسة جديدة');
-    expect(find.text('تم تعديل الخدمة.'), findsOneWidget);
+    expect(find.text('تم تعديل بيانات الخدمة ووحداتها.'), findsOneWidget);
   });
 }
