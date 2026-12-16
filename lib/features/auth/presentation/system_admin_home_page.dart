@@ -95,7 +95,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _CreateServiceDialog(
+      builder: (_) => ServiceConfigurationDialog(
         initialFeatures: _allFeaturesEnabled(),
         onSave: (name, church, features) async {
           final client = ref.read(supabaseClientProvider);
@@ -150,7 +150,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _CreateServiceDialog(
+      builder: (_) => ServiceConfigurationDialog(
         initialName: service['name']?.toString() ?? '',
         initialChurch: service['church_name']?.toString() ?? '',
         initialFeatures: initialFeatures,
@@ -623,8 +623,8 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
   }
 }
 
-class _CreateServiceDialog extends ConsumerStatefulWidget {
-  const _CreateServiceDialog({
+class ServiceConfigurationDialog extends ConsumerStatefulWidget {
+  const ServiceConfigurationDialog({
     required this.initialFeatures,
     required this.onSave,
     this.initialName = '',
@@ -643,11 +643,11 @@ class _CreateServiceDialog extends ConsumerStatefulWidget {
   ) onSave;
 
   @override
-  ConsumerState<_CreateServiceDialog> createState() =>
-      _CreateServiceDialogState();
+  ConsumerState<ServiceConfigurationDialog> createState() =>
+      ServiceConfigurationDialogState();
 }
 
-class _CreateServiceDialogState extends ConsumerState<_CreateServiceDialog> {
+class ServiceConfigurationDialogState extends ConsumerState<ServiceConfigurationDialog> {
   late final _name = TextEditingController(text: widget.initialName);
   late final _church = TextEditingController(text: widget.initialChurch);
   late final Map<String, bool> _features = {...widget.initialFeatures};
