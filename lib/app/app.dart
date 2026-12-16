@@ -273,6 +273,7 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
               GoRoute(
                 path: 'help',
                 builder: (context, state) => HelpPage(
+                  serviceId: state.pathParameters['serviceId']!,
                   initialFaqId: state.uri.queryParameters['faqId'],
                   initialCategory: state.uri.queryParameters['category'],
                 ),
@@ -280,6 +281,7 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                   GoRoute(
                     path: ':faqId',
                     builder: (context, state) => HelpPage(
+                      serviceId: state.pathParameters['serviceId']!,
                       initialFaqId: state.pathParameters['faqId'],
                     ),
                   ),
