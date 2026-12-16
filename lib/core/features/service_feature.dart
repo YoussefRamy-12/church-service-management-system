@@ -96,10 +96,11 @@ class ServiceFeatureRegistry {
 
   List<String> dependencyErrors(Map<String, bool> values) {
     final errors = <String>[];
+    final snapshot = ServiceFeatureSnapshot(values: values);
     for (final descriptor in features) {
       if (values[descriptor.key] != true) continue;
       for (final group in descriptor.requiresAny) {
-        if (!group.any((key) => values[key] == true)) {
+        if (!group.any((key) => snapshot.isEnabled(key, this))) {
           errors.add(descriptor.key);
           break;
         }
