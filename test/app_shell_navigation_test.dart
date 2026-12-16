@@ -1,6 +1,15 @@
 import 'package:church_service_management_system/app/app_shell.dart';
 import 'package:church_service_management_system/app/design/app_theme.dart';
 import 'package:church_service_management_system/core/database/app_database.dart';
+import 'package:church_service_management_system/core/features/service_feature.dart';
+import 'package:church_service_management_system/core/features/service_features_provider.dart';
+import 'package:church_service_management_system/features/attendance/attendance_module.dart';
+import 'package:church_service_management_system/features/export/export_module.dart';
+import 'package:church_service_management_system/features/follow_up/follow_up_module.dart';
+import 'package:church_service_management_system/features/points_store/points_store_module.dart';
+import 'package:church_service_management_system/features/reports/reports_module.dart';
+import 'package:church_service_management_system/features/spiritual_notebook/spiritual_notebook_module.dart';
+import 'package:church_service_management_system/features/weekly_prep/weekly_prep_module.dart';
 import 'package:church_service_management_system/core/sync/sync_engine_provider.dart';
 import 'package:church_service_management_system/core/sync/sync_queue_repository.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
@@ -15,6 +24,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+const _featureRegistry = ServiceFeatureRegistry([
+  attendanceFeature,
+  followUpFeature,
+  reportsFeature,
+  weeklyPrepFeature,
+  spiritualNotebookFeature,
+  exportFeature,
+  graduationFeature,
+  pointsStoreFeature,
+  pointsPosFeature,
+  seasonResetFeature,
+]);
+const _allFeaturesEnabled = <String, bool>{
+  'attendance': true,
+  'follow_up': true,
+  'reports': true,
+  'weekly_prep': true,
+  'spiritual_notebook': true,
+  'export': true,
+  'graduation': true,
+  'points_store': true,
+  'pos': true,
+  'season_reset': true,
+};
 
 void main() {
   late AppDatabase database;
@@ -38,6 +72,7 @@ void main() {
     bool activePosOperator = false,
     double textScale = 1,
     double keyboardInset = 0,
+    Map<String, bool>? featureValues,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 900);
@@ -131,6 +166,12 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          serviceFeatureRegistryProvider.overrideWithValue(_featureRegistry),
+          serviceFeaturesProvider.overrideWith(
+            (ref, serviceId) => Stream.value(
+              ServiceFeatureSnapshot(values: featureValues ?? _allFeaturesEnabled),
+            ),
+          ),
           currentServantProfileProvider.overrideWith((ref) async =>
               systemAdmin ? null : profile),
           currentSessionIdentityProvider.overrideWith((ref) async => identity),
@@ -267,6 +308,28 @@ void main() {
         find.byKey(const Key('app_shell_desktop_sidebar')),
       );
       expect(sidebar.constraints?.maxWidth, 288);
+    });
+  });
+
+  group('service module navigation filtering', () {
+    testShell('disabled module entries are hidden for every role', (tester) async {
+      await pumpShell(
+        tester,
+        width: 1280,
+        location: '/service/service-1/dashboard',
+        role: 'overall_leader',
+        featureValues: {
+          ..._allFeaturesEnabled,
+          'follow_up': false,
+          'reports': false,
+          'spiritual_notebook': false,
+        },
+      );
+
+      expect(find.byKey(const Key('nav_follow-up')), findsNothing);
+      expect(find.byKey(const Key('nav_reports')), findsNothing);
+      expect(find.byKey(const Key('nav_spiritual-notebook')), findsNothing);
+      expect(find.byKey(const Key('nav_students')), findsOneWidget);
     });
   });
 
