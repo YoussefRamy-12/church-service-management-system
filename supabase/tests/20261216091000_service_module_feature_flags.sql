@@ -66,7 +66,7 @@ INSERT INTO public.weekly_lessons(
 )
 SELECT weekly_lesson_id, service_id, stage_id,
        date_trunc('week', pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date,
-       'feature-flags/' || weekly_lesson_id::text || '/lesson.pdf',
+       service_id::text || '/' || stage_id::text || '/lesson.pdf',
        'lesson.pdf', leader
 FROM service_feature_test_ids;
 
