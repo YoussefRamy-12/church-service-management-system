@@ -7,6 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/empty_state.dart' as comp;
+import '../../../core/features/service_feature.dart';
+import '../../../core/features/service_feature_tour_filter.dart';
+import '../../../core/features/service_features_provider.dart';
 import '../../../core/sync/sync_engine_provider.dart';
 import '../../../core/tour/tour.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -32,6 +35,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   String? _assignedClassLabel;
   bool _scopeLoaded = false;
   String? _dashboardTourScheduledForRole;
+  String? _lastDisabledModuleMessage;
   TourRuntime? _dashboardTourRuntime;
   final Object _dashboardTourRegistrationToken = Object();
 
@@ -120,6 +124,19 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   void initState() {
     super.initState();
     Future.microtask(_refreshDashboardData);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showDisabledModuleMessage());
+  }
+
+  void _showDisabledModuleMessage() {
+    if (!mounted) return;
+    final moduleKey = GoRouterState.of(context).uri.queryParameters['moduleDisabled'];
+    if (moduleKey == null || moduleKey == _lastDisabledModuleMessage) return;
+    _lastDisabledModuleMessage = moduleKey;
+    final descriptor = ref.read(serviceFeatureRegistryProvider).descriptorFor(moduleKey);
+    final label = descriptor?.labelAr ?? 'هذه الوحدة';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('وحدة $label غير مفعّلة في هذه الخدمة.')),
+    );
   }
 
   @override
@@ -179,6 +196,11 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
   Widget build(BuildContext context) {
     final repository = ref.watch(serviceRepositoryProvider);
     final profile = ref.watch(currentServantProfileProvider);
+    final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
+    final featureState = ref.watch(serviceFeaturesProvider(widget.serviceId));
+    final featureFlags = featureState.hasValue
+        ? featureState.value!
+        : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
 
     return FutureBuilder(
       future: repository.getService(widget.serviceId),
@@ -236,7 +258,11 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
               final wide = constraints.maxWidth >= 900;
               final isMobile = constraints.maxWidth < 600;
 
-              final tour = role != null ? dashboardTourForRole(role) : null;
+              final tour = filterServiceFeatureTour(
+                role != null ? dashboardTourForRole(role) : null,
+                featureFlags,
+                featureRegistry,
+              );
               return TourRegistryScope(
                 child: Builder(
                   builder: (tourContext) {
@@ -350,9 +376,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                           ),
                           const SizedBox(height: 16),
-                          KeyedSubtree(
-                            child: FilledButton.icon(
-                              key: const Key('dashboard_attendance'),
+                          if (featureFlags.isEnabled('attendance', featureRegistry))
+                            KeyedSubtree(
+                              child: FilledButton.icon(
+                                key: const Key('dashboard_attendance'),
                             onPressed: () => context.go(
                               '/service/${widget.serviceId}/attendance',
                             ),
@@ -780,21 +807,29 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           label: 'إضافة تلميذ',
                           onTap: _addStudent,
                         ),
-                        _QuickAction(
-                          icon: Icons.history_edu_rounded,
-                          label: 'المتابعة',
-                          onTap: () => context.go(
-                            '/service/${widget.serviceId}/follow-up',
-                          ),
-                        ),
-                        if (canManage)
-                          KeyedSubtree(
+                        if (featureFlags.isEnabled('follow_up', featureRegistry))
+                          TourTarget(
+                            id: DashboardTourIds.followUpShortcut,
                             child: _QuickAction(
-                              key: const Key('dashboard_reports'),
+                              key: const Key('dashboard_follow_up'),
+                              icon: Icons.history_edu_rounded,
+                              label: 'المتابعة',
+                              onTap: () => context.go(
+                                '/service/${widget.serviceId}/follow-up',
+                              ),
+                            ),
+                          ),
+                        if (canManage && featureFlags.isEnabled('reports', featureRegistry))
+                          KeyedSubtree(
+                            child: TourTarget(
+                              id: DashboardTourIds.reportsShortcut,
+                              child: _QuickAction(
+                                key: const Key('dashboard_reports'),
                               icon: Icons.bar_chart_rounded,
                               label: 'التقارير',
                               onTap: () => context.go(
                                 '/service/${widget.serviceId}/reports',
+                              ),
                               ),
                             ),
                           ),
@@ -807,12 +842,16 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                               '/service/${widget.serviceId}/servants?add=true',
                             ),
                           )
-                        else
-                          _QuickAction(
-                            icon: Icons.menu_book_rounded,
-                            label: 'النوتة الروحية',
-                            onTap: () => context.go(
-                              '/service/${widget.serviceId}/spiritual-notebook',
+                        else if (featureFlags.isEnabled('spiritual_notebook', featureRegistry))
+                          TourTarget(
+                            id: 'dashboard-notebook-shortcut',
+                            child: _QuickAction(
+                              key: const Key('dashboard_notebook'),
+                              icon: Icons.menu_book_rounded,
+                              label: 'النوتة الروحية',
+                              onTap: () => context.go(
+                                '/service/${widget.serviceId}/spiritual-notebook',
+                              ),
                             ),
                           ),
                         if (canManage)
@@ -828,7 +867,6 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                       ];
 
-                      assert(quickActions.length.isEven);
                       return GridView.builder(
                         itemCount: quickActions.length,
                         shrinkWrap: true,
