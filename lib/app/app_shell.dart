@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/features/service_feature.dart';
+import '../core/features/service_features_provider.dart';
 import '../core/sync/sync_engine_provider.dart';
 import '../core/sync/sync_queue_repository.dart';
 import '../features/auth/domain/entities/session_identity.dart';
@@ -205,6 +207,16 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
+    final featureState = ref.watch(serviceFeaturesProvider(serviceId));
+    final featureFlags = featureState.hasValue
+        ? featureState.value!
+        : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
+    ref.listen(serviceFeaturesProvider(serviceId), (previous, next) {
+      if (next.hasValue) {
+        GoRouter.of(context).refresh();
+      }
+    });
     final location = GoRouterState.of(context).uri.path;
     final profileValue = ref.watch(currentServantProfileProvider);
     final profile = profileValue.hasValue ? profileValue.value : null;
@@ -245,6 +257,8 @@ class AppShell extends ConsumerWidget {
       canUsePointsStorePos: canUsePointsStorePos,
       canViewPointsAnalytics: canViewPointsAnalytics,
       canResetPointsStore: canResetPointsStore,
+      featureRegistry: featureRegistry,
+      featureFlags: featureFlags,
     );
     final primaryItems = _primaryItems(visibleItems);
     final selectedSegment = _selectedSegment(location);
@@ -383,8 +397,15 @@ class AppShell extends ConsumerWidget {
     required bool canUsePointsStorePos,
     required bool canViewPointsAnalytics,
     required bool canResetPointsStore,
+    required ServiceFeatureRegistry featureRegistry,
+    required ServiceFeatureSnapshot featureFlags,
   }) {
     return _items.where((item) {
+      final moduleKey = featureRegistry.featureForNavSegment(item.segment);
+      if (moduleKey != null &&
+          !featureFlags.isEnabled(moduleKey, featureRegistry)) {
+        return false;
+      }
       if (item.segment == 'settings/branding') return canEditBranding;
       if (item.segment == 'settings/points-store/operators') {
         return canManagePointsStore;
