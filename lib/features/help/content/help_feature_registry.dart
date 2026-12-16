@@ -1,4 +1,5 @@
 import '../../../core/features/service_feature.dart';
+import '../../../core/auth/servant_role_normalization.dart';
 
 const sharedFeatureIds = <String>{'login','switch_service','offline','sync','language_rtl','account_settings','help_center'};
 const roleFeatureRegistry = <String, Set<String>>{
@@ -23,7 +24,8 @@ Set<String> visibleHelpFeatureIdsForRole(
   ServiceFeatureRegistry registry,
   ServiceFeatureSnapshot? flags,
 ) {
-  final roleIds = roleFeatureRegistry[role ?? ''] ?? sharedFeatureIds;
+  final canonicalRole = role == null ? '' : normalizeServantRole(role);
+  final roleIds = roleFeatureRegistry[canonicalRole] ?? sharedFeatureIds;
   return {
     for (final id in roleIds)
       if (_helpFeatureIsEnabled(id, registry, flags)) id,
