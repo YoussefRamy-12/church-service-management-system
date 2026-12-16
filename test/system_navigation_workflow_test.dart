@@ -6,6 +6,15 @@ import 'package:go_router/go_router.dart';
 
 import 'package:church_service_management_system/app/app_shell.dart';
 import 'package:church_service_management_system/core/database/app_database.dart';
+import 'package:church_service_management_system/core/features/service_feature.dart';
+import 'package:church_service_management_system/core/features/service_features_provider.dart';
+import 'package:church_service_management_system/features/attendance/attendance_module.dart';
+import 'package:church_service_management_system/features/export/export_module.dart';
+import 'package:church_service_management_system/features/follow_up/follow_up_module.dart';
+import 'package:church_service_management_system/features/points_store/points_store_module.dart';
+import 'package:church_service_management_system/features/reports/reports_module.dart';
+import 'package:church_service_management_system/features/spiritual_notebook/spiritual_notebook_module.dart';
+import 'package:church_service_management_system/features/weekly_prep/weekly_prep_module.dart';
 import 'package:church_service_management_system/core/sync/sync_engine.dart';
 import 'package:church_service_management_system/core/sync/sync_engine_provider.dart';
 import 'package:church_service_management_system/core/sync/sync_operation.dart';
@@ -20,6 +29,31 @@ class _NoopTransport implements SyncTransport {
     Map<String, dynamic> payload,
   ) async {}
 }
+
+const _featureRegistry = ServiceFeatureRegistry([
+  attendanceFeature,
+  followUpFeature,
+  reportsFeature,
+  weeklyPrepFeature,
+  spiritualNotebookFeature,
+  exportFeature,
+  graduationFeature,
+  pointsStoreFeature,
+  pointsPosFeature,
+  seasonResetFeature,
+]);
+const _allFeaturesEnabled = <String, bool>{
+  'attendance': true,
+  'follow_up': true,
+  'reports': true,
+  'weekly_prep': true,
+  'spiritual_notebook': true,
+  'export': true,
+  'graduation': true,
+  'points_store': true,
+  'pos': true,
+  'season_reset': true,
+};
 
 void main() {
   late AppDatabase db;
@@ -78,6 +112,12 @@ void main() {
 
   Widget buildSubject(GoRouter router) => ProviderScope(
     overrides: [
+      serviceFeatureRegistryProvider.overrideWithValue(_featureRegistry),
+      serviceFeaturesProvider.overrideWith(
+        (ref, serviceId) => Stream.value(
+          ServiceFeatureSnapshot(values: _allFeaturesEnabled),
+        ),
+      ),
       currentServantProfileProvider.overrideWith((ref) async => profile),
       syncEngineProvider.overrideWithValue(engine),
       syncQueueRepositoryProvider.overrideWithValue(SyncQueueRepository(db)),
