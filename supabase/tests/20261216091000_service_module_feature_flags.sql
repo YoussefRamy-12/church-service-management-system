@@ -97,6 +97,22 @@ BEGIN
 END;
 $backfill_and_seed$;
 
+DO $storage_gate$
+DECLARE
+  v_policy_count integer;
+BEGIN
+  SELECT count(*) INTO v_policy_count
+  FROM pg_catalog.pg_policies
+  WHERE schemaname = 'storage'
+    AND tablename = 'objects'
+    AND policyname = 'weekly_lessons_storage_feature_gate'
+    AND permissive = 'RESTRICTIVE';
+  IF v_policy_count <> 1 THEN
+    RAISE EXCEPTION 'weekly_lessons_storage_feature_gate policy is missing';
+  END IF;
+END;
+$storage_gate$;
+
 -- Super Admin can read and atomically set the complete feature registry.
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config(
