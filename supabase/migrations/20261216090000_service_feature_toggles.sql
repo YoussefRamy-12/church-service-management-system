@@ -81,7 +81,7 @@ BEGIN
     (SELECT private.is_user_super_admin((SELECT auth.uid())))
     OR (SELECT public.is_active_system_admin())
   ) THEN RAISE EXCEPTION 'service_features_admin_required' USING ERRCODE = '42501'; END IF;
-  IF p_service_id IS NULL OR jsonb_typeof(p_features) <> 'object' THEN
+  IF p_service_id IS NULL OR p_features IS NULL OR jsonb_typeof(p_features) <> 'object' THEN
     RAISE EXCEPTION 'invalid_service_features_payload' USING ERRCODE = '22023';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.services s WHERE s.id = p_service_id) THEN
