@@ -1,6 +1,6 @@
 -- Service module feature-flag regression tests.
 -- Run only on a disposable local Supabase database after applying
--- 20261216090000_service_module_feature_flags.sql. Every fixture is rolled back.
+-- 20261216090100_service_module_feature_flags.sql. Every fixture is rolled back.
 
 BEGIN;
 
