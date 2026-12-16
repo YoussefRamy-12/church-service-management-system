@@ -108,8 +108,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
   void _bindRuntime() {
     final runtime = TourRuntimeScope.maybeOf(context);
     if (!identical(runtime, _runtime)) {
-      if (_registered) _runtime?.runner.cancelAll();
-      _runtime?.unregisterScreen(_registrationToken);
+      if (_registered) _runtime?.unregisterScreen(_registrationToken);
       _runtime = runtime;
       _registered = false;
     }
@@ -117,8 +116,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
     if (runtime == null ||
         tour == null ||
         (tour.rolePredicate != null && !tour.rolePredicate!(widget.role))) {
-      if (_registered) runtime?.runner.cancelAll();
-      _runtime?.unregisterScreen(_registrationToken);
+      if (_registered) runtime?.unregisterScreen(_registrationToken);
       _registered = false;
       return;
     }
@@ -226,8 +224,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
   @override
   void dispose() {
     _retryTimer?.cancel();
-    if (_registered) _runtime?.runner.cancelAll();
-    _runtime?.unregisterScreen(_registrationToken);
+    if (_registered) _runtime?.unregisterScreen(_registrationToken);
     _registered = false;
     super.dispose();
   }
