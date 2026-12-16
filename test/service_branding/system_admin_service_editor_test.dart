@@ -113,18 +113,21 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     final editButton = find.byKey(const Key('admin_service_edit_service-1'));
     await tester.ensureVisible(editButton);
     await tester.tap(editButton);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('تعديل الخدمة'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).at(0), 'خدمة جديدة');
     await tester.enterText(find.byType(TextFormField).at(1), 'كنيسة جديدة');
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(remote.serviceId, 'service-1');
     expect(remote.name, 'خدمة جديدة');
