@@ -7,7 +7,12 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:church_service_management_system/core/features/service_feature.dart';
+import 'package:church_service_management_system/core/features/service_features_provider.dart';
 import 'package:church_service_management_system/core/network/supabase_client_provider.dart';
+import 'package:church_service_management_system/features/attendance/attendance_module.dart';
+import 'package:church_service_management_system/features/follow_up/follow_up_module.dart';
+import 'package:church_service_management_system/features/reports/reports_module.dart';
 import 'package:church_service_management_system/features/reports/data/online_report_repository.dart';
 import 'package:church_service_management_system/features/reports/data/supabase_report_repository.dart';
 import 'package:church_service_management_system/features/reports/presentation/report_providers.dart';
@@ -32,6 +37,22 @@ void main() {
   testWidgets(
     'reports page loads with zero follow-up counts when follow_up RLS denies reads',
     (tester) async {
+      const registry = ServiceFeatureRegistry([
+        attendanceFeature,
+        followUpFeature,
+        reportsFeature,
+      ]);
+      final flags = ServiceFeatureSnapshot.withFallbacks(
+        values: const {
+          'attendance': true,
+          'reports': true,
+          'follow_up': false,
+        },
+        registry: registry,
+      );
+      expect(flags.isEnabled('reports', registry), isTrue);
+      expect(flags.isEnabled('follow_up', registry), isFalse);
+
       final client = SupabaseClient(
         'https://example.supabase.co',
         'test-key',
@@ -103,6 +124,10 @@ void main() {
         ProviderScope(
           overrides: [
             supabaseClientProvider.overrideWithValue(client),
+            serviceFeatureRegistryProvider.overrideWithValue(registry),
+            serviceFeaturesProvider.overrideWith(
+              (ref, serviceId) => Stream.value(flags),
+            ),
             serviceRepositoryProvider.overrideWithValue(
               _EmptyServiceRepository(),
             ),
