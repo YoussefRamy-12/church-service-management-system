@@ -142,6 +142,11 @@ CREATE POLICY weekly_lessons_feature_guard ON public.weekly_lessons AS RESTRICTI
 CREATE POLICY weekly_preparations_feature_guard ON public.weekly_lesson_preparations AS RESTRICTIVE FOR ALL TO authenticated USING (EXISTS(SELECT 1 FROM public.weekly_lessons wl JOIN public.stages st ON st.id=wl.stage_id WHERE wl.id=weekly_lesson_id AND (SELECT private.is_feature_enabled(st.service_id,'weekly_prep')))) WITH CHECK (EXISTS(SELECT 1 FROM public.weekly_lessons wl JOIN public.stages st ON st.id=wl.stage_id WHERE wl.id=weekly_lesson_id AND (SELECT private.is_feature_enabled(st.service_id,'weekly_prep'))));
 CREATE POLICY weekly_reviews_feature_guard ON public.weekly_lesson_preparation_reviews AS RESTRICTIVE FOR ALL TO authenticated USING (EXISTS(SELECT 1 FROM public.weekly_lessons wl JOIN public.stages st ON st.id=wl.stage_id WHERE wl.id=weekly_lesson_id AND (SELECT private.is_feature_enabled(st.service_id,'weekly_prep')))) WITH CHECK (EXISTS(SELECT 1 FROM public.weekly_lessons wl JOIN public.stages st ON st.id=wl.stage_id WHERE wl.id=weekly_lesson_id AND (SELECT private.is_feature_enabled(st.service_id,'weekly_prep'))));
 
+ALTER TABLE public.follow_up_records ENABLE ROW LEVEL SECURITY;
+CREATE POLICY follow_up_records_feature_guard ON public.follow_up_records
+  AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((SELECT private.is_feature_enabled(service_id,'follow_up')))
+  WITH CHECK ((SELECT private.is_feature_enabled(service_id,'follow_up')));
 ALTER TABLE public.follow_up_cases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.follow_up_case_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.follow_up_activities ENABLE ROW LEVEL SECURITY;
