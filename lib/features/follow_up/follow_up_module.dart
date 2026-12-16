@@ -13,6 +13,7 @@ const followUpFeature = ServiceFeatureDescriptor(
     'follow_up_details',
   },
   tourTargetIds: {
+    'student_tab_follow_up',
     'dashboard-follow-up-shortcut',
     'follow_up_hub_tabs',
     'follow_up_hub_filter',
