@@ -8,10 +8,14 @@ const spiritualNotebookFeature = ServiceFeatureDescriptor(
   dashboardShortcutIds: {'dashboard_notebook'},
   helpFeatureIds: {'spiritual_notebook'},
   tourTargetIds: {
-    'notebook-shortcut',
     'dashboard-notebook-shortcut',
-    'spiritual-notebook-header',
-    'spiritual-notebook-students',
-    'spiritual-notebook-student-header',
+    'notebook-roster-tab',
+    'notebook-first-student-row',
+    'notebook-leaderboard-tab',
+    'notebook-leaderboard-inner-tabs',
+    'notebook-settings-tab',
+    'notebook-student-points-summary',
+    'notebook-student-bonus-section',
+    'notebook-student-save-action',
   },
 );
