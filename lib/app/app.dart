@@ -113,10 +113,14 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
   }
 
   void _refreshActiveServiceFeatures() {
-    final path = _router.routeInformationProvider.value.uri.path;
-    final match = RegExp(r'^/service/([^/]+)').firstMatch(path);
-    if (match != null) {
-      ref.invalidate(serviceFeaturesProvider(match.group(1)!));
+    final uri = _router.routeInformationProvider.value.uri;
+    final match = RegExp(r'^/service/([^/]+)').firstMatch(uri.path);
+    final serviceId = match?.group(1) ??
+        (uri.path.startsWith('/attendance/')
+            ? uri.queryParameters['serviceId']
+            : null);
+    if (serviceId != null) {
+      ref.invalidate(serviceFeaturesProvider(serviceId));
     }
   }
 
