@@ -392,6 +392,8 @@ void main() {
       expect(find.byKey(const Key('nav_more_points-store/cards')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_points-store/season-reset')), findsOneWidget);
       expect(find.byKey(const Key('nav_more_settings/points-store/operators')), findsOneWidget);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('nav_switch_service')), findsOneWidget);
     });
 
@@ -535,6 +537,8 @@ void main() {
       systemAdmin: true,
     );
     await openMore(tester);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+    await tester.pumpAndSettle();
 
     expect(find.text('الخدمة'), findsOneWidget);
     expect(find.text('الإدارة'), findsOneWidget);
