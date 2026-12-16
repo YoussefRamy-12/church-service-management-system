@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -52,6 +53,22 @@ void main() {
       );
       expect(flags.isEnabled('reports', registry), isTrue);
       expect(flags.isEnabled('follow_up', registry), isFalse);
+      expect(
+        serviceFeatureRedirectForPath(
+          '/service/service-1/reports',
+          registry,
+          flags,
+        ),
+        isNull,
+      );
+      expect(
+        serviceFeatureRedirectForPath(
+          '/service/service-1/follow-up',
+          registry,
+          flags,
+        ),
+        '/service/service-1/dashboard?moduleDisabled=follow_up',
+      );
 
       final client = SupabaseClient(
         'https://example.supabase.co',
