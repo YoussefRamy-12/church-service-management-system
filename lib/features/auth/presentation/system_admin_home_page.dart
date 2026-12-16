@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
+import '../../../core/features/service_feature.dart';
+import '../../../core/features/service_features_provider.dart';
 import '../../../core/network/supabase_client_provider.dart';
 import '../../../core/providers/service_branding_provider.dart';
 import '../../../core/tour/tour.dart';
@@ -60,68 +62,121 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     await signOutAndGoToLogin(ref, context);
   }
 
-  Future<void> _createService() async {
-    final result = await showDialog<(String, String)>(
-      context: context,
-      builder: (_) => const _CreateServiceDialog(),
+  Map<String, bool> _allFeaturesEnabled() {
+    final registry = ref.read(serviceFeatureRegistryProvider);
+    return {for (final feature in registry.features) feature.key: true};
+  }
+
+  Future<Map<String, bool>> _loadServiceFeatures(String serviceId) async {
+    final response = await ref.read(supabaseClientProvider).rpc(
+      'get_service_features',
+      params: {'p_service_id': serviceId},
     );
-    if (result == null || !mounted) return;
-    try {
-      final id = const Uuid().v4();
-      await ref.read(supabaseClientProvider).from('services').insert({
-        'id': id,
-        'name': result.$1,
-        'church_name': result.$2,
-        'meeting_start_time': '15:00:00',
-      });
-      if (!mounted) return;
-      _reloadServices();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تم إنشاء الخدمة. أضف الآن المرحلة والفصول من الإعدادات.',
-          ),
-        ),
-      );
-    } catch (error) {
-      debugPrint('Presentation operation failed: $error');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر إنشاء الخدمة. حاول مرة أخرى.')),
-        );
+    final values = <String, bool>{};
+    if (response is List) {
+      for (final row in response.whereType<Map>()) {
+        final key = row['feature_key'];
+        final enabled = row['enabled'];
+        if (key is String && enabled is bool) values[key] = enabled;
       }
     }
+    if (values.isEmpty) {
+      throw StateError('تعذر تحميل إعدادات وحدات الخدمة.');
+    }
+    final registry = ref.read(serviceFeatureRegistryProvider);
+    return {
+      for (final feature in registry.features)
+        feature.key: values[feature.key] ?? true,
+    };
+  }
+
+  Future<void> _createService() async {
+    String? createdServiceId;
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _CreateServiceDialog(
+        initialFeatures: _allFeaturesEnabled(),
+        onSave: (name, church, features) async {
+          final client = ref.read(supabaseClientProvider);
+          if (createdServiceId == null) {
+            final id = const Uuid().v4();
+            await client.from('services').insert({
+              'id': id,
+              'name': name,
+              'church_name': church,
+              'meeting_start_time': '15:00:00',
+            });
+            createdServiceId = id;
+          } else {
+            await client.from('services').update({
+              'name': name,
+              'church_name': church,
+            }).eq('id', createdServiceId!);
+          }
+          await client.rpc('set_service_features', params: {
+            'p_service_id': createdServiceId,
+            'p_features': features,
+          });
+          await refreshServiceFeatures(ref, createdServiceId!);
+        },
+      ),
+    );
+    if (result != true || !mounted) return;
+    _reloadServices();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('تم إنشاء الخدمة وتفعيل إعدادات وحداتها. أضف الآن المرحلة والفصول من الإعدادات.'),
+      ),
+    );
   }
 
   Future<void> _editService(Map<String, dynamic> service) async {
-    final result = await showDialog<(String, String)>(
+    final serviceId = service['id'] as String;
+    Map<String, bool> initialFeatures;
+    try {
+      initialFeatures = await _loadServiceFeatures(serviceId);
+    } catch (error) {
+      debugPrint('Service feature read failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تحميل إعدادات وحدات الخدمة. حاول مرة أخرى.')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+
+    final result = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (_) => _CreateServiceDialog(
         initialName: service['name']?.toString() ?? '',
         initialChurch: service['church_name']?.toString() ?? '',
+        initialFeatures: initialFeatures,
         editing: true,
+        onSave: (name, church, features) async {
+          await ref.read(serviceDetailsUpdaterProvider)(
+            serviceId: serviceId,
+            name: name,
+            churchName: church,
+          );
+          await ref.read(supabaseClientProvider).rpc(
+            'set_service_features',
+            params: {
+              'p_service_id': serviceId,
+              'p_features': features,
+            },
+          );
+          await refreshServiceFeatures(ref, serviceId);
+        },
       ),
     );
-    if (result == null || !mounted) return;
-    try {
-      await ref.read(serviceDetailsUpdaterProvider)(
-        serviceId: service['id'] as String,
-        name: result.$1,
-        churchName: result.$2,
-      );
-      if (!mounted) return;
-      _reloadServices();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('تم تعديل الخدمة.')));
-    } catch (error) {
-      debugPrint('Presentation operation failed: $error');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر تعديل الخدمة. حاول مرة أخرى.')),
-        );
-      }
-    }
+    if (result != true || !mounted) return;
+    _reloadServices();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم تعديل بيانات الخدمة ووحداتها.')),
+    );
   }
 
   Future<void> _deleteService(Map<String, dynamic> service) async {
@@ -568,23 +623,37 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
   }
 }
 
-class _CreateServiceDialog extends StatefulWidget {
+class _CreateServiceDialog extends ConsumerStatefulWidget {
   const _CreateServiceDialog({
+    required this.initialFeatures,
+    required this.onSave,
     this.initialName = '',
     this.initialChurch = '',
     this.editing = false,
   });
+
   final String initialName;
   final String initialChurch;
+  final Map<String, bool> initialFeatures;
   final bool editing;
+  final Future<void> Function(
+    String name,
+    String church,
+    Map<String, bool> features,
+  ) onSave;
+
   @override
-  State<_CreateServiceDialog> createState() => _CreateServiceDialogState();
+  ConsumerState<_CreateServiceDialog> createState() =>
+      _CreateServiceDialogState();
 }
 
-class _CreateServiceDialogState extends State<_CreateServiceDialog> {
+class _CreateServiceDialogState extends ConsumerState<_CreateServiceDialog> {
   late final _name = TextEditingController(text: widget.initialName);
   late final _church = TextEditingController(text: widget.initialChurch);
+  late final Map<String, bool> _features = {...widget.initialFeatures};
   final _formKey = GlobalKey<FormState>();
+  bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -593,47 +662,148 @@ class _CreateServiceDialogState extends State<_CreateServiceDialog> {
     super.dispose();
   }
 
+  List<String> _dependencyWarnings(ServiceFeatureRegistry registry) {
+    return registry.dependencyErrors(_features).map((key) {
+      final descriptor = registry.descriptorFor(key);
+      final label = descriptor?.labelAr ?? key;
+      final groups = descriptor?.requiresAny ?? const <Set<String>>[];
+      final requirementText = groups.map((group) {
+        return group.map((dependency) {
+          return registry.descriptorFor(dependency)?.labelAr ?? dependency;
+        }).join(' أو ');
+      }).join('، مع ضرورة استيفاء كل مجموعة');
+      return '$label يتطلب تفعيل: $requirementText.';
+    }).toList(growable: false);
+  }
+
+  Future<void> _save(ServiceFeatureRegistry registry) async {
+    if (!_formKey.currentState!.validate() || _saving) return;
+    final warnings = _dependencyWarnings(registry);
+    if (warnings.isNotEmpty) {
+      setState(() => _error = warnings.join('\n'));
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.onSave(
+        _name.text.trim(),
+        _church.text.trim(),
+        Map<String, bool>.unmodifiable(_features),
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      debugPrint('Service feature save failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = 'تعذر حفظ إعدادات وحدات الخدمة. تحقق من الاتصال وحاول مرة أخرى.';
+      });
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.editing ? 'تعديل الخدمة' : 'إضافة خدمة'),
-    content: Form(
-      key: _formKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextFormField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'اسم الخدمة *'),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'أدخل اسم الخدمة'
-                : null,
+  Widget build(BuildContext context) {
+    final registry = ref.watch(serviceFeatureRegistryProvider);
+    final warnings = _dependencyWarnings(registry);
+    final features = registry.features;
+
+    return AlertDialog(
+      title: Text(widget.editing ? 'تعديل الخدمة' : 'إضافة خدمة'),
+      content: SizedBox(
+        width: 520,
+        height: 560,
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            children: [
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'اسم الخدمة *'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'أدخل اسم الخدمة'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _church,
+                decoration: const InputDecoration(labelText: 'اسم الكنيسة *'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'أدخل اسم الكنيسة'
+                    : null,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'الوحدات',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'حدد الوحدات المتاحة لجميع أعضاء هذه الخدمة. يمكن لمسؤول النظام فقط تعديل هذه الإعدادات.',
+              ),
+              const SizedBox(height: 8),
+              for (final feature in features)
+                SwitchListTile(
+                  key: Key('service_feature_${feature.key}'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(feature.labelAr),
+                  value: _features[feature.key] ?? true,
+                  onChanged: _saving
+                      ? null
+                      : (enabled) => setState(() {
+                          _features[feature.key] = enabled;
+                          _error = null;
+                        }),
+                ),
+              if (warnings.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  warnings.join('\n'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  key: const Key('service_feature_save_error'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _church,
-            decoration: const InputDecoration(labelText: 'اسم الكنيسة *'),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'أدخل اسم الكنيسة'
-                : null,
-          ),
-        ],
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('إلغاء'),
-      ),
-      FilledButton(
-        onPressed: () {
-          if (_formKey.currentState!.validate()) {
-            Navigator.pop(context, (_name.text.trim(), _church.text.trim()));
-          }
-        },
-        child: Text(widget.editing ? 'حفظ' : 'إنشاء'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : () => _save(registry),
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(widget.editing ? 'حفظ' : 'إنشاء'),
+        ),
+      ],
+    );
+  }
 }
 
 class _AdminSummary extends StatelessWidget {
