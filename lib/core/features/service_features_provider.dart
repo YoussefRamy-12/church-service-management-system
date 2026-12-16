@@ -61,9 +61,13 @@ final serviceFeaturesProvider =
         registry: registry,
       );
       try {
-        // Persist a complete registered-key snapshot, including false values
-        // for keys omitted by the server, so a later offline read stays fail-closed.
-        await database.cacheServiceFeatures(serviceId, snapshot.values);
+        // Persist all server keys plus explicit false values for registered
+        // keys omitted by the server, so offline reads stay fail-closed while
+        // unknown future keys remain available to newer app versions.
+        await database.cacheServiceFeatures(serviceId, {
+          ...remote,
+          ...snapshot.values,
+        });
       } catch (_) {
         // Keep the fresh remote result usable if the optional cache write fails.
       }
@@ -109,7 +113,10 @@ Future<ServiceFeatureSnapshot> refreshServiceFeatures(
     registry: registry,
   );
   try {
-    await database.cacheServiceFeatures(serviceId, snapshot.values);
+    await database.cacheServiceFeatures(serviceId, {
+      ...remote,
+      ...snapshot.values,
+    });
   } catch (_) {
     // The server update is authoritative; a local cache failure is non-fatal.
   }
