@@ -38,6 +38,28 @@ void main() {
       'test-key',
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/rpc/get_service_features')) {
+          return http.Response(
+            jsonEncode([
+              for (final key in [
+                'attendance',
+                'follow_up',
+                'reports',
+                'weekly_prep',
+                'spiritual_notebook',
+                'export',
+                'graduation',
+                'points_store',
+                'pos',
+                'season_reset',
+              ])
+                {'feature_key': key, 'enabled': true},
+            ]),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+            request: request,
+          );
+        }
         if (request.url.path.endsWith('/services')) {
           return http.Response(
             jsonEncode([
