@@ -376,29 +376,32 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                           ),
                           const SizedBox(height: 16),
-                          if (featureFlags.isDashboardShortcutEnabled('dashboard_attendance', featureRegistry))
+                          if (featureFlags.isDashboardShortcutEnabled(
+                            'dashboard_attendance',
+                            featureRegistry,
+                          ))
                             KeyedSubtree(
                               child: FilledButton.icon(
                                 key: const Key('dashboard_attendance'),
-                            onPressed: () => context.go(
-                              '/service/${widget.serviceId}/attendance',
-                            ),
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(48),
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.primary,
-                            ),
-                            icon: const Icon(Icons.fact_check_rounded),
-                            label: const Text(
-                              'تسجيل الحضور',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
+                                onPressed: () => context.go(
+                                  '/service/${widget.serviceId}/attendance',
+                                ),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(48),
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.primary,
+                                ),
+                                icon: const Icon(Icons.fact_check_rounded),
+                                label: const Text(
+                                  'تسجيل الحضور',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                          ),
                         ],
                       ),
                     ),
@@ -807,7 +810,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           label: 'إضافة تلميذ',
                           onTap: _addStudent,
                         ),
-                        if (featureFlags.isDashboardShortcutEnabled('dashboard_follow_up', featureRegistry))
+                        if (featureFlags.isDashboardShortcutEnabled(
+                          'dashboard_follow_up',
+                          featureRegistry,
+                        ))
                           TourTarget(
                             id: DashboardTourIds.followUpShortcut,
                             child: _QuickAction(
@@ -819,17 +825,21 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                               ),
                             ),
                           ),
-                        if (canManage && featureFlags.isDashboardShortcutEnabled('dashboard_reports', featureRegistry))
+                        if (canManage &&
+                            featureFlags.isDashboardShortcutEnabled(
+                              'dashboard_reports',
+                              featureRegistry,
+                            ))
                           KeyedSubtree(
                             child: TourTarget(
                               id: DashboardTourIds.reportsShortcut,
                               child: _QuickAction(
                                 key: const Key('dashboard_reports'),
-                              icon: Icons.bar_chart_rounded,
-                              label: 'التقارير',
-                              onTap: () => context.go(
-                                '/service/${widget.serviceId}/reports',
-                              ),
+                                icon: Icons.bar_chart_rounded,
+                                label: 'التقارير',
+                                onTap: () => context.go(
+                                  '/service/${widget.serviceId}/reports',
+                                ),
                               ),
                             ),
                           ),
@@ -842,7 +852,10 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                               '/service/${widget.serviceId}/servants?add=true',
                             ),
                           )
-                        else if (featureFlags.isDashboardShortcutEnabled('dashboard_notebook', featureRegistry))
+                        else if (featureFlags.isDashboardShortcutEnabled(
+                          'dashboard_notebook',
+                          featureRegistry,
+                        ))
                           TourTarget(
                             id: 'dashboard-notebook-shortcut',
                             child: _QuickAction(
