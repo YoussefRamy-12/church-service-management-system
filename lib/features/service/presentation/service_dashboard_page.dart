@@ -22,8 +22,9 @@ import 'service_providers.dart';
 import 'widgets/service_logo.dart';
 
 class ServiceDashboardPage extends ConsumerStatefulWidget {
-  const ServiceDashboardPage({super.key, required this.serviceId});
+  const ServiceDashboardPage({super.key, required this.serviceId, this.disabledModule});
   final String serviceId;
+  final String? disabledModule;
 
   @override
   ConsumerState<ServiceDashboardPage> createState() =>
@@ -129,7 +130,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
 
   void _showDisabledModuleMessage() {
     if (!mounted) return;
-    final moduleKey = GoRouterState.of(context).uri.queryParameters['moduleDisabled'];
+    final moduleKey = widget.disabledModule;
     if (moduleKey == null || moduleKey == _lastDisabledModuleMessage) return;
     _lastDisabledModuleMessage = moduleKey;
     final descriptor = ref.read(serviceFeatureRegistryProvider).descriptorFor(moduleKey);
