@@ -7,6 +7,13 @@ const attendanceFeature = ServiceFeatureDescriptor(
   navSegments: {'attendance'},
   dashboardShortcutIds: {'dashboard_attendance'},
   helpFeatureIds: {'attendance', 'meeting_management'},
+  tourScreenIds: {
+    'attendance_meeting_list',
+    'attendance_class_picker',
+    'attendance_session',
+    'attendance_qr_scan',
+    'attendance_meeting_schedules',
+  },
   tourTargetIds: {
     'attendance-meeting-list',
     'attendance-first-meeting-card',
