@@ -88,7 +88,6 @@ void main() {
 
     expect(find.text('الوحدات'), findsOneWidget);
     expect(find.byKey(const Key('service_feature_attendance')), findsOneWidget);
-    expect(find.byKey(const Key('service_feature_points_store')), findsOneWidget);
     expect(
       tester.widget<SwitchListTile>(
         find.byKey(const Key('service_feature_attendance')),
@@ -98,7 +97,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('service_feature_attendance')));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('service_feature_points_store')), findsOneWidget);
     await tester.tap(find.text('إنشاء'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -700));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('service_feature_save_error')), findsOneWidget);
