@@ -1,3 +1,5 @@
+import '../../../core/features/service_feature.dart';
+
 const sharedFeatureIds = <String>{'login','switch_service','offline','sync','language_rtl','account_settings','help_center'};
 const roleFeatureRegistry = <String, Set<String>>{
   'overall_leader': {'dashboard','stage_dashboard','class_dashboard','structure','students','attendance','meeting_management','follow_up','spiritual_notebook','reports','weekly_prep','servants','export','graduation','service_settings','branding',...sharedFeatureIds},
@@ -14,3 +16,26 @@ const roleTourStepFeatureRegistry = <String, Map<String,String>>{
   'overall_helper': {'service-identity':'dashboard','attendance':'attendance','student-metrics':'students','stages':'stage_dashboard','quick-actions':'dashboard','more-menu':'dashboard','reports':'reports','servants':'servants','service-branding':'branding'},
   'stage_leader': {'service-identity':'dashboard','attendance':'attendance','student-metrics':'students','stages':'stage_dashboard','follow-up':'follow_up','more-menu':'weekly_prep','notebook':'spiritual_notebook'},
 };
+
+/// Role feature IDs that remain visible after service module filtering.
+Set<String> visibleHelpFeatureIdsForRole(
+  String? role,
+  ServiceFeatureRegistry registry,
+  ServiceFeatureSnapshot? flags,
+) {
+  final roleIds = roleFeatureRegistry[role ?? ''] ?? sharedFeatureIds;
+  return {
+    for (final id in roleIds)
+      if (_helpFeatureIsEnabled(id, registry, flags)) id,
+  };
+}
+
+bool _helpFeatureIsEnabled(
+  String featureId,
+  ServiceFeatureRegistry registry,
+  ServiceFeatureSnapshot? flags,
+) {
+  if (flags == null) return true;
+  final moduleKey = registry.featureForHelpFeature(featureId);
+  return moduleKey == null || flags.isEnabled(moduleKey, registry);
+}
