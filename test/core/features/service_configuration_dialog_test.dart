@@ -86,9 +86,6 @@ void main() {
       },
     );
 
-    await tester.drag(find.byType(ListView).last, const Offset(0, -420));
-    await tester.pumpAndSettle();
-
     expect(find.text('الوحدات'), findsOneWidget);
     expect(find.byKey(const Key('service_feature_attendance')), findsOneWidget);
     expect(
