@@ -43,7 +43,7 @@ class TourRuntime {
     if (screenChanged || registrationChanged) runner.cancelAll();
 
     if (existingIndex >= 0) {
-      if (previous!.tour.screenId != tour.screenId || previous.role != role) {
+      if (previous!.tour.screenId != tour.screenId || previous!.role != role) {
         _screens.removeAt(existingIndex);
         _screens.add(registration);
       } else {
@@ -55,7 +55,10 @@ class TourRuntime {
   }
 
   void unregisterScreen(Object token) {
+    final wasCurrent = _screens.isNotEmpty &&
+        identical(_screens.last.token, token);
     _screens.removeWhere((screen) => identical(screen.token, token));
+    if (wasCurrent) runner.cancelAll();
   }
 
   Future<void> start(
