@@ -294,7 +294,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting() : super(testingDatabaseConnection());
   AppDatabase.forTestingWithConnection(super.connection);
 
-  static const currentSchemaVersion = 18;
+  static const currentSchemaVersion = 19;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -305,6 +305,7 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _ensureServiceBrandingSchema();
       await _ensureServiceLogoVersionSchema();
+      await _ensureCachedServiceFeaturesSchema();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -453,6 +454,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 18) {
         await _ensureServiceLogoVersionSchema();
       }
+      if (from < 19) {
+        await _ensureCachedServiceFeaturesSchema();
+      }
     },
   );
 
@@ -500,4 +504,60 @@ class AppDatabase extends _$AppDatabase {
       );
     }
   }
+
+  /// Reads the last complete or partial service-module snapshot from SQLite.
+  /// Raw SQL keeps this additive cache extension independent of generated Drift
+  /// mappings, matching the existing branding cache migration pattern.
+  Future<Map<String, bool>> readCachedServiceFeatures(String serviceId) async {
+    final rows = await customSelect(
+      'SELECT feature_key, enabled FROM cached_service_features WHERE service_id = ?',
+      variables: [Variable.withString(serviceId)],
+    ).get();
+    return {
+      for (final row in rows)
+        row.read<String>('feature_key'): row.read<int>('enabled') == 1,
+    };
+  }
+
+  /// Upserts the current remote feature snapshot without deleting unknown
+  /// future keys, so additive module migrations remain backward-compatible.
+  Future<void> cacheServiceFeatures(
+    String serviceId,
+    Map<String, bool> features,
+  ) async {
+    final cachedAt = DateTime.now().millisecondsSinceEpoch;
+    await transaction(() async {
+      for (final entry in features.entries) {
+        await customStatement(
+          '''
+          INSERT INTO cached_service_features (
+            service_id, feature_key, enabled, cached_at
+          ) VALUES (?, ?, ?, ?)
+          ON CONFLICT(service_id, feature_key) DO UPDATE SET
+            enabled = excluded.enabled,
+            cached_at = excluded.cached_at
+          ''',
+          [
+            Variable.withString(serviceId),
+            Variable.withString(entry.key),
+            Variable.withInt(entry.value ? 1 : 0),
+            Variable.withInt(cachedAt),
+          ],
+        );
+      }
+    });
+  }
+
+  Future<void> _ensureCachedServiceFeaturesSchema() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS cached_service_features (
+        service_id TEXT NOT NULL,
+        feature_key TEXT NOT NULL,
+        enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+        cached_at INTEGER NOT NULL,
+        PRIMARY KEY (service_id, feature_key)
+      )
+    ''');
+  }
+
 }
