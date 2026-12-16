@@ -217,9 +217,20 @@ BEGIN
 END;
 $leader_denied$;
 
+DO $leader_read$
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_service_features((SELECT service_id FROM service_feature_test_ids));
+  IF v_count <> 10 THEN
+    RAISE EXCEPTION 'service leader read path expected 10 features, got %', v_count;
+  END IF;
+END;
+$leader_read$;
+
 -- POS is denied independently of points_store; the RPC guard applies to
 -- Super Admin and leaders alike.
-SELECT public.set_config('app.test_feature_admin', 'on', true);
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config(
@@ -292,6 +303,15 @@ SELECT pg_catalog.set_config(
   true
 );
 
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+    'spiritual_notebook', true, 'export', true, 'graduation', true,
+    'points_store', false, 'pos', false, 'season_reset', false
+  )
+);
+
 DO $super_admin_restricted$
 DECLARE
   v_count integer;
@@ -328,8 +348,146 @@ BEGIN
 END;
 $points_disabled$;
 
+-- Weekly preparation RPCs are blocked when their module is disabled.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', false,
+    'spiritual_notebook', true, 'export', true, 'graduation', true,
+    'points_store', false, 'pos', false, 'season_reset', false
+  )
+);
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT leader::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT leader::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+DO $weekly_disabled$
+BEGIN
+  BEGIN
+    PERFORM public.review_weekly_preparation(
+      (SELECT weekly_lesson_id FROM service_feature_test_ids),
+      gen_random_uuid(),
+      'approved',
+      NULL
+    );
+    RAISE EXCEPTION 'disabled_weekly_prep_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:weekly_prep' THEN RAISE; END IF;
+  END;
+END;
+$weekly_disabled$;
+
+-- Spiritual Notebook submission is blocked before it can write any records.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+    'spiritual_notebook', false, 'export', true, 'graduation', true,
+    'points_store', false, 'pos', false, 'season_reset', false
+  )
+);
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT leader::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT leader::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+DO $notebook_disabled$
+BEGIN
+  BEGIN
+    PERFORM public.submit_spiritual_notebook(
+      (SELECT membership_id FROM service_feature_test_ids),
+      DATE '2026-12-18',
+      ARRAY[]::uuid[],
+      0,
+      NULL,
+      (SELECT notebook_operation_id FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'disabled_spiritual_notebook_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:spiritual_notebook' THEN RAISE; END IF;
+  END;
+END;
+$notebook_disabled$;
+
 -- Season reset is separately gated, and its SECURITY DEFINER RPC remains
 -- service_role-only. A disabled reset must be rejected before changing seasons.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+    'spiritual_notebook', true, 'export', true, 'graduation', true,
+    'points_store', true, 'pos', true, 'season_reset', false
+  )
+);
+
 RESET ROLE;
 SET LOCAL ROLE service_role;
 SELECT pg_catalog.set_config('request.jwt.claims', '{"role":"service_role"}', true);
