@@ -9,6 +9,8 @@ ScreenTour? filterServiceFeatureTour(
   ServiceFeatureRegistry registry,
 ) {
   if (tour == null) return null;
+  final screenKey = registry.featureForTourScreen(tour.screenId);
+  if (screenKey != null && !flags.isEnabled(screenKey, registry)) return null;
   final steps = tour.steps.where((step) {
     final key = registry.featureForTourTarget(step.targetId);
     return key == null || flags.isEnabled(key, registry);
