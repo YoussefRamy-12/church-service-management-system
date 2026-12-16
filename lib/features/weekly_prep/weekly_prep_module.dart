@@ -7,6 +7,7 @@ const weeklyPrepFeature = ServiceFeatureDescriptor(
   navSegments: {'prep'},
   dashboardShortcutIds: {'dashboard_weekly_prep'},
   helpFeatureIds: {'weekly_prep'},
+  tourScreenIds: {'weekly_prep'},
   tourTargetIds: {
     'weekly_prep_view_switcher',
     'weekly_prep_lesson_card',
