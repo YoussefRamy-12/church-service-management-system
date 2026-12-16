@@ -32,6 +32,14 @@ class ServiceDashboardPage extends ConsumerStatefulWidget {
 }
 
 class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
+  bool _featureFlagsChanged(
+    ServiceFeatureSnapshot previous,
+    ServiceFeatureSnapshot next,
+  ) {
+    final keys = <String>{...previous.values.keys, ...next.values.keys};
+    return keys.any((key) => previous.values[key] != next.values[key]);
+  }
+
   String? _assignedStageId;
   String? _assignedClassLabel;
   bool _scopeLoaded = false;
@@ -202,6 +210,17 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
     final featureFlags = featureState.hasValue
         ? featureState.value!
         : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
+    final tourRuntime = TourRuntimeScope.maybeOf(context);
+    ref.listen(serviceFeaturesProvider(widget.serviceId), (previous, next) {
+      if (!next.hasValue) return;
+      final previousFlags = previous?.hasValue == true
+          ? previous!.value!
+          : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
+      if (_featureFlagsChanged(previousFlags, next.value!)) {
+        // Stop a tour that may have been launched from the pre-refresh flags.
+        tourRuntime?.runner.cancelAll();
+      }
+    });
 
     return FutureBuilder(
       future: repository.getService(widget.serviceId),
