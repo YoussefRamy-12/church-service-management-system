@@ -11,6 +11,7 @@ class SyncConflictItem {
     required this.operationType,
     required this.payloadJson,
     required this.createdAt,
+    required this.status,
   });
 
   final String operationId;
@@ -18,6 +19,15 @@ class SyncConflictItem {
   final String operationType;
   final String payloadJson;
   final DateTime createdAt;
+  final String status;
+
+  String? get statusMessage => switch (status) {
+    'conflict_module_disabled' =>
+      'الوحدة المرتبطة بهذه العملية معطّلة حاليًا. فعّلها من إعدادات الخدمة ثم أعد المحاولة.',
+    'conflict_permission_denied' =>
+      'رفض الخادم العملية بسبب الصلاحيات الحالية. راجع صلاحياتك أو اطلب من مسؤول الخدمة مراجعتها.',
+    _ => null,
+  };
 }
 
 class SyncQueueRepository {
@@ -96,7 +106,11 @@ class SyncQueueRepository {
 
   Stream<List<SyncConflictItem>> watchConflicts() {
     return (_db.select(_db.syncQueueEntries)
-          ..where((t) => t.status.equals('conflict'))
+          ..where((t) => t.status.isIn([
+            'conflict',
+            'conflict_module_disabled',
+            'conflict_permission_denied',
+          ]))
           ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
         .watch()
         .map(
@@ -108,6 +122,7 @@ class SyncQueueRepository {
                   operationType: row.operationType,
                   payloadJson: row.payloadJson,
                   createdAt: row.createdAt,
+                  status: row.status,
                 ),
               )
               .toList(),
@@ -131,7 +146,11 @@ class SyncQueueRepository {
     if (!_enabled) return;
     await (_db.update(
       _db.syncQueueEntries,
-    )..where((t) => t.status.equals('conflict'))).write(
+    )..where((t) => t.status.isIn([
+          'conflict',
+          'conflict_module_disabled',
+          'conflict_permission_denied',
+        ]))).write(
       const SyncQueueEntriesCompanion(
         status: Value('pending'),
         attempts: Value(0),
@@ -186,13 +205,23 @@ class SyncQueueRepository {
     )..where((t) => t.operationId.equals(operationId))).go();
   }
 
-  Future<void> markConflict(String operationId) async {
+  Future<void> markConflict(
+    String operationId, {
+    String status = 'conflict',
+  }) async {
+    if (!{
+      'conflict',
+      'conflict_module_disabled',
+      'conflict_permission_denied',
+    }.contains(status)) {
+      throw ArgumentError.value(status, 'status', 'Unsupported conflict status');
+    }
     await (_db.update(
       _db.syncQueueEntries,
     )..where((t) => t.operationId.equals(operationId))).write(
-      const SyncQueueEntriesCompanion(
-        status: Value('conflict'),
-        lastAttemptAt: Value.absent(),
+      SyncQueueEntriesCompanion(
+        status: Value(status),
+        lastAttemptAt: const Value.absent(),
       ),
     );
   }
