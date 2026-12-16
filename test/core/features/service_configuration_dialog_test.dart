@@ -109,6 +109,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('service_feature_save_error')), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, 700));
+    await tester.pumpAndSettle();
     expect(find.text('الوحدات'), findsOneWidget);
     expect(saveCalled, isFalse);
   });
@@ -133,6 +135,8 @@ void main() {
       find.text('تعذر حفظ إعدادات وحدات الخدمة. تحقق من الاتصال وحاول مرة أخرى.'),
       findsOneWidget,
     );
+    await tester.drag(find.byType(ListView).last, const Offset(0, 700));
+    await tester.pumpAndSettle();
     expect(find.text('الوحدات'), findsOneWidget);
   });
 }
