@@ -171,7 +171,7 @@ void main() {
   });
 
   test('module-disabled server rejection becomes a visible terminal conflict', () async {
-    transport.backendFailures['op-module'] = PostgrestException(
+    transport.backendFailures['op-module'] = const PostgrestException(
       message: 'module_disabled:follow_up',
       code: '55000',
     );
@@ -193,7 +193,7 @@ void main() {
   });
 
   test('RLS permission rejection becomes a visible terminal conflict', () async {
-    transport.backendFailures['op-rls'] = PostgrestException(
+    transport.backendFailures['op-rls'] = const PostgrestException(
       message: 'new row violates row-level security policy',
       code: '42501',
     );
