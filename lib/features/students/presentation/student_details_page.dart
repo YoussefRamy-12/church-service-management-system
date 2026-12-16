@@ -405,22 +405,6 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
         ? featureState.value!
         : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
     final followUpEnabled = featureFlags.isEnabled('follow_up', featureRegistry);
-    final studentDetailsTour = filterServiceFeatureTour(
-      StudentsTours.studentDetailsTour(
-        canEdit: canEditOrDeleteStudent(
-          student: student,
-          profile: profile,
-          isSuperAdmin: isSuperAdmin,
-        ),
-        canApprove: student.isPending && canApproveStudent(
-          student: student,
-          profile: profile,
-          isSuperAdmin: isSuperAdmin,
-        ),
-      ),
-      featureFlags,
-      featureRegistry,
-    );
     final canApprove =
         isSuperAdmin || (profile != null && _canApprove(profile.role));
     final canEdit = canEditOrDeleteStudent(
@@ -430,6 +414,14 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
     );
 
     final canApproveAction = student.isPending && canApprove;
+    final studentDetailsTour = filterServiceFeatureTour(
+      StudentsTours.studentDetailsTour(
+        canEdit: canEdit && !canApproveAction,
+        canApprove: canApproveAction,
+      ),
+      featureFlags,
+      featureRegistry,
+    );
     return TourScreenHost(
       tour: studentDetailsTour,
       role: profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated'),
