@@ -140,7 +140,22 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
       // filtering is supplementary; direct URLs are checked here as well.
       if (isAuthenticated) {
         final serviceMatch =
-            RegExp(r'^/service/([^/]+)(?:/(.*))?
+            RegExp(r'^/service/([^/]+)(?:/(.*))?$').firstMatch(path);
+        if (serviceMatch != null) {
+          final serviceId = serviceMatch.group(1)!;
+          final registry = ref.read(serviceFeatureRegistryProvider);
+          ServiceFeatureSnapshot flags;
+          try {
+            flags = await ref.read(serviceFeaturesProvider(serviceId).future);
+          } catch (_) {
+            flags = ServiceFeatureSnapshot.offlineDefaults(registry);
+          }
+          final disabledRedirect =
+              serviceFeatureRedirectForPath(path, registry, flags);
+          if (disabledRedirect != null) return disabledRedirect;
+        }
+      }
+      return null;
     },
     routes: [
       GoRoute(path: '/app', redirect: (context, state) => '/session'),
