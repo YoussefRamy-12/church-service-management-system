@@ -12,11 +12,11 @@ final _serviceFeatureAuthUserProvider = StreamProvider<String?>((ref) async* {
   }
 });
 
-/// Loads service flags from Supabase, retaining a local snapshot for offline
-/// use. If no snapshot has ever been loaded, ordinary modules fail open while
-/// online-only/sensitive modules (points_store, pos, season_reset) fail closed.
+/// Streams cached flags immediately, then refreshes them from Supabase.
+/// With no cache ever loaded and no successful network read, ordinary modules
+/// fail open while online-only/sensitive modules fail closed.
 final serviceFeaturesProvider =
-    FutureProvider.family<ServiceFeatureSnapshot, String>((ref, serviceId) async {
+    StreamProvider.family<ServiceFeatureSnapshot, String>((ref, serviceId) async* {
   ref.watch(_serviceFeatureAuthUserProvider);
   final client = ref.watch(supabaseClientProvider);
   final database = ref.watch(appDatabaseProvider);
@@ -27,6 +27,14 @@ final serviceFeaturesProvider =
     cached = await database.readCachedServiceFeatures(serviceId);
   } catch (_) {
     // A missing/corrupt local cache must not prevent the online refresh.
+  }
+
+  if (cached.isNotEmpty) {
+    yield ServiceFeatureSnapshot.withFallbacks(
+      values: cached,
+      registry: registry,
+      fromCache: true,
+    );
   }
 
   try {
@@ -44,43 +52,59 @@ final serviceFeaturesProvider =
         if (key is String && enabled is bool) remote[key] = enabled;
       }
     }
-    if (remote.isEmpty) {
-      if (cached.isNotEmpty) {
-        return ServiceFeatureSnapshot.withFallbacks(
-          values: cached,
-          registry: registry,
-          fromCache: true,
-        );
+
+    if (remote.isNotEmpty) {
+      try {
+        await database.cacheServiceFeatures(serviceId, remote);
+      } catch (_) {
+        // Keep the fresh remote result usable if the optional cache write fails.
       }
-      return ServiceFeatureSnapshot.offlineDefaults(registry);
-    }
-    try {
-      await database.cacheServiceFeatures(serviceId, remote);
-    } catch (_) {
-      // Keep the fresh remote result usable if the optional cache write fails.
-    }
-    return ServiceFeatureSnapshot.withFallbacks(
-      values: remote,
-      registry: registry,
-    );
-  } catch (_) {
-    if (cached.isNotEmpty) {
-      return ServiceFeatureSnapshot.withFallbacks(
-        values: cached,
+      yield ServiceFeatureSnapshot.withFallbacks(
+        values: remote,
         registry: registry,
-        fromCache: true,
       );
+    } else if (cached.isEmpty) {
+      yield ServiceFeatureSnapshot.offlineDefaults(registry);
     }
-    return ServiceFeatureSnapshot.offlineDefaults(registry);
+  } catch (_) {
+    if (cached.isEmpty) {
+      yield ServiceFeatureSnapshot.offlineDefaults(registry);
+    }
   }
 });
 
+/// Forces a server read after a Super Admin edit, persists it, then invalidates
+/// the stream so every active consumer observes the refreshed snapshot.
 Future<ServiceFeatureSnapshot> refreshServiceFeatures(
   WidgetRef ref,
   String serviceId,
-) {
+) async {
+  final client = ref.read(supabaseClientProvider);
+  final database = ref.read(appDatabaseProvider);
+  final registry = ref.read(serviceFeatureRegistryProvider);
+  final response = await client
+      .rpc(
+        'get_service_features',
+        params: {'p_service_id': serviceId},
+      )
+      .timeout(const Duration(seconds: 15));
+  final remote = <String, bool>{};
+  if (response is List) {
+    for (final row in response.whereType<Map>()) {
+      final key = row['feature_key'];
+      final enabled = row['enabled'];
+      if (key is String && enabled is bool) remote[key] = enabled;
+    }
+  }
+  if (remote.isEmpty) {
+    throw StateError('تعذر تحديث إعدادات وحدات الخدمة.');
+  }
+  await database.cacheServiceFeatures(serviceId, remote);
   ref.invalidate(serviceFeaturesProvider(serviceId));
-  return ref.read(serviceFeaturesProvider(serviceId).future);
+  return ServiceFeatureSnapshot.withFallbacks(
+    values: remote,
+    registry: registry,
+  );
 }
 
 void invalidateServiceFeatures(Ref ref, String serviceId) {
