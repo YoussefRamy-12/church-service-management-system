@@ -56,15 +56,18 @@ class ChurchServiceApp extends ConsumerStatefulWidget {
 
 class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
   late final GoRouter _router;
+  late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
     _router = _createRouter();
+    _lifecycleListener = AppLifecycleListener(onResume: _refreshActiveServiceFeatures);
   }
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -107,6 +110,14 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
         );
       },
     );
+  }
+
+  void _refreshActiveServiceFeatures() {
+    final path = _router.routeInformationProvider.value.uri.path;
+    final match = RegExp(r'^/service/([^/]+)').firstMatch(path);
+    if (match != null) {
+      ref.invalidate(serviceFeaturesProvider(match.group(1)!));
+    }
   }
 
   GoRouter _createRouter() => GoRouter(
