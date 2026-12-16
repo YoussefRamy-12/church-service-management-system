@@ -219,6 +219,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
       if (_featureFlagsChanged(previousFlags, next.value!)) {
         // Stop a tour that may have been launched from the pre-refresh flags.
         tourRuntime?.runner.cancelAll();
+        _dashboardTourScheduledForRole = null;
       }
     });
 
