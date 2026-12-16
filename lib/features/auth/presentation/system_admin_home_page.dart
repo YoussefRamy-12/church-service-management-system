@@ -669,6 +669,7 @@ class ServiceConfigurationDialogState extends ConsumerState<ServiceConfiguration
       final groups = descriptor?.requiresAny ?? const <Set<String>>[];
       final requirementText = groups.map((group) {
         return group.map((dependency) {
+          if (dependency == 'bonus_points') return 'نقاط إضافية';
           return registry.descriptorFor(dependency)?.labelAr ?? dependency;
         }).join(' أو ');
       }).join('، مع ضرورة استيفاء كل مجموعة');
