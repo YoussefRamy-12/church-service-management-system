@@ -7,6 +7,11 @@ const followUpFeature = ServiceFeatureDescriptor(
   navSegments: {'follow-up'},
   dashboardShortcutIds: {'dashboard_follow_up'},
   helpFeatureIds: {'follow_up'},
+  tourScreenIds: {
+    'follow_up_hub',
+    'follow_up_create',
+    'follow_up_details',
+  },
   tourTargetIds: {
     'dashboard-follow-up-shortcut',
     'follow_up_hub_tabs',
