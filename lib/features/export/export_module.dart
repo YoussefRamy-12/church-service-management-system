@@ -1,0 +1,28 @@
+import '../../core/features/service_feature.dart';
+
+const exportFeature = ServiceFeatureDescriptor(
+  key: 'export',
+  labelAr: 'تصدير البيانات',
+  routePrefixes: {'export'},
+  navSegments: {'export'},
+  dashboardShortcutIds: {'dashboard_export'},
+  helpFeatureIds: {'export'},
+  tourTargetIds: {
+    'export-header',
+    'export-filters',
+    'export-action',
+  },
+);
+
+const graduationFeature = ServiceFeatureDescriptor(
+  key: 'graduation',
+  labelAr: 'التخرج',
+  routePrefixes: {'graduation'},
+  navSegments: {'graduation'},
+  dashboardShortcutIds: {'dashboard_graduation'},
+  helpFeatureIds: {'graduation'},
+  tourTargetIds: {
+    'graduation-header',
+    'graduation-export-action',
+  },
+);
