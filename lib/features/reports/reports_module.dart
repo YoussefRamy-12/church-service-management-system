@@ -12,8 +12,10 @@ const reportsFeature = ServiceFeatureDescriptor(
   helpFeatureIds: {'reports'},
   tourTargetIds: {
     'dashboard-reports-shortcut',
-    'reports-summary',
-    'reports-filters',
-    'reports-content',
+    'reports_tabs',
+    'reports_filter_bar',
+    'reports_summary_cards',
+    'reports_export_button',
+    'student_analytics_detail_summary',
   },
 );
