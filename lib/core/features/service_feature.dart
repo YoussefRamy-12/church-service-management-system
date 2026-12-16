@@ -192,10 +192,7 @@ String? serviceFeatureRedirectForPath(
   ServiceFeatureRegistry registry,
   ServiceFeatureSnapshot flags,
 ) {
-  final match = RegExp(r'^/service/([^/]+)(?:/(.*))?
-  (ref) => const ServiceFeatureRegistry([]),
-);
-).firstMatch(path);
+  final match = RegExp(r'^/service/([^/]+)(?:/(.*))?$').firstMatch(path);
   if (match == null) return null;
   final serviceId = match.group(1)!;
   final relativePath = match.group(2) ?? '';
