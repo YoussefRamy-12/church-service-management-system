@@ -341,7 +341,7 @@ BEGIN
   END;
 
   BEGIN
-    PERFORM public.get_my_pos_transactions(
+    PERFORM * FROM public.get_my_pos_transactions(
       (SELECT service_id FROM service_feature_test_ids), 20
     );
     RAISE EXCEPTION 'disabled_pos_history_rpc_was_accepted';
