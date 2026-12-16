@@ -173,7 +173,7 @@ void main() {
   test('module-disabled server rejection becomes a visible terminal conflict', () async {
     transport.backendFailures['op-module'] = const PostgrestException(
       message: 'module_disabled:follow_up',
-      code: '55000',
+      code: 'P0001',
     );
     await queue.enqueue(_operation(
       id: 'op-module',
@@ -190,6 +190,50 @@ void main() {
     expect(item.single.statusMessage, contains('الوحدة المرتبطة بهذه العملية معطّلة'));
     await queue.retryConflict('op-module');
     expect(await queue.pending(), hasLength(1));
+  });
+
+  test('bare 55000 unrelated error remains retryable', () async {
+    transport.backendFailures['op-unrelated-55000'] = const PostgrestException(
+      message: 'pos_undo_window_expired',
+      code: '55000',
+    );
+    await queue.enqueue(_operation(id: 'op-unrelated-55000'));
+
+    final sync = engine();
+    await sync.syncNow();
+
+    expect(
+      (await queue.pending()).map((operation) => operation.operationId),
+      contains('op-unrelated-55000'),
+    );
+    expect(await queue.countByStatus('conflict_module_disabled'), 0);
+    final row = await (db.select(
+      db.syncQueueEntries,
+    )..where((t) => t.operationId.equals('op-unrelated-55000'))).getSingle();
+    expect(row.status, 'pending');
+    expect(row.attempts, 1);
+  });
+
+  test('meeting permission rejection keeps the existing discard behavior', () async {
+    transport.backendFailures['op-meeting-permission'] =
+        const PostgrestException(
+          message: 'new row violates row-level security policy',
+          code: '42501',
+        );
+    await queue.enqueue(_operation(
+      id: 'op-meeting-permission',
+      entityType: 'meeting',
+    ));
+
+    final sync = engine();
+    await sync.syncNow();
+
+    expect(await queue.pending(), isEmpty);
+    expect(await queue.countByStatus('conflict'), 0);
+    final row = await (db.select(
+      db.syncQueueEntries,
+    )..where((t) => t.operationId.equals('op-meeting-permission'))).getSingleOrNull();
+    expect(row, isNull);
   });
 
   test('RLS permission rejection becomes a visible terminal conflict', () async {
