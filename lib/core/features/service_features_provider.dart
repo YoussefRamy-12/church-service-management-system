@@ -101,7 +101,11 @@ Future<ServiceFeatureSnapshot> refreshServiceFeatures(
   if (remote.isEmpty) {
     throw StateError('تعذر تحديث إعدادات وحدات الخدمة.');
   }
-  await database.cacheServiceFeatures(serviceId, remote);
+  try {
+    await database.cacheServiceFeatures(serviceId, remote);
+  } catch (_) {
+    // The server update is authoritative; a local cache failure is non-fatal.
+  }
   ref.invalidate(serviceFeaturesProvider(serviceId));
   return ServiceFeatureSnapshot.withFallbacks(
     values: remote,
