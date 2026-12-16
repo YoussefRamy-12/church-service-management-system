@@ -18,7 +18,7 @@ const pointsStoreFeature = ServiceFeatureDescriptor(
     'points-store/cards',
   },
   dashboardShortcutIds: {'dashboard_points_store'},
-  helpFeatureIds: const {},
+  helpFeatureIds: {},
   tourTargetIds: {
     'points-store-operators',
     'points-store-analytics',
