@@ -127,6 +127,28 @@ void main() {
       ),
       '/service/service-1/dashboard?moduleDisabled=pos',
     );
+    expect(
+      serviceFeatureDashboardRedirect(
+        'service-1',
+        'attendance',
+        registry,
+        flags,
+      ),
+      isNull,
+    );
+    final attendanceDisabled = ServiceFeatureSnapshot(values: {
+      ...flags.values,
+      'attendance': false,
+    });
+    expect(
+      serviceFeatureDashboardRedirect(
+        'service-1',
+        'attendance',
+        registry,
+        attendanceDisabled,
+      ),
+      '/service/service-1/dashboard?moduleDisabled=attendance',
+    );
   });
 
   test('tour filtering removes disabled feature screens and target steps', () {
