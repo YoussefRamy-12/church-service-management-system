@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:church_service_management_system/app/ui/role_labels.dart';
 import 'package:church_service_management_system/core/auth/servant_role_normalization.dart';
 import 'package:church_service_management_system/features/help/help_content.dart';
+import 'package:church_service_management_system/core/features/service_feature.dart';
 import 'package:church_service_management_system/features/help/content/tour_copy.dart';
 
 void main() {
@@ -57,6 +58,56 @@ void main() {
         }
       }
     }
+  });
+
+  test('role tour-step registry omits steps for disabled modules', () {
+    const registry = ServiceFeatureRegistry([
+      ServiceFeatureDescriptor(
+        key: 'attendance',
+        labelAr: 'الحضور',
+        helpFeatureIds: {'attendance'},
+      ),
+      ServiceFeatureDescriptor(
+        key: 'reports',
+        labelAr: 'التقارير',
+        helpFeatureIds: {'reports'},
+      ),
+      ServiceFeatureDescriptor(
+        key: 'spiritual_notebook',
+        labelAr: 'النوتة الروحية',
+        helpFeatureIds: {'spiritual_notebook'},
+      ),
+      ServiceFeatureDescriptor(
+        key: 'follow_up',
+        labelAr: 'المتابعة',
+        helpFeatureIds: {'follow_up'},
+      ),
+      ServiceFeatureDescriptor(
+        key: 'weekly_prep',
+        labelAr: 'تحضيري',
+        helpFeatureIds: {'weekly_prep'},
+      ),
+    ]);
+    final flags = ServiceFeatureSnapshot(values: {
+      'attendance': false,
+      'reports': false,
+      'spiritual_notebook': false,
+      'follow_up': true,
+      'weekly_prep': false,
+    });
+
+    final steps = tourStepsForRole(
+      'overall_leader',
+      isMobile: false,
+      featureRegistry: registry,
+      featureFlags: flags,
+    );
+    final ids = steps.map((step) => step.id).toSet();
+
+    expect(ids, isNot(contains('attendance')));
+    expect(ids, isNot(contains('reports')));
+    expect(ids, contains('service-identity'));
+    expect(ids, contains('more-menu'));
   });
 
   test('class leader and class servant content remain isolated', () {
