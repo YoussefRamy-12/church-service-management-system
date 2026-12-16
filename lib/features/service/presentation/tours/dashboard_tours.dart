@@ -168,7 +168,7 @@ final _stageLeaderTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'افتح قائمة التلاميذ أو راجع المتابعة.',
+      bodyAr: 'استخدم الاختصارات المتاحة للوصول إلى الإجراءات الأساسية في الخدمة.',
       align: ContentAlign.top,
       expectedKind: TourTargetKind.button,
       expectedLabel: 'التلاميذ',
@@ -204,7 +204,7 @@ final _classLeaderTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'افتح التلاميذ أو المتابعة أو الدفتر الروحي.',
+      bodyAr: 'استخدم الاختصارات المتاحة للوصول إلى الإجراءات الأساسية في الخدمة.',
       align: ContentAlign.top,
       expectedKind: TourTargetKind.button,
       expectedLabel: 'التلاميذ',
@@ -233,7 +233,7 @@ final _classServantTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'وصول سريع للتلاميذ والمتابعة والدفتر الروحي.',
+      bodyAr: 'استخدم الاختصارات المتاحة للوصول إلى الإجراءات الأساسية في الخدمة.',
       align: ContentAlign.top,
       expectedKind: TourTargetKind.button,
       expectedLabel: 'التلاميذ',
