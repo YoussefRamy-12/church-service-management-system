@@ -46,7 +46,7 @@ final serviceFeaturesProvider =
         .timeout(const Duration(seconds: 15));
     final remote = <String, bool>{};
     if (response is List) {
-      for (final row in response.whereType<Map>()) {
+      for (final row in response.whereType<Map<String, dynamic>>()) {
         final key = row['feature_key'];
         final enabled = row['enabled'];
         if (key is String && enabled is bool) remote[key] = enabled;
@@ -90,7 +90,7 @@ Future<ServiceFeatureSnapshot> refreshServiceFeatures(
       .timeout(const Duration(seconds: 15));
   final remote = <String, bool>{};
   if (response is List) {
-    for (final row in response.whereType<Map>()) {
+    for (final row in response.whereType<Map<String, dynamic>>()) {
       final key = row['feature_key'];
       final enabled = row['enabled'];
       if (key is String && enabled is bool) remote[key] = enabled;
