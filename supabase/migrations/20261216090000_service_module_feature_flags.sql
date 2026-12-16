@@ -32,7 +32,7 @@ CREATE POLICY service_features_read
   ON public.service_features
   FOR SELECT TO authenticated
   USING (
-    (SELECT private.is_user_super_admin((SELECT auth.uid())))
+    (SELECT public.is_active_system_admin())
     OR (SELECT private.can_access_service(service_id))
   );
 
