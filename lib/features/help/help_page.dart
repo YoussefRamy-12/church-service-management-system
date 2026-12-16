@@ -3,16 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:church_service_management_system/core/tour/tour.dart';
+import 'package:church_service_management_system/core/features/service_feature.dart';
+import 'package:church_service_management_system/core/features/service_features_provider.dart';
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'help_content.dart';
 import 'tours/help_tour.dart';
+import 'content/help_feature_registry.dart';
 
 class HelpPage extends ConsumerStatefulWidget {
-  const HelpPage({super.key, this.initialFaqId, this.initialCategory});
+  const HelpPage({super.key, this.initialFaqId, this.initialCategory, this.serviceId});
 
   final String? initialFaqId;
   final String? initialCategory;
+  final String? serviceId;
 
   @override
   ConsumerState<HelpPage> createState() => _HelpPageState();
@@ -42,9 +46,26 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     final items = ref.watch(helpFaqsProvider);
     final servantProfile = ref.watch(currentServantProfileProvider);
     final role = servantProfile.hasValue ? servantProfile.value?.role : null;
+    final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
+    final featureState = widget.serviceId == null
+        ? null
+        : ref.watch(serviceFeaturesProvider(widget.serviceId!));
+    final featureFlags = featureState == null
+        ? null
+        : featureState.hasValue
+            ? featureState.value!
+            : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
+    final visibleFeatureIds = visibleHelpFeatureIdsForRole(
+      role,
+      featureRegistry,
+      featureFlags,
+    );
+    final availableItems = items
+        .where((faq) => visibleFeatureIds.contains(faq.featureId))
+        .toList(growable: false);
     final canReplayTour = role != null;
     final normalizedQuery = normalizeHelpSearch(_query);
-    final filtered = items.where((faq) {
+    final filtered = availableItems.where((faq) {
       final searchable = normalizeHelpSearch(
         '${faq.category} ${faq.question} ${faq.answer}',
       );
