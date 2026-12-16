@@ -303,6 +303,50 @@ REVOKE ALL ON FUNCTION private.is_weekly_prep_enabled_for_lesson(uuid)
 GRANT EXECUTE ON FUNCTION private.is_weekly_prep_enabled_for_lesson(uuid)
   TO authenticated, service_role;
 
+CREATE OR REPLACE FUNCTION private.is_weekly_prep_enabled_for_stage(
+  p_stage_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT COALESCE((
+    SELECT private.is_feature_enabled(st.service_id, 'weekly_prep')
+    FROM public.stages st
+    WHERE st.id = p_stage_id
+  ), false);
+$function$;
+
+REVOKE ALL ON FUNCTION private.is_weekly_prep_enabled_for_stage(uuid)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.is_weekly_prep_enabled_for_stage(uuid)
+  TO authenticated, service_role;
+
+CREATE POLICY weekly_lessons_storage_feature_gate
+  ON storage.objects AS RESTRICTIVE FOR ALL TO authenticated
+  USING (
+    bucket_id <> 'weekly-lessons'
+    OR CASE
+      WHEN pg_catalog.array_length(storage.foldername(name), 1) >= 2
+      THEN private.is_weekly_prep_enabled_for_stage(
+        (storage.foldername(name))[2]::uuid
+      )
+      ELSE false
+    END
+  )
+  WITH CHECK (
+    bucket_id <> 'weekly-lessons'
+    OR CASE
+      WHEN pg_catalog.array_length(storage.foldername(name), 1) >= 2
+      THEN private.is_weekly_prep_enabled_for_stage(
+        (storage.foldername(name))[2]::uuid
+      )
+      ELSE false
+    END
+  );
+
 CREATE POLICY weekly_lessons_feature_gate
   ON public.weekly_lessons AS RESTRICTIVE FOR ALL TO authenticated
   USING ((SELECT private.is_feature_enabled(service_id, 'weekly_prep')))
