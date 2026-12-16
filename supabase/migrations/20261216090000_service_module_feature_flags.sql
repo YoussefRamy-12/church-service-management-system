@@ -378,11 +378,6 @@ CREATE POLICY weekly_lesson_preparation_reviews_feature_gate
     ))
   );
 
-CREATE POLICY follow_up_records_feature_gate
-  ON public.follow_up_records AS RESTRICTIVE FOR ALL TO authenticated
-  USING ((SELECT private.is_feature_enabled(service_id, 'follow_up')))
-  WITH CHECK ((SELECT private.is_feature_enabled(service_id, 'follow_up')));
-
 CREATE POLICY follow_up_cases_feature_gate
   ON public.follow_up_cases AS RESTRICTIVE FOR ALL TO authenticated
   USING ((SELECT private.is_feature_enabled(service_id, 'follow_up')))
