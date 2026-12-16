@@ -16,6 +16,7 @@ class ServiceFeatureDescriptor {
     this.dashboardShortcutIds = const {},
     this.helpFeatureIds = const {},
     this.tourTargetIds = const {},
+    this.tourScreenIds = const {},
   });
 
   final String key;
@@ -27,6 +28,7 @@ class ServiceFeatureDescriptor {
   final Set<String> dashboardShortcutIds;
   final Set<String> helpFeatureIds;
   final Set<String> tourTargetIds;
+  final Set<String> tourScreenIds;
 }
 
 class ServiceFeatureRegistry {
@@ -75,6 +77,11 @@ class ServiceFeatureRegistry {
   String? featureForTourTarget(String id) => _lookup(
     id,
     (item) => item.tourTargetIds,
+  );
+
+  String? featureForTourScreen(String screenId) => _lookup(
+    screenId,
+    (item) => item.tourScreenIds,
   );
 
   String? _lookup(
