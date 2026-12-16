@@ -120,6 +120,14 @@ class ServiceFeatureSnapshot {
     return _isEnabled(key, registry, <String>{});
   }
 
+  bool isDashboardShortcutEnabled(
+    String shortcutId,
+    ServiceFeatureRegistry registry,
+  ) {
+    final key = registry.featureForDashboardShortcut(shortcutId);
+    return key == null || isEnabled(key, registry);
+  }
+
   bool _isEnabled(
     String key,
     ServiceFeatureRegistry registry,
