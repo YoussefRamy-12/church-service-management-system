@@ -7,6 +7,7 @@ const exportFeature = ServiceFeatureDescriptor(
   navSegments: {'export'},
   dashboardShortcutIds: {'dashboard_export'},
   helpFeatureIds: {'export'},
+  tourScreenIds: {'export'},
   tourTargetIds: {
     'export_scope_selector',
     'export_options',
@@ -21,6 +22,7 @@ const graduationFeature = ServiceFeatureDescriptor(
   navSegments: {'graduation'},
   dashboardShortcutIds: {'dashboard_graduation'},
   helpFeatureIds: {'graduation'},
+  tourScreenIds: {'graduation'},
   tourTargetIds: {
     'graduation-header',
     'graduation-export-action',
