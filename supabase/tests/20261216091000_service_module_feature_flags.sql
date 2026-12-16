@@ -382,6 +382,16 @@ BEGIN
   END;
 
   BEGIN
+    PERFORM public.get_student_points_balance(
+      (SELECT service_id FROM service_feature_test_ids),
+      (SELECT student_id FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'disabled_points_balance_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+
+  BEGIN
     PERFORM * FROM public.pos_lookup_student(
       (SELECT service_id FROM service_feature_test_ids),
       (SELECT student_id FROM service_feature_test_ids)
