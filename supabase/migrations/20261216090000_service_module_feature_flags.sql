@@ -755,6 +755,69 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.get_student_points_balance(
+  p_service_id uuid,
+  p_student_id uuid
+)
+RETURNS bigint
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_membership_id uuid;
+  v_class_id uuid;
+  v_balance bigint;
+BEGIN
+  IF NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+    RAISE EXCEPTION 'module_disabled:points_store' USING ERRCODE = '55000';
+  END IF;
+  IF (SELECT auth.uid()) IS NULL THEN
+    RAISE EXCEPTION 'authentication_required' USING ERRCODE = '28000';
+  END IF;
+  IF p_service_id IS NULL OR p_student_id IS NULL
+     OR NOT (SELECT private.can_access_service(p_service_id)) THEN
+    RAISE EXCEPTION 'service_access_denied' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT ss.id, COALESCE(ss.class_id, ss.proposed_class_id)
+  INTO v_membership_id, v_class_id
+  FROM public.service_students ss
+  WHERE ss.service_id = p_service_id
+    AND ss.student_id = p_student_id;
+
+  IF v_membership_id IS NULL THEN
+    RAISE EXCEPTION 'student_not_member_of_service' USING ERRCODE = 'P0002';
+  END IF;
+  IF NOT (
+    (SELECT private.is_overall_admin_for_service(p_service_id))
+    OR (v_class_id IS NOT NULL AND (SELECT private.can_access_class(v_class_id)))
+  ) THEN
+    RAISE EXCEPTION 'student_out_of_scope' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COALESCE(SUM(
+    CASE pt.transaction_type
+      WHEN 'earn' THEN pt.points::bigint
+      WHEN 'refund' THEN pt.points::bigint
+      WHEN 'spend' THEN -pt.points::bigint
+      WHEN 'adjustment' THEN pt.points::bigint
+      ELSE 0::bigint
+    END
+  ), 0)
+  INTO v_balance
+  FROM public.points_transactions pt
+  JOIN public.points_seasons ps
+    ON ps.id = pt.season_id AND ps.service_id = pt.service_id
+  WHERE pt.service_id = p_service_id
+    AND pt.service_student_id = v_membership_id
+    AND ps.ended_at IS NULL;
+
+  RETURN v_balance;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.get_points_transaction_history(
   p_service_id uuid,
   p_student_id uuid,
