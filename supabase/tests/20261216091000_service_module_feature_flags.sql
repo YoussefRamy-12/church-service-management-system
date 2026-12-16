@@ -693,4 +693,19 @@ BEGIN
 END;
 $reenabled$;
 
+DO $module_policy_inventory$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM pg_catalog.pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'follow_up_records'
+    AND policyname = 'follow_up_records_feature_gate'
+    AND permissive = 'RESTRICTIVE';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'follow_up_records_feature_gate policy is missing';
+  END IF;
+END;
+$module_policy_inventory$;
+
 ROLLBACK;
