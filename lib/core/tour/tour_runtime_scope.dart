@@ -34,13 +34,19 @@ class TourRuntime {
     final current = _screens.isEmpty ? null : _screens.last;
     final previous =
         existingIndex >= 0 ? _screens[existingIndex] : null;
-    final screenChanged = current != null &&
+    final isCurrentRegistration =
+        existingIndex >= 0 && existingIndex == _screens.length - 1;
+    final screenChanged = existingIndex < 0 &&
+        current != null &&
         (current.tour.screenId != tour.screenId || current.role != role);
-    final registrationChanged = previous != null &&
-        (previous.tour.screenId != tour.screenId ||
-            previous.role != role ||
-            !_sameTourTargets(previous.tour, tour));
-    if (screenChanged || registrationChanged) runner.cancelAll();
+    final registrationIdentityChanged = previous != null &&
+        (previous.tour.screenId != tour.screenId || previous.role != role);
+    final currentTargetsChanged = previous != null &&
+        isCurrentRegistration &&
+        !_sameTourTargets(previous.tour, tour);
+    if (screenChanged || registrationIdentityChanged || currentTargetsChanged) {
+      runner.cancelAll();
+    }
 
     if (existingIndex >= 0) {
       if (previous!.tour.screenId != tour.screenId || previous!.role != role) {
