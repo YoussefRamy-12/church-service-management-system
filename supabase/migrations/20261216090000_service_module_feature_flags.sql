@@ -327,8 +327,8 @@ GRANT EXECUTE ON FUNCTION private.is_weekly_prep_enabled_for_stage(uuid)
 CREATE POLICY weekly_lessons_storage_feature_gate
   ON storage.objects AS RESTRICTIVE FOR ALL TO authenticated
   USING (
-    bucket_id <> 'weekly-lessons'
-    OR CASE
+    CASE
+      WHEN bucket_id <> 'weekly-lessons' THEN true
       WHEN pg_catalog.array_length(storage.foldername(name), 1) >= 2
       THEN private.is_weekly_prep_enabled_for_stage(
         (storage.foldername(name))[2]::uuid
@@ -337,8 +337,8 @@ CREATE POLICY weekly_lessons_storage_feature_gate
     END
   )
   WITH CHECK (
-    bucket_id <> 'weekly-lessons'
-    OR CASE
+    CASE
+      WHEN bucket_id <> 'weekly-lessons' THEN true
       WHEN pg_catalog.array_length(storage.foldername(name), 1) >= 2
       THEN private.is_weekly_prep_enabled_for_stage(
         (storage.foldername(name))[2]::uuid
