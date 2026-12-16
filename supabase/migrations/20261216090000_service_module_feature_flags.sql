@@ -349,6 +349,51 @@ CREATE POLICY follow_up_activities_feature_gate
               AND (SELECT private.is_feature_enabled(fc.service_id, 'follow_up')))
   );
 
+-- Preserve the legacy service_role-only reset RPC, but honor the same module gates.
+CREATE OR REPLACE FUNCTION public.reset_points_season(p_service_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_open_season_id uuid;
+  v_new_season_id uuid;
+BEGIN
+  IF NOT private.is_feature_enabled(p_service_id, 'season_reset')
+     OR NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
+    RAISE EXCEPTION 'module_disabled:season_reset' USING ERRCODE = '55000';
+  END IF;
+
+  IF (SELECT auth.jwt() ->> 'role') IS DISTINCT FROM 'service_role'
+     AND (
+       (SELECT auth.uid()) IS NULL
+       OR NOT (SELECT private.is_overall_admin_for_service(p_service_id))
+     ) THEN
+    RAISE EXCEPTION 'service_admin_required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT ps.id INTO v_open_season_id
+  FROM public.points_seasons ps
+  WHERE ps.service_id = p_service_id AND ps.ended_at IS NULL
+  FOR UPDATE;
+
+  IF v_open_season_id IS NULL THEN
+    RAISE EXCEPTION 'open_points_season_not_found' USING ERRCODE = 'P0002';
+  END IF;
+
+  UPDATE public.points_seasons
+  SET ended_at = pg_catalog.clock_timestamp(), ended_by = (SELECT auth.uid())
+  WHERE id = v_open_season_id;
+
+  INSERT INTO public.points_seasons(service_id, started_at, started_by)
+  VALUES (p_service_id, pg_catalog.clock_timestamp(), (SELECT auth.uid()))
+  RETURNING id INTO v_new_season_id;
+
+  RETURN v_new_season_id;
+END;
+$function$;
+
 CREATE POLICY points_seasons_feature_gate
   ON public.points_seasons AS RESTRICTIVE FOR ALL TO authenticated
   USING ((SELECT private.is_feature_enabled(service_id, 'points_store')))
