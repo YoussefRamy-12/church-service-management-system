@@ -35,6 +35,78 @@ FROM (
 INSERT INTO public.system_administrators(auth_user_id, status)
 SELECT super_admin, 'active' FROM service_feature_test_ids;
 
+-- A service created by an authenticated Super Admin must receive its module
+-- registry before the initial-points-season AFTER INSERT trigger runs.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+INSERT INTO public.services(id, name, church_name, meeting_start_time)
+SELECT authenticated_service_id, 'Authenticated Trigger Test Service',
+       'Test Church', '15:00'::time
+FROM service_feature_test_ids;
+
+DO $authenticated_service_triggers$
+DECLARE
+  v_service_id uuid := (SELECT authenticated_service_id FROM service_feature_test_ids);
+  v_feature_count integer;
+  v_enabled_count integer;
+  v_open_season_count integer;
+BEGIN
+  SELECT count(*), count(*) FILTER (WHERE enabled)
+  INTO v_feature_count, v_enabled_count
+  FROM public.service_features
+  WHERE service_id = v_service_id;
+
+  SELECT count(*) INTO v_open_season_count
+  FROM public.points_seasons
+  WHERE service_id = v_service_id
+    AND ended_at IS NULL;
+
+  IF v_feature_count <> 10 OR v_enabled_count <> 10 THEN
+    RAISE EXCEPTION
+      'authenticated service insert expected 10 enabled feature rows, got % rows / % enabled',
+      v_feature_count, v_enabled_count;
+  END IF;
+
+  IF v_open_season_count <> 1 THEN
+    RAISE EXCEPTION
+      'authenticated service insert expected one open points season, got %',
+      v_open_season_count;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_trigger seed_trigger
+    JOIN pg_catalog.pg_trigger season_trigger
+      ON seed_trigger.tgrelid = season_trigger.tgrelid
+    WHERE seed_trigger.tgrelid = 'public.services'::regclass
+      AND seed_trigger.tgname = 'services_000_seed_service_features'
+      AND season_trigger.tgname = 'services_create_initial_points_season'
+      AND seed_trigger.tgname < season_trigger.tgname
+      AND (seed_trigger.tgtype & 4) = 4
+      AND (season_trigger.tgtype & 4) = 4
+      AND (seed_trigger.tgtype & 2) = 0
+      AND (season_trigger.tgtype & 2) = 0
+  ) THEN
+    RAISE EXCEPTION 'service feature seed trigger must sort before the initial season AFTER INSERT trigger';
+  END IF;
+END;
+$authenticated_service_triggers$;
+
+RESET ROLE;
+
 INSERT INTO public.stages(id, service_id, name)
 SELECT stage_id, service_id, 'Feature Test Stage' FROM service_feature_test_ids;
 
