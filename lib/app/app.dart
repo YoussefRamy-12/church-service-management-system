@@ -136,9 +136,12 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
       if (!isAuthenticated && !publicPaths.contains(path)) return '/login';
       if (isAuthenticated && path == '/login') return '/session';
 
-      // Central server-backed module guard. This protects direct URLs and
-      // nested routes; hiding navigation entries is never the only barrier.
-      final serviceMatch = RegExp(r'^/service/([^/]+)(?:/(.*))?    },
+      // Central guard for every service-scoped module route. Navigation
+      // filtering is supplementary; direct URLs are checked here as well.
+      if (isAuthenticated) {
+        final serviceMatch =
+            RegExp(r'^/service/([^/]+)(?:/(.*))?
+    },
     routes: [
       GoRoute(path: '/app', redirect: (context, state) => '/session'),
       GoRoute(
@@ -586,21 +589,18 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
   );
 }
 ).firstMatch(path);
-      if (isAuthenticated && serviceMatch != null) {
-        final serviceId = serviceMatch.group(1)!;
-        final relativePath = serviceMatch.group(2) ?? '';
-        final registry = ref.read(serviceFeatureRegistryProvider);
-        final moduleKey = registry.featureForRoute(relativePath);
-        if (moduleKey != null) {
+        if (serviceMatch != null) {
+          final serviceId = serviceMatch.group(1)!;
+          final registry = ref.read(serviceFeatureRegistryProvider);
           ServiceFeatureSnapshot flags;
           try {
             flags = await ref.read(serviceFeaturesProvider(serviceId).future);
           } catch (_) {
             flags = ServiceFeatureSnapshot.offlineDefaults(registry);
           }
-          if (!flags.isEnabled(moduleKey, registry)) {
-            return '/service/$serviceId/dashboard?moduleDisabled=$moduleKey';
-          }
+          final disabledRedirect =
+              serviceFeatureRedirectForPath(path, registry, flags);
+          if (disabledRedirect != null) return disabledRedirect;
         }
       }
       return null;
