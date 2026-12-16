@@ -185,6 +185,7 @@ void main() {
 
     expect(await queue.pending(), isEmpty);
     expect(await queue.countByStatus('conflict_module_disabled'), 1);
+    expect(await queue.countByStatus('conflict'), 1);
     final item = await queue.watchConflicts().first;
     expect(item.single.statusMessage, contains('الوحدة المرتبطة بهذه العملية معطّلة'));
     await queue.retryConflict('op-module');
