@@ -318,6 +318,36 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '55000' THEN
     IF SQLERRM <> 'module_disabled:pos' THEN RAISE; END IF;
   END;
+
+  BEGIN
+    PERFORM public.pos_spend_points(
+      (SELECT service_id FROM service_feature_test_ids),
+      (SELECT student_id FROM service_feature_test_ids),
+      1, gen_random_uuid(), NULL
+    );
+    RAISE EXCEPTION 'disabled_pos_spend_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:pos' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.pos_undo_spend(
+      (SELECT service_id FROM service_feature_test_ids),
+      gen_random_uuid(), gen_random_uuid()
+    );
+    RAISE EXCEPTION 'disabled_pos_undo_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:pos' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.get_my_pos_transactions(
+      (SELECT service_id FROM service_feature_test_ids), 20
+    );
+    RAISE EXCEPTION 'disabled_pos_history_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:pos' THEN RAISE; END IF;
+  END;
 END;
 $pos_disabled$;
 
@@ -392,6 +422,52 @@ BEGIN
   END;
 
   BEGIN
+    PERFORM * FROM public.get_points_transaction_history(
+      (SELECT service_id FROM service_feature_test_ids),
+      (SELECT student_id FROM service_feature_test_ids), 20, 0
+    );
+    RAISE EXCEPTION 'disabled_points_history_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.grant_points_store_operator(
+      (SELECT service_id FROM service_feature_test_ids), gen_random_uuid()
+    );
+    RAISE EXCEPTION 'disabled_operator_grant_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.revoke_points_store_operator(
+      (SELECT service_id FROM service_feature_test_ids), gen_random_uuid()
+    );
+    RAISE EXCEPTION 'disabled_operator_revoke_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM * FROM public.get_points_analytics(
+      (SELECT service_id FROM service_feature_test_ids), 'points', NULL, false
+    );
+    RAISE EXCEPTION 'disabled_points_analytics_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM * FROM public.get_points_cards_data(
+      (SELECT service_id FROM service_feature_test_ids), NULL, NULL
+    );
+    RAISE EXCEPTION 'disabled_points_cards_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+
+  BEGIN
     PERFORM * FROM public.pos_lookup_student(
       (SELECT service_id FROM service_feature_test_ids),
       (SELECT student_id FROM service_feature_test_ids)
@@ -419,6 +495,15 @@ BEGIN
       (SELECT leader FROM service_feature_test_ids)
     );
     RAISE EXCEPTION 'reset_accepted_when_points_store_disabled';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM * FROM public.reset_points_season(
+      (SELECT service_id FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'legacy_reset_accepted_when_points_store_disabled';
   EXCEPTION WHEN SQLSTATE '55000' THEN
     IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
   END;
@@ -631,6 +716,15 @@ BEGIN
       (SELECT leader FROM service_feature_test_ids)
     );
     RAISE EXCEPTION 'disabled_season_reset_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:season_reset' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM * FROM public.reset_points_season(
+      (SELECT service_id FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'legacy_reset_accepted_when_season_reset_disabled';
   EXCEPTION WHEN SQLSTATE '55000' THEN
     IF SQLERRM <> 'module_disabled:season_reset' THEN RAISE; END IF;
   END;
