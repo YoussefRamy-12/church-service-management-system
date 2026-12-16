@@ -29,6 +29,22 @@ const _featureRegistry = ServiceFeatureRegistry([
 ]);
 
 void main() {
+  test('legacy leader/helper aliases retain their canonical help feature IDs', () {
+    final flags = ServiceFeatureSnapshot(
+      values: {
+        for (final feature in _featureRegistry.features) feature.key: true,
+      },
+    );
+    expect(
+      visibleHelpFeatureIdsForRole('leader', _featureRegistry, flags),
+      visibleHelpFeatureIdsForRole('overall_leader', _featureRegistry, flags),
+    );
+    expect(
+      visibleHelpFeatureIdsForRole('helper', _featureRegistry, flags),
+      visibleHelpFeatureIdsForRole('overall_helper', _featureRegistry, flags),
+    );
+  });
+
   test('role filtering returns shared and role-specific Arabic FAQs only', () {
     for (final role in ['overall_leader','overall_helper','stage_leader','class_leader','class_servant']) {
       final items = helpFaqsForRole(role);
