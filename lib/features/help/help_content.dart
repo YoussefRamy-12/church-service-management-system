@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/features/service_feature.dart';
 import '../../core/auth/servant_role_normalization.dart';
 import '../auth/presentation/auth_providers.dart';
 import 'content/role_content.dart';
@@ -28,7 +29,12 @@ class HelpTourStep {
 }
 
 /// Returns the tour copy that is relevant to [role] and the requested layout.
-List<HelpTourStep> tourStepsForRole(String? role, {required bool isMobile}) {
+List<HelpTourStep> tourStepsForRole(
+  String? role, {
+  required bool isMobile,
+  ServiceFeatureRegistry? featureRegistry,
+  ServiceFeatureSnapshot? featureFlags,
+}) {
   if (role == null) return const [];
 
   final canonicalRole = normalizeServantRole(role);
@@ -57,14 +63,29 @@ List<HelpTourStep> tourStepsForRole(String? role, {required bool isMobile}) {
   return [
     for (final id in stepIds)
       if (registeredSteps.containsKey(id))
-        HelpTourStep(
-          id: id,
-          title: helpTourCopyFor(canonicalRole, id).title,
-          description: helpTourCopyFor(canonicalRole, id).description,
-        ),
+        if (_roleTourStepIsEnabled(
+          registeredSteps[id]!,
+          featureRegistry,
+          featureFlags,
+        ))
+          HelpTourStep(
+            id: id,
+            title: helpTourCopyFor(canonicalRole, id).title,
+            description: helpTourCopyFor(canonicalRole, id).description,
+          ),
   ];
 }
 
+
+bool _roleTourStepIsEnabled(
+  String featureId,
+  ServiceFeatureRegistry? registry,
+  ServiceFeatureSnapshot? flags,
+) {
+  if (registry == null || flags == null) return true;
+  final moduleKey = registry.featureForHelpFeature(featureId);
+  return moduleKey == null || flags.isEnabled(moduleKey, registry);
+}
 
 String normalizeHelpSearch(String value) => value
     .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '')
