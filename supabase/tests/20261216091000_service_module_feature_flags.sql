@@ -226,12 +226,18 @@ $write_privileges$;
 
 DO $leader_read$
 DECLARE
-  v_count integer;
+  v_rpc_count integer;
+  v_table_count integer;
 BEGIN
-  SELECT count(*) INTO v_count
+  SELECT count(*) INTO v_rpc_count
   FROM public.get_service_features((SELECT service_id FROM service_feature_test_ids));
-  IF v_count <> 10 THEN
-    RAISE EXCEPTION 'service leader read path expected 10 features, got %', v_count;
+  SELECT count(*) INTO v_table_count
+  FROM public.service_features
+  WHERE service_id = (SELECT service_id FROM service_feature_test_ids);
+  IF v_rpc_count <> 10 OR v_table_count <> 10 THEN
+    RAISE EXCEPTION
+      'service leader feature read expected 10 rows via RPC and RLS table query, got RPC %, table %',
+      v_rpc_count, v_table_count;
   END IF;
 END;
 $leader_read$;
