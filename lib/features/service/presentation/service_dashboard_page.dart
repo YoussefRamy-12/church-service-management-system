@@ -376,7 +376,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           ),
                           ),
                           const SizedBox(height: 16),
-                          if (featureFlags.isEnabled('attendance', featureRegistry))
+                          if (featureFlags.isDashboardShortcutEnabled('dashboard_attendance', featureRegistry))
                             KeyedSubtree(
                               child: FilledButton.icon(
                                 key: const Key('dashboard_attendance'),
@@ -807,7 +807,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                           label: 'إضافة تلميذ',
                           onTap: _addStudent,
                         ),
-                        if (featureFlags.isEnabled('follow_up', featureRegistry))
+                        if (featureFlags.isDashboardShortcutEnabled('dashboard_follow_up', featureRegistry))
                           TourTarget(
                             id: DashboardTourIds.followUpShortcut,
                             child: _QuickAction(
@@ -819,7 +819,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                               ),
                             ),
                           ),
-                        if (canManage && featureFlags.isEnabled('reports', featureRegistry))
+                        if (canManage && featureFlags.isDashboardShortcutEnabled('dashboard_reports', featureRegistry))
                           KeyedSubtree(
                             child: TourTarget(
                               id: DashboardTourIds.reportsShortcut,
@@ -842,7 +842,7 @@ class _ServiceDashboardPageState extends ConsumerState<ServiceDashboardPage> {
                               '/service/${widget.serviceId}/servants?add=true',
                             ),
                           )
-                        else if (featureFlags.isEnabled('spiritual_notebook', featureRegistry))
+                        else if (featureFlags.isDashboardShortcutEnabled('dashboard_notebook', featureRegistry))
                           TourTarget(
                             id: 'dashboard-notebook-shortcut',
                             child: _QuickAction(
