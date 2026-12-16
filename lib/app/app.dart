@@ -19,6 +19,7 @@ import '../features/attendance/presentation/meeting_schedules_page.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/session_gate.dart';
+import '../features/auth/domain/entities/session_identity.dart';
 import '../features/auth/presentation/tours/auth_admin_tours.dart';
 import '../features/export/presentation/export_page.dart';
 import '../features/follow_up/presentation/follow_up_hub_page.dart';
@@ -139,6 +140,15 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
       final path = state.uri.path;
       if (!isAuthenticated && !publicPaths.contains(path)) return '/login';
       if (isAuthenticated && path == '/login') return '/session';
+
+      if (isAuthenticated && (path == '/admin' || path.startsWith('/admin/'))) {
+        try {
+          final identity = await ref.read(currentSessionIdentityProvider.future);
+          if (identity is! SuperAdminIdentity) return '/session';
+        } catch (_) {
+          return '/session';
+        }
+      }
 
       // Central guard for every service-scoped module route. Navigation
       // filtering is supplementary; direct URLs are checked here as well.
