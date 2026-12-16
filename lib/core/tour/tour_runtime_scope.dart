@@ -49,7 +49,8 @@ class TourRuntime {
     }
 
     if (existingIndex >= 0) {
-      if (previous!.tour.screenId != tour.screenId || previous!.role != role) {
+      final existing = previous!;
+      if (existing.tour.screenId != tour.screenId || existing.role != role) {
         _screens.removeAt(existingIndex);
         _screens.add(registration);
       } else {
