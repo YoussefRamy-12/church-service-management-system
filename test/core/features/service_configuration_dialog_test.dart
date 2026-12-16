@@ -81,7 +81,7 @@ void main() {
     var saveCalled = false;
     await openDialog(
       tester,
-      onSave: (_, __, ___) async {
+      onSave: (_, _, _) async {
         saveCalled = true;
       },
     );
@@ -111,7 +111,7 @@ void main() {
   ) async {
     await openDialog(
       tester,
-      onSave: (_, __, ___) async {
+      onSave: (_, _, _) async {
         throw StateError('simulated RPC failure');
       },
     );
