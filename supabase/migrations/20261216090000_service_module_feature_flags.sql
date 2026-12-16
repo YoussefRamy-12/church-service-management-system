@@ -282,6 +282,27 @@ CREATE POLICY spiritual_notebook_submission_items_feature_gate
     )
   );
 
+CREATE OR REPLACE FUNCTION private.is_weekly_prep_enabled_for_lesson(
+  p_weekly_lesson_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT COALESCE((
+    SELECT private.is_feature_enabled(wl.service_id, 'weekly_prep')
+    FROM public.weekly_lessons wl
+    WHERE wl.id = p_weekly_lesson_id
+  ), false);
+$function$;
+
+REVOKE ALL ON FUNCTION private.is_weekly_prep_enabled_for_lesson(uuid)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.is_weekly_prep_enabled_for_lesson(uuid)
+  TO authenticated, service_role;
+
 CREATE POLICY weekly_lessons_feature_gate
   ON public.weekly_lessons AS RESTRICTIVE FOR ALL TO authenticated
   USING ((SELECT private.is_feature_enabled(service_id, 'weekly_prep')))
@@ -290,27 +311,27 @@ CREATE POLICY weekly_lessons_feature_gate
 CREATE POLICY weekly_lesson_preparations_feature_gate
   ON public.weekly_lesson_preparations AS RESTRICTIVE FOR ALL TO authenticated
   USING (
-    EXISTS (SELECT 1 FROM public.weekly_lessons wl
-            WHERE wl.id = weekly_lesson_preparations.weekly_lesson_id
-              AND (SELECT private.is_feature_enabled(wl.service_id, 'weekly_prep')))
+    (SELECT private.is_weekly_prep_enabled_for_lesson(
+      weekly_lesson_preparations.weekly_lesson_id
+    ))
   )
   WITH CHECK (
-    EXISTS (SELECT 1 FROM public.weekly_lessons wl
-            WHERE wl.id = weekly_lesson_preparations.weekly_lesson_id
-              AND (SELECT private.is_feature_enabled(wl.service_id, 'weekly_prep')))
+    (SELECT private.is_weekly_prep_enabled_for_lesson(
+      weekly_lesson_preparations.weekly_lesson_id
+    ))
   );
 
 CREATE POLICY weekly_lesson_preparation_reviews_feature_gate
   ON public.weekly_lesson_preparation_reviews AS RESTRICTIVE FOR ALL TO authenticated
   USING (
-    EXISTS (SELECT 1 FROM public.weekly_lessons wl
-            WHERE wl.id = weekly_lesson_preparation_reviews.weekly_lesson_id
-              AND (SELECT private.is_feature_enabled(wl.service_id, 'weekly_prep')))
+    (SELECT private.is_weekly_prep_enabled_for_lesson(
+      weekly_lesson_preparation_reviews.weekly_lesson_id
+    ))
   )
   WITH CHECK (
-    EXISTS (SELECT 1 FROM public.weekly_lessons wl
-            WHERE wl.id = weekly_lesson_preparation_reviews.weekly_lesson_id
-              AND (SELECT private.is_feature_enabled(wl.service_id, 'weekly_prep')))
+    (SELECT private.is_weekly_prep_enabled_for_lesson(
+      weekly_lesson_preparation_reviews.weekly_lesson_id
+    ))
   );
 
 CREATE POLICY follow_up_records_feature_gate
