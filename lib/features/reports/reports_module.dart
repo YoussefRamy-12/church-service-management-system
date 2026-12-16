@@ -10,6 +10,7 @@ const reportsFeature = ServiceFeatureDescriptor(
   navSegments: {'reports'},
   dashboardShortcutIds: {'dashboard_reports'},
   helpFeatureIds: {'reports'},
+  tourScreenIds: {'reports'},
   tourTargetIds: {
     'dashboard-reports-shortcut',
     'reports_tabs',
