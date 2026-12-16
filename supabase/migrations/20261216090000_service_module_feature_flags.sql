@@ -665,174 +665,49 @@ BEGIN
 END;
 $function$;
 
-create or replace function public.review_weekly_preparation(
-  p_lesson_id uuid,
-  p_servant_profile_id uuid,
-  p_action text,
-  p_note text default null
+CREATE OR REPLACE FUNCTION public.review_weekly_preparation(
+  p_lesson_id uuid, p_servant_profile_id uuid, p_action text, p_note text DEFAULT NULL
 )
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_stage_id uuid;
+  v_service_id uuid;
+  v_preparer_service_id uuid;
   v_reviewer_id uuid;
   v_current_status text;
   v_trimmed_note text;
-  v_stage_id uuid;
-begin
-  if p_action not in ('approved', 'needs_revision') then
-    raise exception 'invalid_action';
-  end if;
-
-  v_trimmed_note := trim(coalesce(p_note, ''));
-
-  if p_action = 'needs_revision' and v_trimmed_note = '' then
-    raise exception 'feedback_required';
-  end if;
-
-  select sp.id
-    into v_reviewer_id
-  from public.servant_profiles sp
-  where sp.auth_user_id = (select auth.uid())
-    and sp.account_status = 'active'
-  limit 1;
-
-  if v_reviewer_id is null then
-    raise exception 'reviewer_not_found';
-  end if;
-
-  if v_reviewer_id = p_servant_profile_id then
-    raise exception 'self_review_forbidden';
-  end if;
-
-  select wl.stage_id
-    into v_stage_id
-  from public.weekly_lessons wl
-  where wl.id = p_lesson_id;
-
-  if v_stage_id is null then
-    raise exception 'weekly_lesson_not_found';
-  end if;
-  IF NOT private.is_feature_enabled(
-    (SELECT wl.service_id FROM public.weekly_lessons wl WHERE wl.id = p_lesson_id),
-    'weekly_prep'
-  ) THEN
+BEGIN
+  IF p_action IS NULL OR p_action NOT IN ('approved', 'needs_revision') THEN RAISE EXCEPTION 'invalid_action'; END IF;
+  v_trimmed_note := btrim(coalesce(p_note, ''));
+  IF p_action = 'needs_revision' AND v_trimmed_note = '' THEN RAISE EXCEPTION 'feedback_required'; END IF;
+  SELECT wl.stage_id INTO v_stage_id FROM public.weekly_lessons wl WHERE wl.id = p_lesson_id;
+  IF v_stage_id IS NULL THEN RAISE EXCEPTION 'weekly_lesson_not_found'; END IF;
+  SELECT st.service_id INTO v_service_id FROM public.stages st WHERE st.id = v_stage_id;
+  IF v_service_id IS NULL THEN RAISE EXCEPTION 'weekly_lesson_service_not_found'; END IF;
+  IF NOT private.is_feature_enabled(v_service_id, 'weekly_prep') THEN
     RAISE EXCEPTION 'module_disabled:weekly_prep' USING ERRCODE = '55000';
   END IF;
 
-  if not coalesce((select public.is_active_system_admin()), false)
-     and not (select private.can_manage_weekly_stage(v_stage_id)) then
-    raise exception 'unauthorized_scope';
-  end if;
-
-  select p.status
-    into v_current_status
-  from public.weekly_lesson_preparations p
-  where p.weekly_lesson_id = p_lesson_id
-    and p.servant_profile_id = p_servant_profile_id
-  for update;
-
-  if v_current_status is null then
-    raise exception 'preparation_not_found';
-  end if;
-
-  if v_current_status <> 'submitted' then
-    raise exception 'invalid_state_transition: current status is %', v_current_status;
-  end if;
-
-  insert into public.weekly_lesson_preparation_reviews (
-    id,
-    weekly_lesson_id,
-    servant_profile_id,
-    reviewer_id,
-    action,
-    note,
-    reviewed_at
-  ) values (
-    gen_random_uuid(),
-    p_lesson_id,
-    p_servant_profile_id,
-    v_reviewer_id,
-    p_action,
-    case when v_trimmed_note = '' then null else v_trimmed_note end,
-    now()
-  );
-
-  update public.weekly_lesson_preparations
-  set
-    status = p_action,
-    prepared = (p_action = 'approved'),
-    reviewed_at = now(),
-    reviewed_by = v_reviewer_id,
-    review_note = case when v_trimmed_note = '' then null else v_trimmed_note end,
-    updated_at = now()
-  where weekly_lesson_id = p_lesson_id
-    and servant_profile_id = p_servant_profile_id;
-end;
-$$;
-
-CREATE OR REPLACE FUNCTION public.get_student_points_balance(
-  p_service_id uuid,
-  p_student_id uuid
-)
-RETURNS bigint
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-DECLARE
-  v_membership_id uuid;
-  v_class_id uuid;
-  v_balance bigint;
-BEGIN
-  IF NOT private.is_feature_enabled(p_service_id, 'points_store') THEN
-    RAISE EXCEPTION 'module_disabled:points_store' USING ERRCODE = '55000';
-  END IF;
-  IF (SELECT auth.uid()) IS NULL THEN
-    RAISE EXCEPTION 'authentication_required' USING ERRCODE = '28000';
-  END IF;
-  IF p_service_id IS NULL OR p_student_id IS NULL
-     OR NOT (SELECT private.can_access_service(p_service_id)) THEN
-    RAISE EXCEPTION 'service_access_denied' USING ERRCODE = '42501';
-  END IF;
-
-  SELECT ss.id, COALESCE(ss.class_id, ss.proposed_class_id)
-  INTO v_membership_id, v_class_id
-  FROM public.service_students ss
-  WHERE ss.service_id = p_service_id
-    AND ss.student_id = p_student_id;
-
-  IF v_membership_id IS NULL THEN
-    RAISE EXCEPTION 'student_not_member_of_service' USING ERRCODE = 'P0002';
-  END IF;
-  IF NOT (
-    (SELECT private.is_overall_admin_for_service(p_service_id))
-    OR (v_class_id IS NOT NULL AND (SELECT private.can_access_class(v_class_id)))
-  ) THEN
-    RAISE EXCEPTION 'student_out_of_scope' USING ERRCODE = '42501';
-  END IF;
-
-  SELECT COALESCE(SUM(
-    CASE pt.transaction_type
-      WHEN 'earn' THEN pt.points::bigint
-      WHEN 'refund' THEN pt.points::bigint
-      WHEN 'spend' THEN -pt.points::bigint
-      WHEN 'adjustment' THEN pt.points::bigint
-      ELSE 0::bigint
-    END
-  ), 0)
-  INTO v_balance
-  FROM public.points_transactions pt
-  JOIN public.points_seasons ps
-    ON ps.id = pt.season_id AND ps.service_id = pt.service_id
-  WHERE pt.service_id = p_service_id
-    AND pt.service_student_id = v_membership_id
-    AND ps.ended_at IS NULL;
-
-  RETURN v_balance;
+  SELECT sp.service_id INTO v_preparer_service_id FROM public.servant_profiles sp WHERE sp.id = p_servant_profile_id;
+  IF v_preparer_service_id IS NULL OR v_preparer_service_id <> v_service_id THEN RAISE EXCEPTION 'preparation_service_mismatch'; END IF;
+  SELECT sp.id INTO v_reviewer_id FROM public.servant_profiles sp
+    WHERE sp.auth_user_id = (SELECT auth.uid()) AND sp.service_id = v_service_id AND sp.account_status = 'active' LIMIT 1;
+  IF v_reviewer_id IS NULL THEN RAISE EXCEPTION 'reviewer_not_found'; END IF;
+  IF v_reviewer_id = p_servant_profile_id THEN RAISE EXCEPTION 'self_review_forbidden'; END IF;
+  IF NOT coalesce((SELECT public.is_active_system_admin()), false)
+     AND NOT (SELECT private.can_manage_weekly_stage(v_stage_id)) THEN RAISE EXCEPTION 'unauthorized_scope'; END IF;
+  SELECT p.status INTO v_current_status FROM public.weekly_lesson_preparations p
+    WHERE p.weekly_lesson_id = p_lesson_id AND p.servant_profile_id = p_servant_profile_id FOR UPDATE;
+  IF v_current_status IS NULL THEN RAISE EXCEPTION 'preparation_not_found'; END IF;
+  IF v_current_status <> 'submitted' THEN RAISE EXCEPTION 'invalid_state_transition: current status is %', v_current_status; END IF;
+  INSERT INTO public.weekly_lesson_preparation_reviews
+    (id, weekly_lesson_id, servant_profile_id, reviewer_id, action, note, reviewed_at)
+  VALUES (gen_random_uuid(), p_lesson_id, p_servant_profile_id, v_reviewer_id, p_action, nullif(v_trimmed_note, ''), now());
+  UPDATE public.weekly_lesson_preparations
+  SET status = p_action, prepared = (p_action = 'approved'), reviewed_at = now(),
+      reviewed_by = v_reviewer_id, review_note = nullif(v_trimmed_note, ''), updated_at = now()
+  WHERE weekly_lesson_id = p_lesson_id AND servant_profile_id = p_servant_profile_id;
 END;
 $function$;
 
