@@ -53,7 +53,7 @@ void main() {
   });
 
   testWidgets('service help hides FAQ entries for disabled modules', (tester) async {
-    final roleProfile = ServantProfile(
+    const roleProfile = ServantProfile(
       id: 'servant-1',
       authUserId: 'user-1',
       serviceId: 'service-1',
