@@ -157,8 +157,8 @@ Widget _page({
           size: Size(width, height),
           textScaler: TextScaler.linear(textScale),
         ),
-        child: Scaffold(
-          body: const PointsAnalyticsPage(serviceId: _serviceId),
+        child: const Scaffold(
+          body: PointsAnalyticsPage(serviceId: _serviceId),
         ),
       ),
     ),
