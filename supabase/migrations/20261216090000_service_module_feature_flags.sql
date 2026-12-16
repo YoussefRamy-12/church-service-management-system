@@ -361,13 +361,25 @@ CREATE POLICY points_store_operators_feature_gate
 
 CREATE POLICY points_season_resets_feature_gate
   ON public.points_season_resets AS RESTRICTIVE FOR ALL TO authenticated
-  USING ((SELECT private.is_feature_enabled(service_id, 'points_store')))
-  WITH CHECK ((SELECT private.is_feature_enabled(service_id, 'points_store')));
+  USING (
+    (SELECT private.is_feature_enabled(service_id, 'season_reset'))
+    AND (SELECT private.is_feature_enabled(service_id, 'points_store'))
+  )
+  WITH CHECK (
+    (SELECT private.is_feature_enabled(service_id, 'season_reset'))
+    AND (SELECT private.is_feature_enabled(service_id, 'points_store'))
+  );
 
 CREATE POLICY points_reset_attempts_feature_gate
   ON public.points_reset_attempts AS RESTRICTIVE FOR ALL TO authenticated
-  USING ((SELECT private.is_feature_enabled(service_id, 'points_store')))
-  WITH CHECK ((SELECT private.is_feature_enabled(service_id, 'points_store')));
+  USING (
+    (SELECT private.is_feature_enabled(service_id, 'season_reset'))
+    AND (SELECT private.is_feature_enabled(service_id, 'points_store'))
+  )
+  WITH CHECK (
+    (SELECT private.is_feature_enabled(service_id, 'season_reset'))
+    AND (SELECT private.is_feature_enabled(service_id, 'points_store'))
+  );
 
 create or replace function public.submit_spiritual_notebook(
   p_student_id uuid,
