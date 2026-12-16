@@ -87,7 +87,12 @@ class SyncQueueRepository {
             ..where(
               (t) =>
                   t.entityType.equals(entityType) &
-                  t.status.isIn(['pending', 'conflict']),
+                  t.status.isIn([
+                    'pending',
+                    'conflict',
+                    'conflict_module_disabled',
+                    'conflict_permission_denied',
+                  ]),
             ))
           .get();
 
@@ -242,16 +247,28 @@ class SyncQueueRepository {
     );
   }
 
+  static const _conflictStatuses = [
+    'conflict',
+    'conflict_module_disabled',
+    'conflict_permission_denied',
+  ];
+
   Future<int> countByStatus(String status) async {
-    final rows = await (_db.select(
-      _db.syncQueueEntries,
-    )..where((t) => t.status.equals(status))).get();
+    final rows = await (_db.select(_db.syncQueueEntries)
+          ..where((t) => status == 'conflict'
+              ? t.status.isIn(_conflictStatuses)
+              : t.status.equals(status)))
+        .get();
     return rows.length;
   }
 
-  Stream<int> watchCountByStatus(String status) => (_db.select(
-    _db.syncQueueEntries,
-  )..where((t) => t.status.equals(status))).watch().map((rows) => rows.length);
+  Stream<int> watchCountByStatus(String status) =>
+      (_db.select(_db.syncQueueEntries)
+            ..where((t) => status == 'conflict'
+                ? t.status.isIn(_conflictStatuses)
+                : t.status.equals(status)))
+          .watch()
+          .map((rows) => rows.length);
 
   Map<String, dynamic> decode(String payload) =>
       jsonDecode(payload) as Map<String, dynamic>;
