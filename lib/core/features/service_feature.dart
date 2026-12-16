@@ -175,11 +175,16 @@ class ServiceFeatureSnapshot {
     required ServiceFeatureRegistry registry,
     bool fromCache = false,
   }) {
-    final fallback = ServiceFeatureSnapshot.offlineDefaults(registry).values;
+    // A cached or server-loaded snapshot is authoritative: a registered
+    // key omitted by the server is disabled, matching private.is_feature_enabled.
+    // Offline fail-open defaults are used only when no snapshot exists at all.
     return ServiceFeatureSnapshot(
-      values: {...fallback, ...values},
+      values: {
+        for (final feature in registry.features)
+          feature.key: values[feature.key] ?? false,
+      },
       fromCache: fromCache,
-      usedOfflineDefaults: values.length < registry.features.length,
+      usedOfflineDefaults: false,
     );
   }
 }
