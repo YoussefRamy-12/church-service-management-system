@@ -89,6 +89,46 @@ void main() {
     expect(snapshot.isEnabled('season_reset', registry), isFalse);
   });
 
+  test('central route guard redirects disabled deep links to the service dashboard', () {
+    final flags = ServiceFeatureSnapshot(values: {
+      'attendance': true,
+      'follow_up': false,
+      'reports': false,
+      'weekly_prep': true,
+      'spiritual_notebook': true,
+      'export': true,
+      'graduation': true,
+      'points_store': false,
+      'pos': false,
+      'season_reset': false,
+    });
+
+    expect(
+      serviceFeatureRedirectForPath(
+        '/service/service-1/follow-up/case-1',
+        registry,
+        flags,
+      ),
+      '/service/service-1/dashboard?moduleDisabled=follow_up',
+    );
+    expect(
+      serviceFeatureRedirectForPath(
+        '/service/service-1/students',
+        registry,
+        flags,
+      ),
+      isNull,
+    );
+    expect(
+      serviceFeatureRedirectForPath(
+        '/service/service-1/points-store/pos',
+        registry,
+        flags,
+      ),
+      '/service/service-1/dashboard?moduleDisabled=pos',
+    );
+  });
+
   test('tour filtering removes disabled feature screens and target steps', () {
     final flags = ServiceFeatureSnapshot(values: {
       'attendance': true,
