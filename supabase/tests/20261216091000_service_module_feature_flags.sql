@@ -393,6 +393,60 @@ BEGIN
 END;
 $points_store_reset_disabled$;
 
+-- The report-specific directory RPC is gated even though its source
+-- membership tables remain shared and readable by other core workflows.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true, 'follow_up', true, 'reports', false, 'weekly_prep', true,
+    'spiritual_notebook', true, 'export', true, 'graduation', true,
+    'points_store', false, 'pos', false, 'season_reset', false
+  )
+);
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT leader::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT leader::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+DO $reports_disabled$
+BEGIN
+  BEGIN
+    PERFORM * FROM public.get_service_student_report_directory(
+      (SELECT service_id FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'disabled_reports_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:reports' THEN RAISE; END IF;
+  END;
+END;
+$reports_disabled$;
+
 -- Weekly preparation RPCs are blocked when their module is disabled.
 RESET ROLE;
 SET LOCAL ROLE authenticated;
