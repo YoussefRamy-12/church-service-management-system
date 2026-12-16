@@ -154,6 +154,28 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
               serviceFeatureRedirectForPath(path, registry, flags);
           if (disabledRedirect != null) return disabledRedirect;
         }
+
+        // Legacy QR/session links use a top-level attendance route with the
+        // service ID in the query string, so guard that alias as well.
+        if (path.startsWith('/attendance/')) {
+          final serviceId = state.uri.queryParameters['serviceId'];
+          if (serviceId != null) {
+            final registry = ref.read(serviceFeatureRegistryProvider);
+            ServiceFeatureSnapshot flags;
+            try {
+              flags = await ref.read(serviceFeaturesProvider(serviceId).future);
+            } catch (_) {
+              flags = ServiceFeatureSnapshot.offlineDefaults(registry);
+            }
+            final disabledRedirect = serviceFeatureDashboardRedirect(
+              serviceId,
+              'attendance',
+              registry,
+              flags,
+            );
+            if (disabledRedirect != null) return disabledRedirect;
+          }
+        }
       }
       return null;
     },
