@@ -98,7 +98,7 @@ void main() {
 
     final steps = tourStepsForRole(
       'overall_leader',
-      isMobile: false,
+      isMobile: true,
       featureRegistry: registry,
       featureFlags: flags,
     );
