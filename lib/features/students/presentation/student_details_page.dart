@@ -15,6 +15,9 @@ import '../../../app/ui/app_ui.dart';
 import '../../../app/design/app_colors.dart';
 import '../../../app/ui/components/status_chip.dart';
 import '../../../core/config/config_provider.dart';
+import '../../../core/features/service_feature.dart';
+import '../../../core/features/service_feature_tour_filter.dart';
+import '../../../core/features/service_features_provider.dart';
 import '../../../core/tour/tour.dart';
 import '../../../core/network/network_error_formatter.dart';
 import '../../../core/ui/phone_contact_actions.dart';
@@ -396,6 +399,28 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
     final profileState = ref.watch(currentServantProfileProvider);
     final profile = profileState.hasValue ? profileState.value : null;
     final isSuperAdmin = ref.watch(isSuperAdminProvider);
+    final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
+    final featureState = ref.watch(serviceFeaturesProvider(student.serviceId));
+    final featureFlags = featureState.hasValue
+        ? featureState.value!
+        : ServiceFeatureSnapshot.offlineDefaults(featureRegistry);
+    final followUpEnabled = featureFlags.isEnabled('follow_up', featureRegistry);
+    final studentDetailsTour = filterServiceFeatureTour(
+      StudentsTours.studentDetailsTour(
+        canEdit: canEditOrDeleteStudent(
+          student: student,
+          profile: profile,
+          isSuperAdmin: isSuperAdmin,
+        ),
+        canApprove: student.isPending && canApproveStudent(
+          student: student,
+          profile: profile,
+          isSuperAdmin: isSuperAdmin,
+        ),
+      ),
+      featureFlags,
+      featureRegistry,
+    );
     final canApprove =
         isSuperAdmin || (profile != null && _canApprove(profile.role));
     final canEdit = canEditOrDeleteStudent(
@@ -406,14 +431,11 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
 
     final canApproveAction = student.isPending && canApprove;
     return TourScreenHost(
-      tour: StudentsTours.studentDetailsTour(
-        canEdit: canEdit && !canApproveAction,
-        canApprove: canApproveAction,
-      ),
+      tour: studentDetailsTour,
       role: profile?.role ?? (isSuperAdmin ? 'super_admin' : 'authenticated'),
       mode: TourLaunchMode.prompt,
       child: DefaultTabController(
-      length: 3,
+      length: followUpEnabled ? 3 : 2,
       child: Scaffold(
         key: const Key('student_details'),
         appBar: AppBar(
@@ -421,14 +443,14 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
             id: 'student_details_header',
             child: Text(student.name),
           ),
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(
+              const Tab(
                 key: Key('student_tab_profile'),
                 icon: Icon(Icons.person_outline),
                 text: 'الملف',
               ),
-              TourTarget(
+              const TourTarget(
                 id: 'student_tab_attendance',
                 child: Tab(
                   key: Key('student_tab_attendance'),
@@ -436,14 +458,15 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                   text: 'الحضور',
                 ),
               ),
-              TourTarget(
-                id: 'student_tab_follow_up',
-                child: Tab(
-                  key: Key('student_tab_follow_up'),
-                  icon: Icon(Icons.history_rounded),
-                  text: 'المتابعة',
+              if (followUpEnabled)
+                const TourTarget(
+                  id: 'student_tab_follow_up',
+                  child: Tab(
+                    key: Key('student_tab_follow_up'),
+                    icon: Icon(Icons.history_rounded),
+                    text: 'المتابعة',
+                  ),
                 ),
-              ),
             ],
           ),
           actions: [
@@ -724,7 +747,7 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
               ),
             ),
             StudentAttendanceTab(student: student),
-            StudentFollowUpTab(student: student),
+            if (followUpEnabled) StudentFollowUpTab(student: student),
           ],
         ),
       ),
