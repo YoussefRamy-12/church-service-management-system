@@ -331,6 +331,7 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                 path: 'dashboard',
                 builder: (context, state) => ServiceDashboardPage(
                   serviceId: state.pathParameters['serviceId']!,
+                  disabledModule: state.uri.queryParameters['moduleDisabled'],
                 ),
               ),
               GoRoute(
