@@ -8,9 +8,9 @@ const exportFeature = ServiceFeatureDescriptor(
   dashboardShortcutIds: {'dashboard_export'},
   helpFeatureIds: {'export'},
   tourTargetIds: {
-    'export-header',
-    'export-filters',
-    'export-action',
+    'export_scope_selector',
+    'export_options',
+    'export_action_button',
   },
 );
 
