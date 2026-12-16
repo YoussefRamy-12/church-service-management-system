@@ -9,8 +9,15 @@ const followUpFeature = ServiceFeatureDescriptor(
   helpFeatureIds: {'follow_up'},
   tourTargetIds: {
     'dashboard-follow-up-shortcut',
-    'follow-up-hub-header',
-    'follow-up-list',
-    'follow-up-filters',
+    'follow_up_hub_tabs',
+    'follow_up_hub_filter',
+    'follow_up_hub_first_card',
+    'follow_up_create_student',
+    'follow_up_create_priority',
+    'follow_up_create_assign_servants',
+    'follow_up_create_submit',
+    'follow_up_details_status',
+    'follow_up_details_servants',
+    'follow_up_details_timeline',
   },
 );
