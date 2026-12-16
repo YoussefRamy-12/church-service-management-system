@@ -454,6 +454,57 @@ CREATE POLICY points_reset_attempts_feature_gate
     AND (SELECT private.is_feature_enabled(service_id, 'points_store'))
   );
 
+-- Reports use shared student records, but this report-specific directory RPC is gated.
+CREATE OR REPLACE FUNCTION public.get_service_student_report_directory(
+  p_service_id uuid
+)
+RETURNS TABLE (
+  membership_id uuid,
+  student_id uuid,
+  service_id uuid,
+  class_id uuid,
+  enrollment_date timestamptz,
+  membership_status text,
+  student_name text
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NOT private.is_feature_enabled(p_service_id, 'attendance') THEN
+    RAISE EXCEPTION 'module_disabled:attendance' USING ERRCODE = '55000';
+  END IF;
+  IF NOT private.is_feature_enabled(p_service_id, 'reports') THEN
+    RAISE EXCEPTION 'module_disabled:reports' USING ERRCODE = '55000';
+  END IF;
+
+  IF NOT (SELECT private.can_access_service(p_service_id)) THEN
+    RAISE EXCEPTION 'service_access_denied' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    ss.id,
+    ss.student_id,
+    ss.service_id,
+    ss.class_id,
+    ss.enrollment_date,
+    ss.status,
+    s.name
+  FROM public.service_students AS ss
+  JOIN public.students AS s ON s.id = ss.student_id
+  WHERE ss.service_id = p_service_id
+    AND ss.status NOT IN ('pending', 'rejected')
+    AND ss.class_id IS NOT NULL
+    AND (
+      (SELECT private.is_overall_admin_for_service(p_service_id))
+      OR (SELECT private.can_access_class(ss.class_id))
+    );
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.submit_spiritual_notebook(
   p_service_student_id uuid,
   p_period_start date,
