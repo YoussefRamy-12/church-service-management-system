@@ -222,8 +222,32 @@ void main() {
           findsOneWidget,
         );
       }
+      // The analytics body is a lazy ListView. Bring each chart and the
+      // top-student row into the viewport before asserting that it is built.
+      await tester.scrollUntilVisible(
+        find.byType(BarChart),
+        300,
+        scrollable: find.byKey(const Key('points_analytics_scroll')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.byType(BarChart), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byType(LineChart),
+        300,
+        scrollable: find.byKey(const Key('points_analytics_scroll')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.byType(LineChart), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('مينا فؤاد'),
+        300,
+        scrollable: find.byKey(const Key('points_analytics_scroll')),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('مينا فؤاد'), findsOneWidget);
       expect(repository.seasonsCalls, 1);
       expect(repository.analyticsCalls.single.metric, PointsAnalyticsMetric.earned);
@@ -359,8 +383,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('points_analytics_scroll')), findsOneWidget);
+      final scrollable = find.byKey(const Key('points_analytics_scroll'));
+      expect(scrollable, findsOneWidget);
+
+      // Verify the responsive page while lazy chart sections enter the
+      // viewport; off-screen ListView children are not built yet.
+      await tester.scrollUntilVisible(
+        find.byType(BarChart),
+        300,
+        scrollable: scrollable,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.byType(BarChart), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byType(LineChart),
+        300,
+        scrollable: scrollable,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.byType(LineChart), findsOneWidget);
     });
   });
