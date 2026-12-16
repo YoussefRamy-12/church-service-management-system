@@ -358,8 +358,40 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '55000' THEN
     IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
   END;
+
+  BEGIN
+    PERFORM * FROM public.pos_lookup_student(
+      (SELECT service_id FROM service_feature_test_ids),
+      (SELECT student_id FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'POS_accepted_when_points_store_disabled';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
 END;
 $points_disabled$;
+
+-- The service-role reset endpoint must also respect points_store being off.
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  '{"role":"service_role"}',
+  true
+);
+DO $points_store_reset_disabled$
+BEGIN
+  BEGIN
+    PERFORM * FROM public.reset_points_season_for_actor(
+      (SELECT service_id FROM service_feature_test_ids),
+      (SELECT leader FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'reset_accepted_when_points_store_disabled';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+END;
+$points_store_reset_disabled$;
 
 -- Weekly preparation RPCs are blocked when their module is disabled.
 RESET ROLE;
