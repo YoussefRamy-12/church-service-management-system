@@ -662,6 +662,14 @@ SELECT pg_catalog.set_config(
 );
 DO $notebook_disabled$
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.get_service_student_directory(
+      (SELECT service_id FROM service_feature_test_ids)
+    )
+  ) THEN
+    RAISE EXCEPTION 'shared_service_student_directory_should_remain_available';
+  END IF;
+
   BEGIN
     PERFORM public.submit_spiritual_notebook(
       (SELECT membership_id FROM service_feature_test_ids),
