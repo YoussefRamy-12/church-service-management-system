@@ -98,7 +98,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('service_feature_attendance')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('حفظ'));
+    await tester.tap(find.text('إنشاء'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('service_feature_save_error')), findsOneWidget);
