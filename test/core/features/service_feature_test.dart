@@ -43,6 +43,10 @@ void main() {
       registry.featureForTourTarget('reports_tabs'),
       'reports',
     );
+    expect(
+      registry.featureForTourTarget('student_tab_follow_up'),
+      'follow_up',
+    );
     expect(registry.featureForTourScreen('graduation'), 'graduation');
     expect(registry.featureForRoute('students'), isNull);
   });
@@ -167,6 +171,42 @@ void main() {
       ),
       '/service/service-1/dashboard?moduleDisabled=attendance',
     );
+  });
+
+  test('student details tour omits the follow-up step when its module is disabled', () {
+    final flags = ServiceFeatureSnapshot(values: {
+      'attendance': true,
+      'follow_up': false,
+      'reports': true,
+      'weekly_prep': true,
+      'spiritual_notebook': true,
+      'export': true,
+      'graduation': true,
+      'points_store': false,
+      'pos': false,
+      'season_reset': false,
+    });
+    const tour = ScreenTour(
+      screenId: 'student_details',
+      steps: [
+        TourStepDef(
+          targetId: 'student_details_header',
+          titleAr: 'ملف التلميذ',
+          bodyAr: '...',
+        ),
+        TourStepDef(
+          targetId: 'student_tab_follow_up',
+          titleAr: 'سجل الافتقاد',
+          bodyAr: '...',
+        ),
+      ],
+    );
+
+    final filtered = filterServiceFeatureTour(tour, flags, registry);
+    expect(filtered, isNotNull);
+    expect(filtered!.steps.map((step) => step.targetId), [
+      'student_details_header',
+    ]);
   });
 
   test('tour filtering removes disabled feature screens and target steps', () {
