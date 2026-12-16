@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:church_service_management_system/core/database/app_database.dart';
 import 'package:church_service_management_system/core/sync/sync_engine.dart';
 import 'package:church_service_management_system/core/sync/sync_operation.dart';
@@ -12,6 +13,7 @@ class _FakeTransport implements SyncTransport {
   final List<String> applied = [];
   final Set<String> retryFailures = {};
   final Set<String> conflicts = {};
+  final Map<String, PostgrestException> backendFailures = {};
 
   @override
   Future<void> apply(
@@ -19,6 +21,9 @@ class _FakeTransport implements SyncTransport {
     Map<String, dynamic> payload,
   ) async {
     applied.add(operation.operationId);
+    if (backendFailures.containsKey(operation.operationId)) {
+      throw backendFailures[operation.operationId]!;
+    }
     if (conflicts.contains(operation.operationId)) {
       throw const SyncConflictException('test conflict');
     }
@@ -163,6 +168,43 @@ void main() {
     expect(row.attempts, 1);
     expect(row.status, 'pending');
     expect(transport.applied, isEmpty);
+  });
+
+  test('module-disabled server rejection becomes a visible terminal conflict', () async {
+    transport.backendFailures['op-module'] = PostgrestException(
+      message: 'module_disabled:follow_up',
+      code: '55000',
+    );
+    await queue.enqueue(_operation(
+      id: 'op-module',
+      entityType: 'follow_up',
+    ));
+
+    final sync = engine();
+    await sync.syncNow();
+
+    expect(await queue.pending(), isEmpty);
+    expect(await queue.countByStatus('conflict_module_disabled'), 1);
+    final item = await queue.watchConflicts().first;
+    expect(item.single.statusMessage, contains('الوحدة المرتبطة بهذه العملية معطّلة'));
+    await queue.retryConflict('op-module');
+    expect(await queue.pending(), hasLength(1));
+  });
+
+  test('RLS permission rejection becomes a visible terminal conflict', () async {
+    transport.backendFailures['op-rls'] = PostgrestException(
+      message: 'new row violates row-level security policy',
+      code: '42501',
+    );
+    await queue.enqueue(_operation(id: 'op-rls'));
+
+    final sync = engine();
+    await sync.syncNow();
+
+    expect(await queue.pending(), isEmpty);
+    expect(await queue.countByStatus('conflict_permission_denied'), 1);
+    final item = await queue.watchConflicts().first;
+    expect(item.single.statusMessage, contains('رفض الخادم العملية بسبب الصلاحيات'));
   });
 
   test('sync continues after one operation fails', () async {
