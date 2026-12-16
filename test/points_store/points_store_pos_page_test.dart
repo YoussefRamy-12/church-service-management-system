@@ -74,13 +74,13 @@ class _FakePosRepository implements PointsStorePosRepository {
     transactionId: 'spend-tx-1',
     newBalance: 70,
     studentDisplayName: 'مينا فؤاد',
-    createdAt: DateTime.utc(2026, 12, 14, 12),
+    createdAt: DateTime.now(),
   );
   PosTransactionResult undoResult = PosTransactionResult(
     transactionId: 'refund-tx-1',
     newBalance: 120,
     studentDisplayName: 'مينا فؤاد',
-    createdAt: DateTime.utc(2026, 12, 14, 12, 1),
+    createdAt: DateTime.now(),
   );
 
   @override
