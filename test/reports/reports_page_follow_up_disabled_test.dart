@@ -175,7 +175,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('إجمالي حالات الافتقاد'), findsOneWidget);
-      expect(find.text('حالات معلقة'), findsOneWidget);
+      expect(find.text('حالات معلقة'), findsNWidgets(2));
+      final pendingStatus = find.ancestor(
+        of: find.text('حالات معلقة').last,
+        matching: find.byType(Column),
+      ).first;
+      expect(
+        find.descendant(of: pendingStatus, matching: find.text('0')),
+        findsOneWidget,
+      );
       expect(find.textContaining('0 نشاط افتقادي منفذ'), findsOneWidget);
     },
   );
