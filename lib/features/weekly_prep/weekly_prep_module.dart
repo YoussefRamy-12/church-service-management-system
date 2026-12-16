@@ -8,8 +8,10 @@ const weeklyPrepFeature = ServiceFeatureDescriptor(
   dashboardShortcutIds: {'dashboard_weekly_prep'},
   helpFeatureIds: {'weekly_prep'},
   tourTargetIds: {
-    'weekly-prep-header',
-    'weekly-prep-lessons',
-    'weekly-prep-review',
+    'weekly_prep_view_switcher',
+    'weekly_prep_lesson_card',
+    'weekly_prep_checklist',
+    'weekly_prep_leadership_review',
+    'weekly_prep_refresh_button',
   },
 );
