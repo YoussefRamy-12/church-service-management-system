@@ -77,6 +77,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
   bool _promptVisible = false;
   int _targetWaitAttempts = 0;
   TourRuntime? _runtime;
+  bool _registered = false;
 
   @override
   void didChangeDependencies() {
@@ -107,14 +108,18 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
   void _bindRuntime() {
     final runtime = TourRuntimeScope.maybeOf(context);
     if (!identical(runtime, _runtime)) {
+      if (_registered) _runtime?.runner.cancelAll();
       _runtime?.unregisterScreen(_registrationToken);
       _runtime = runtime;
+      _registered = false;
     }
     final tour = widget.tour;
     if (runtime == null ||
         tour == null ||
         (tour.rolePredicate != null && !tour.rolePredicate!(widget.role))) {
+      if (_registered) runtime?.runner.cancelAll();
       _runtime?.unregisterScreen(_registrationToken);
+      _registered = false;
       return;
     }
     runtime.registerScreen(
@@ -124,6 +129,7 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
       role: widget.role,
       onReplay: _replayCurrentScreen,
     );
+    _registered = true;
     _scheduleLaunchCheck();
   }
 
@@ -220,7 +226,9 @@ class _TourScreenLaunchLayerState extends State<_TourScreenLaunchLayer> {
   @override
   void dispose() {
     _retryTimer?.cancel();
+    if (_registered) _runtime?.runner.cancelAll();
     _runtime?.unregisterScreen(_registrationToken);
+    _registered = false;
     super.dispose();
   }
 
