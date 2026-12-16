@@ -32,15 +32,18 @@ class TourRuntime {
     final existingIndex =
         _screens.indexWhere((screen) => identical(screen.token, token));
     final current = _screens.isEmpty ? null : _screens.last;
+    final previous =
+        existingIndex >= 0 ? _screens[existingIndex] : null;
     final screenChanged = current != null &&
         (current.tour.screenId != tour.screenId || current.role != role);
-    if (screenChanged) runner.cancelAll();
+    final registrationChanged = previous != null &&
+        (previous.tour.screenId != tour.screenId ||
+            previous.role != role ||
+            !_sameTourTargets(previous.tour, tour));
+    if (screenChanged || registrationChanged) runner.cancelAll();
 
     if (existingIndex >= 0) {
-      final previous = _screens[existingIndex];
-      final registrationChanged = previous.tour.screenId != tour.screenId ||
-          previous.role != role;
-      if (registrationChanged) {
+      if (previous!.tour.screenId != tour.screenId || previous.role != role) {
         _screens.removeAt(existingIndex);
         _screens.add(registration);
       } else {
@@ -90,6 +93,16 @@ class TourRuntime {
     runner.dispose();
     _screens.clear();
   }
+}
+
+bool _sameTourTargets(ScreenTour left, ScreenTour right) {
+  if (left.steps.length != right.steps.length) return false;
+  for (var index = 0; index < left.steps.length; index++) {
+    if (left.steps[index].targetId != right.steps[index].targetId) {
+      return false;
+    }
+  }
+  return true;
 }
 
 class _CurrentScreenTour {
