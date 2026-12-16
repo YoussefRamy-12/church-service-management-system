@@ -9,7 +9,6 @@ import 'package:church_service_management_system/features/auth/presentation/auth
 import 'package:shared_preferences/shared_preferences.dart';
 import 'help_content.dart';
 import 'tours/help_tour.dart';
-import 'content/help_feature_registry.dart';
 
 class HelpPage extends ConsumerStatefulWidget {
   const HelpPage({super.key, this.initialFaqId, this.initialCategory, this.serviceId});
