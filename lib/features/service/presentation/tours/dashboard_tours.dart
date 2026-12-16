@@ -63,7 +63,7 @@ final _superAdminTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'انتقل مباشرة إلى التلاميذ أو بقية أدوات الإدارة.',
+      bodyAr: 'استخدم الاختصارات المتاحة للوصول إلى الإجراءات الأساسية في الخدمة.',
       align: ContentAlign.top,
       expectedKind: TourTargetKind.button,
       expectedLabel: 'التلاميذ',
@@ -98,7 +98,7 @@ final _overallLeaderTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'انتقل مباشرة إلى التلاميذ أو أضف مخدوماً أو راجع المتابعة.',
+      bodyAr: 'استخدم الاختصارات المتاحة للوصول إلى الإجراءات الأساسية في الخدمة.',
       align: ContentAlign.top,
       expectedKind: TourTargetKind.button,
       expectedLabel: 'التلاميذ',
@@ -133,7 +133,7 @@ final _overallHelperTour = ScreenTour(
     TourStepDef(
       targetId: DashboardTourIds.quickActions,
       titleAr: 'إجراءات سريعة',
-      bodyAr: 'وصول سريع للتلاميذ والمتابعة والتقارير.',
+      bodyAr: 'استخدم الاختصارات المتاحة للوصول إلى الإجراءات الأساسية في الخدمة.',
       align: ContentAlign.top,
       expectedKind: TourTargetKind.button,
       expectedLabel: 'التلاميذ',
