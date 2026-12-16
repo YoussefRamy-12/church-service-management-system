@@ -1,0 +1,407 @@
+-- Service module feature-flag regression tests.
+-- Run only on a disposable local Supabase database after applying
+-- 20261216090000_service_module_feature_flags.sql. Every fixture is rolled back.
+
+BEGIN;
+
+CREATE TEMP TABLE service_feature_test_ids AS
+SELECT
+  gen_random_uuid() AS service_id,
+  gen_random_uuid() AS super_admin,
+  gen_random_uuid() AS leader,
+  gen_random_uuid() AS student_id,
+  gen_random_uuid() AS membership_id,
+  gen_random_uuid() AS stage_id,
+  gen_random_uuid() AS class_id,
+  gen_random_uuid() AS weekly_lesson_id,
+  gen_random_uuid() AS notebook_operation_id;
+
+INSERT INTO public.services(id, name, church_name, meeting_start_time)
+SELECT service_id, 'Feature Flag Test Service', 'Test Church', '15:00'::time
+FROM service_feature_test_ids;
+
+INSERT INTO auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+)
+SELECT id, 'authenticated', 'authenticated',
+       id::text || '@service-features.invalid', '', pg_catalog.now(),
+       '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now()
+FROM (
+  SELECT super_admin AS id FROM service_feature_test_ids
+  UNION ALL SELECT leader FROM service_feature_test_ids
+) actors;
+
+INSERT INTO public.system_administrators(auth_user_id, status)
+SELECT super_admin, 'active' FROM service_feature_test_ids;
+
+INSERT INTO public.stages(id, service_id, name)
+SELECT stage_id, service_id, 'Feature Test Stage' FROM service_feature_test_ids;
+
+INSERT INTO public.classes(id, stage_id, service_id, name)
+SELECT class_id, stage_id, service_id, 'Feature Test Class'
+FROM service_feature_test_ids;
+
+INSERT INTO public.servant_profiles (
+  auth_user_id, service_id, name, phone, birth_date, work_study,
+  role, account_status, stage_id, class_id
+)
+SELECT leader, service_id, 'Feature Test Leader', '01000009991',
+       DATE '1980-01-01', 'عمل',
+       'overall_leader'::public.servant_role,
+       'active'::public.servant_account_status, NULL, NULL
+FROM service_feature_test_ids;
+
+INSERT INTO public.students(id, service_id, name, current_class_id, approval_status)
+SELECT student_id, service_id, 'Feature Test Student', class_id,
+       'approved'::public.student_approval_status
+FROM service_feature_test_ids;
+
+INSERT INTO public.service_students(id, student_id, service_id, class_id, status)
+SELECT membership_id, student_id, service_id, class_id, 'active'
+FROM service_feature_test_ids;
+
+INSERT INTO public.spiritual_notebook_settings(service_id, allow_zero_submissions)
+SELECT service_id, true FROM service_feature_test_ids;
+
+INSERT INTO public.weekly_lessons(
+  id, service_id, stage_id, week_start, storage_path, file_name, uploaded_by
+)
+SELECT weekly_lesson_id, service_id, stage_id,
+       date_trunc('week', pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date,
+       'feature-flags/' || weekly_lesson_id::text || '/lesson.pdf',
+       'lesson.pdf', leader
+FROM service_feature_test_ids;
+
+-- Existing services must have all registered flags after the migration backfill.
+DO $backfill_and_seed$
+DECLARE
+  v_service_id uuid := (SELECT service_id FROM service_feature_test_ids);
+  v_count integer;
+BEGIN
+  IF EXISTS (
+    SELECT s.id
+    FROM public.services s
+    LEFT JOIN public.service_features sf ON sf.service_id = s.id
+    GROUP BY s.id
+    HAVING count(sf.feature_key) <> 10
+  ) THEN
+    RAISE EXCEPTION 'service_features backfill did not seed exactly 10 registered keys for every service';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.service_features
+  WHERE service_id = v_service_id
+    AND enabled;
+
+  IF v_count <> 10 THEN
+    RAISE EXCEPTION 'new service trigger expected 10 enabled flags, got %', v_count;
+  END IF;
+END;
+$backfill_and_seed$;
+
+-- Super Admin can read and atomically set the complete feature registry.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true,
+    'follow_up', true,
+    'reports', true,
+    'weekly_prep', true,
+    'spiritual_notebook', true,
+    'export', true,
+    'graduation', true,
+    'points_store', true,
+    'pos', true,
+    'season_reset', true
+  )
+);
+
+DO $admin_read$
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_service_features(
+    (SELECT service_id FROM service_feature_test_ids)
+  );
+  IF v_count <> 10 THEN
+    RAISE EXCEPTION 'Super Admin read path expected 10 features, got %', v_count;
+  END IF;
+END;
+$admin_read$;
+
+-- The server rejects every dependency violation, even if the client submits it.
+DO $dependency_checks$
+DECLARE
+  v_service_id uuid := (SELECT service_id FROM service_feature_test_ids);
+BEGIN
+  BEGIN
+    PERFORM public.set_service_features(v_service_id, pg_catalog.jsonb_build_object(
+      'attendance', false, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+      'spiritual_notebook', true, 'export', true, 'graduation', true,
+      'points_store', true, 'pos', true, 'season_reset', true
+    ));
+    RAISE EXCEPTION 'reports_without_attendance_was_accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM public.set_service_features(v_service_id, pg_catalog.jsonb_build_object(
+      'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+      'spiritual_notebook', true, 'export', true, 'graduation', true,
+      'points_store', false, 'pos', true, 'season_reset', false
+    ));
+    RAISE EXCEPTION 'pos_without_points_store_was_accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM public.set_service_features(v_service_id, pg_catalog.jsonb_build_object(
+      'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+      'spiritual_notebook', false, 'export', true, 'graduation', true,
+      'points_store', true, 'pos', false, 'season_reset', false
+    ));
+    RAISE EXCEPTION 'points_store_without_point_source_was_accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END;
+$dependency_checks$;
+
+-- Leaders can read flags for their service but cannot manage them.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT leader::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT leader::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+DO $leader_denied$
+BEGIN
+  BEGIN
+    PERFORM public.set_service_features(
+      (SELECT service_id FROM service_feature_test_ids),
+      pg_catalog.jsonb_build_object(
+        'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+        'spiritual_notebook', true, 'export', true, 'graduation', true,
+        'points_store', true, 'pos', true, 'season_reset', true
+      )
+    );
+    RAISE EXCEPTION 'service_leader_changed_service_features';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$leader_denied$;
+
+-- POS is denied independently of points_store; the RPC guard applies to
+-- Super Admin and leaders alike.
+SELECT public.set_config('app.test_feature_admin', 'on', true);
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+    'spiritual_notebook', true, 'export', true, 'graduation', true,
+    'points_store', true, 'pos', false, 'season_reset', false
+  )
+);
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT leader::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT leader::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+DO $pos_disabled$
+BEGIN
+  BEGIN
+    PERFORM public.pos_lookup_student(
+      (SELECT service_id FROM service_feature_test_ids),
+      (SELECT student_id FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'disabled_pos_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:pos' THEN RAISE; END IF;
+  END;
+END;
+$pos_disabled$;
+
+-- A disabled module's restrictive table policy applies to Super Admin too.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+DO $super_admin_restricted$
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.points_seasons
+  WHERE service_id = (SELECT service_id FROM service_feature_test_ids);
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Super Admin bypassed the disabled POS-independent points feature gate';
+  END IF;
+END;
+$super_admin_restricted$;
+
+-- Disable the whole points module. RPC and table access must both fail closed.
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+    'spiritual_notebook', true, 'export', true, 'graduation', true,
+    'points_store', false, 'pos', false, 'season_reset', false
+  )
+);
+
+DO $points_disabled$
+BEGIN
+  BEGIN
+    PERFORM public.get_points_seasons(
+      (SELECT service_id FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'disabled_points_store_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:points_store' THEN RAISE; END IF;
+  END;
+END;
+$points_disabled$;
+
+-- Season reset is separately gated, and its SECURITY DEFINER RPC remains
+-- service_role-only. A disabled reset must be rejected before changing seasons.
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT pg_catalog.set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+DO $reset_disabled$
+BEGIN
+  BEGIN
+    PERFORM * FROM public.reset_points_season_for_actor(
+      (SELECT service_id FROM service_feature_test_ids),
+      (SELECT leader FROM service_feature_test_ids)
+    );
+    RAISE EXCEPTION 'disabled_season_reset_rpc_was_accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    IF SQLERRM <> 'module_disabled:season_reset' THEN RAISE; END IF;
+  END;
+END;
+$reset_disabled$;
+
+-- Re-enable all features and verify access is restored.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT super_admin::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT super_admin::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+SELECT public.set_service_features(
+  (SELECT service_id FROM service_feature_test_ids),
+  pg_catalog.jsonb_build_object(
+    'attendance', true, 'follow_up', true, 'reports', true, 'weekly_prep', true,
+    'spiritual_notebook', true, 'export', true, 'graduation', true,
+    'points_store', true, 'pos', true, 'season_reset', true
+  )
+);
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  (SELECT leader::text FROM service_feature_test_ids),
+  true
+);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  pg_catalog.jsonb_build_object(
+    'sub', (SELECT leader::text FROM service_feature_test_ids),
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+DO $reenabled$
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_points_seasons(
+    (SELECT service_id FROM service_feature_test_ids)
+  );
+  IF v_count < 1 THEN
+    RAISE EXCEPTION 're-enabled points_store did not restore RPC access';
+  END IF;
+END;
+$reenabled$;
+
+ROLLBACK;
