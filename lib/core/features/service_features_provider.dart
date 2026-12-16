@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../network/supabase_client_provider.dart';
 import 'service_feature.dart';
