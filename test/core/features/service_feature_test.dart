@@ -77,6 +77,24 @@ void main() {
     );
   });
 
+  test('a loaded snapshot treats missing registered feature rows as disabled', () {
+    final snapshot = ServiceFeatureSnapshot.withFallbacks(
+      values: const {'attendance': true, 'reports': true},
+      registry: registry,
+    );
+
+    expect(snapshot.isEnabled('attendance', registry), isTrue);
+    expect(snapshot.isEnabled('reports', registry), isTrue);
+    expect(snapshot.isEnabled('follow_up', registry), isFalse);
+    expect(snapshot.isEnabled('weekly_prep', registry), isFalse);
+    expect(snapshot.isEnabled('spiritual_notebook', registry), isFalse);
+    expect(snapshot.isEnabled('export', registry), isFalse);
+    expect(snapshot.isEnabled('graduation', registry), isFalse);
+    expect(snapshot.isEnabled('points_store', registry), isFalse);
+    expect(snapshot.isEnabled('pos', registry), isFalse);
+    expect(snapshot.isEnabled('season_reset', registry), isFalse);
+  });
+
   test('offline defaults fail open for ordinary modules and closed for online-only modules', () {
     final snapshot = ServiceFeatureSnapshot.offlineDefaults(registry);
 
