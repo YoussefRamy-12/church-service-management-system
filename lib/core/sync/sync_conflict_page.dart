@@ -179,6 +179,8 @@ class SyncConflictPage extends ConsumerWidget {
 
   String _itemSubtitle(SyncConflictItem item) {
     final date = item.createdAt.toIso8601String().split('T').first;
+    final statusMessage = item.statusMessage;
+    if (statusMessage != null) return '$statusMessage • $date';
     if (item.operationType == 'register_service_student_v2') {
       return 'تحتاج مراجعة (تشابه محتمل أو تغير بيانات المرشح) • $date';
     }
