@@ -188,6 +188,16 @@ class ServiceFeatureSnapshot {
 /// Returns the service dashboard redirect for a disabled module deep link.
 /// The caller remains responsible for loading flags and invoking this from
 /// the central GoRouter redirect callback.
+String? serviceFeatureDashboardRedirect(
+  String serviceId,
+  String moduleKey,
+  ServiceFeatureRegistry registry,
+  ServiceFeatureSnapshot flags,
+) {
+  if (flags.isEnabled(moduleKey, registry)) return null;
+  return '/service/$serviceId/dashboard?moduleDisabled=$moduleKey';
+}
+
 String? serviceFeatureRedirectForPath(
   String path,
   ServiceFeatureRegistry registry,
@@ -198,8 +208,13 @@ String? serviceFeatureRedirectForPath(
   final serviceId = match.group(1)!;
   final relativePath = match.group(2) ?? '';
   final moduleKey = registry.featureForRoute(relativePath);
-  if (moduleKey == null || flags.isEnabled(moduleKey, registry)) return null;
-  return '/service/$serviceId/dashboard?moduleDisabled=$moduleKey';
+  if (moduleKey == null) return null;
+  return serviceFeatureDashboardRedirect(
+    serviceId,
+    moduleKey,
+    registry,
+    flags,
+  );
 }
 
 final serviceFeatureRegistryProvider = Provider<ServiceFeatureRegistry>(
