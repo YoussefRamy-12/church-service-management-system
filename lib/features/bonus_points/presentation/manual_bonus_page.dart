@@ -7,8 +7,6 @@ import 'package:uuid/uuid.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../core/auth/servant_role_normalization.dart';
 import '../../../core/tour/tour.dart';
-import '../../auth/presentation/auth_providers.dart';
-import '../../students/domain/entities/student.dart';
 import '../domain/manual_bonus_exception.dart';
 import '../domain/manual_bonus_models.dart';
 import 'manual_bonus_error_messages.dart';
@@ -36,7 +34,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
   final _maxPointsController = TextEditingController();
   final _uuid = const Uuid();
 
-  Student? _selectedStudent;
+  ManualBonusStudent? _selectedStudent;
   String _searchQuery = '';
   bool _awardBusy = false;
   bool _settingsBusy = false;
@@ -259,13 +257,11 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
     final settingsState = ref.watch(manualBonusSettingsProvider(widget.serviceId));
     final studentsState = ref.watch(manualBonusStudentsProvider(widget.serviceId));
     final accessState = ref.watch(manualBonusAccessProvider(widget.serviceId));
-    final profileState = ref.watch(currentServantProfileProvider);
-    final isSuperAdmin = ref.watch(isSuperAdminProvider);
-    final role = profileState.hasValue
-        ? normalizeServantRole(profileState.value?.role)
-        : null;
-    final canManage = _isLeader(role, isSuperAdmin);
-    final canReverse = canManage;
+    final access = accessState.value;
+    final isSuperAdmin = access?.isSuperAdmin ?? false;
+    final role = access?.role;
+    final canManage = access?.canManage ?? false;
+    final canReverse = access?.canReverse ?? false;
     final settings = settingsState.hasValue ? settingsState.value : null;
 
     if (settings != null && !_settingsDraftInitialized) {
@@ -297,7 +293,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
                   title: 'تعذر التحقق من الصلاحية',
                   message: manualBonusErrorMessage(accessState.error!),
                 )
-              : accessState.value != true
+              : accessState.value?.canOpen != true
                   ? const EmptyState(
                       icon: Icons.lock_outline_rounded,
                       title: 'غير مصرح بالدخول',
@@ -335,7 +331,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
 
   Widget _buildContent({
     required ManualBonusSettings settings,
-    required List<Student> students,
+    required List<ManualBonusStudent> students,
     required bool canManage,
     required bool canReverse,
     required String? role,
