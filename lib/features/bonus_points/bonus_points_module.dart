@@ -15,3 +15,11 @@ const bonusPointsFeature = ServiceFeatureDescriptor(
   },
   tourScreenIds: {'bonus_points'},
 );
+
+/// Role and module gate used by the service More menu and desktop navigation.
+bool shouldShowBonusPointsNavItem({
+  required ServiceFeatureSnapshot featureFlags,
+  required ServiceFeatureRegistry featureRegistry,
+  required bool hasRoleAccess,
+}) =>
+    featureFlags.isEnabled('bonus_points', featureRegistry) && hasRoleAccess;
