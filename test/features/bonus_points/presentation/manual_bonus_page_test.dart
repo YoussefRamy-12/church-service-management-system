@@ -164,6 +164,8 @@ void main() {
         find.byKey(const Key('manual_bonus_reason')),
         'مشاركة في الخدمة',
       );
+      await tester.ensureVisible(find.byKey(const Key('manual_bonus_submit')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('manual_bonus_submit')));
       await tester.pumpAndSettle();
 
@@ -181,6 +183,8 @@ void main() {
         repository: repository,
       );
 
+      await tester.ensureVisible(find.text('سجل المكافآت'));
+      await tester.pumpAndSettle();
       expect(find.text('سجل المكافآت'), findsOneWidget);
       expect(find.text('مشاركة مميزة'), findsOneWidget);
       expect(find.text('الرصيد الحالي في الموسم المفتوح: 12 نقطة.'), findsOneWidget);
@@ -198,6 +202,8 @@ void main() {
         repository: repository,
       );
 
+      await tester.ensureVisible(find.text('عكس المكافأة'));
+      await tester.pumpAndSettle();
       expect(find.text('عكس المكافأة'), findsOneWidget);
       expect(find.byKey(const Key('manual_bonus_save_settings')), findsOneWidget);
 
@@ -205,6 +211,8 @@ void main() {
         find.byKey(const Key('manual_bonus_maximum')),
         '80',
       );
+      await tester.ensureVisible(find.byKey(const Key('manual_bonus_save_settings')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('manual_bonus_save_settings')));
       await tester.pumpAndSettle();
 
