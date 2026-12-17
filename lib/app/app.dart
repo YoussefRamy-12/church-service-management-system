@@ -372,10 +372,9 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                   final serviceId = state.pathParameters['serviceId']!;
                   return Consumer(
                     builder: (context, ref, _) {
-                      final featureFlags = ref.watch(serviceFeaturesProvider(serviceId));
-                      final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
-                      final showBonusQuickAction = featureFlags.hasValue &&
-                          featureFlags.value!.isEnabled('bonus_points', featureRegistry);
+                      final bonusAccess = ref.watch(manualBonusAccessProvider(serviceId));
+                      final showBonusQuickAction = bonusAccess.hasValue &&
+                          bonusAccess.value?.canOpen == true;
                       return StudentsPage(
                         serviceId: serviceId,
                         showBonusQuickAction: showBonusQuickAction,
