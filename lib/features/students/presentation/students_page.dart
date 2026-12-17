@@ -6,7 +6,6 @@ import '../../../app/design/app_colors.dart';
 import '../../../core/tour/tour.dart';
 import '../../../core/features/service_feature.dart';
 import '../../../core/features/service_features_provider.dart';
-import '../../bonus_points/bonus_points.dart' show manualBonusAccessProvider;
 import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/empty_state.dart' as comp;
 import '../../../app/ui/components/error_state.dart';
@@ -186,13 +185,11 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
         profile?.classId != null;
     final isSuperAdmin = ref.watch(isSuperAdminProvider);
     final role = profile?.role ?? (isSuperAdmin ? 'super_admin' : null);
-    final bonusAccess = ref.watch(manualBonusAccessProvider(widget.serviceId));
     final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
     final featureState = ref.watch(serviceFeaturesProvider(widget.serviceId));
     final bonusEnabled = featureState.hasValue &&
         featureState.value!.isEnabled('bonus_points', featureRegistry);
-    final canUseManualBonus = bonusEnabled &&
-        bonusAccess.hasValue && bonusAccess.value == true;
+    final canUseManualBonus = bonusEnabled;
     final canAdd = isSuperAdmin || (profile != null && profile.isActive);
     final isMobile = context.isMobile;
 
