@@ -586,25 +586,36 @@ BEGIN
   v_new_total := v_balance - v_original.points;
   v_reversal_id := pg_catalog.gen_random_uuid();
 
-  INSERT INTO public.points_transactions(
-    id, service_id, service_student_id, season_id, transaction_type, points,
-    source_type, source_id, operation_id, description, metadata, performed_by
-  )
-  VALUES (
-    v_reversal_id, p_service_id, v_original.service_student_id, v_season_id,
-    'adjustment', -v_original.points,
-    'manual_bonus_reversal', p_transaction_id, p_operation_id,
-    'عكس مكافأة إضافية',
-    pg_catalog.jsonb_build_object(
-      'original_transaction_id', p_transaction_id,
-      'reason', v_reason,
-      'service_student_id', v_original.service_student_id,
-      'balance_after', v_new_total
-    ),
-    v_user_id
-  )
-  ON CONFLICT (source_type, source_id) DO NOTHING
-  RETURNING created_at INTO v_created_at;
+  BEGIN
+    INSERT INTO public.points_transactions(
+      id, service_id, service_student_id, season_id, transaction_type, points,
+      source_type, source_id, operation_id, description, metadata, performed_by
+    )
+    VALUES (
+      v_reversal_id, p_service_id, v_original.service_student_id, v_season_id,
+      'adjustment', -v_original.points,
+      'manual_bonus_reversal', p_transaction_id, p_operation_id,
+      'عكس مكافأة إضافية',
+      pg_catalog.jsonb_build_object(
+        'original_transaction_id', p_transaction_id,
+        'reason', v_reason,
+        'service_student_id', v_original.service_student_id,
+        'balance_after', v_new_total
+      ),
+      v_user_id
+    )
+    ON CONFLICT (source_type, source_id) DO NOTHING
+    RETURNING created_at INTO v_created_at;
+  EXCEPTION WHEN unique_violation THEN
+    IF EXISTS (
+      SELECT 1 FROM public.points_transactions pt
+      WHERE pt.service_id = p_service_id
+        AND pt.operation_id = p_operation_id
+    ) THEN
+      RAISE EXCEPTION 'operation_id_conflict' USING ERRCODE = '23505';
+    END IF;
+    RAISE;
+  END;
 
   IF v_created_at IS NULL THEN
     SELECT pt.* INTO v_existing
