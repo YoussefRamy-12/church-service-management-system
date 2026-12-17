@@ -28,6 +28,8 @@ import '../features/auth/presentation/auth_providers.dart';
 import '../features/follow_up/presentation/follow_up_case_providers.dart';
 import '../features/service/presentation/service_providers.dart';
 import '../features/points_store/points_store.dart';
+import '../features/bonus_points/bonus_points.dart';
+import '../features/bonus_points/presentation/tours/bonus_points_tours.dart';
 import 'design/app_radii.dart';
 import 'design/app_spacing.dart';
 import 'ui/app_ui.dart';
@@ -90,6 +92,9 @@ bool _isFullScreenFlow(String path, String serviceId) {
   }
   if (path == '/prep') {
     return (tour: weeklyPrepTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
+  }
+  if (path == '/bonus-points') {
+    return (tour: bonusPointsTour, mode: TourLaunchMode.prompt, ready: true, requiredMountedTargets: 2);
   }
   if (path == '/spiritual-notebook') {
     return (tour: spiritualNotebookTourForRole(role), mode: TourLaunchMode.automatic, ready: true, requiredMountedTargets: 2);
@@ -187,6 +192,7 @@ class AppShell extends ConsumerWidget {
     _NavItem('إعادة تعيين نقاط الموسم', Icons.warning_amber_rounded, 'points-store/season-reset'),
     _NavItem('بطاقات النقاط', Icons.badge_rounded, 'points-store/cards'),
     _NavItem('نقطة البيع', Icons.qr_code_scanner_rounded, 'points-store/pos'),
+    _NavItem('مكافآت إضافية', Icons.stars_rounded, 'bonus-points'),
     _NavItem('حسابي', Icons.account_circle_rounded, 'my-settings'),
     _NavItem('المساعدة', Icons.help_outline_rounded, 'help'),
   ];
@@ -244,6 +250,8 @@ class AppShell extends ConsumerWidget {
         ref.watch(pointsStoreAnalyticsAccessProvider(serviceId));
     final canViewPointsAnalytics =
         pointsAnalyticsAccess.hasValue && pointsAnalyticsAccess.value == true;
+    final manualBonusAccess = ref.watch(manualBonusAccessProvider(serviceId));
+    final canUseManualBonus = manualBonusAccess.hasValue && manualBonusAccess.value == true;
     final pointsSeasonResetAccess = ref.watch(
       pointsSeasonResetAccessProvider(serviceId),
     );
@@ -260,6 +268,7 @@ class AppShell extends ConsumerWidget {
       canUsePointsStorePos: canUsePointsStorePos,
       canViewPointsAnalytics: canViewPointsAnalytics,
       canResetPointsStore: canResetPointsStore,
+      canUseManualBonus: canUseManualBonus,
       featureRegistry: featureRegistry,
       featureFlags: featureFlags,
     );
@@ -402,6 +411,7 @@ class AppShell extends ConsumerWidget {
     required bool canUsePointsStorePos,
     required bool canViewPointsAnalytics,
     required bool canResetPointsStore,
+    required bool canUseManualBonus,
     required ServiceFeatureRegistry featureRegistry,
     required ServiceFeatureSnapshot featureFlags,
   }) {
@@ -419,6 +429,7 @@ class AppShell extends ConsumerWidget {
       if (item.segment == 'points-store/analytics') return canViewPointsAnalytics;
       if (item.segment == 'points-store/cards') return canViewPointsAnalytics;
       if (item.segment == 'points-store/season-reset') return canResetPointsStore;
+      if (item.segment == 'bonus-points') return canUseManualBonus;
       if (item.segment == 'settings') {
         return isSuperAdmin ||
             role == 'overall_leader' ||
@@ -460,6 +471,7 @@ class AppShell extends ConsumerWidget {
     if (path.endsWith('/points-store/analytics')) return 'points-store/analytics';
     if (path.endsWith('/points-store/season-reset')) return 'points-store/season-reset';
     if (path.endsWith('/points-store/cards')) return 'points-store/cards';
+    if (path.endsWith('/bonus-points')) return 'bonus-points';
     return switch (section) {
       'dashboard' || 'stage' => 'dashboard',
       'attendance' => 'attendance',
@@ -479,6 +491,7 @@ class AppShell extends ConsumerWidget {
     if (path.endsWith('/points-store/analytics')) return 'تحليلات النقاط';
     if (path.endsWith('/points-store/season-reset')) return 'إعادة تعيين نقاط الموسم';
     if (path.endsWith('/points-store/cards')) return 'بطاقات النقاط';
+    if (path.endsWith('/bonus-points')) return 'مكافآت إضافية';
     if (path.endsWith('/settings/structure')) return 'المراحل والفصول';
     if (path.endsWith('/settings/system')) return 'إعدادات النظام';
     if (path.endsWith('/settings/meetings')) return 'مواعيد الاجتماعات';
@@ -541,6 +554,7 @@ class AppShell extends ConsumerWidget {
       visible['points-store/season-reset'],
       visible['points-store/cards'],
       visible['points-store/pos'],
+      visible['bonus-points'],
     ].whereType<_NavItem>().toList();
     final accountItems = [
       visible['my-settings'],
