@@ -41,6 +41,7 @@ import '../features/service/presentation/service_settings_page.dart';
 import '../features/service/presentation/service_branding_page.dart';
 import '../features/service/service.dart';
 import '../features/points_store/points_store.dart';
+import '../features/bonus_points/bonus_points.dart';
 import '../features/settings/presentation/global_settings_page.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/students/presentation/students_page.dart';
@@ -597,6 +598,13 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
                 },
                 builder: (context, state) => PointsStorePosPage(
                   serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'bonus-points',
+                builder: (context, state) => ManualBonusPage(
+                  serviceId: state.pathParameters['serviceId']!,
+                  initialStudentId: state.uri.queryParameters['studentId'],
                 ),
               ),
               GoRoute(
