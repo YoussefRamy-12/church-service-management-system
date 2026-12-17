@@ -108,8 +108,7 @@ BEGIN
   END IF;
 
   -- Dependency groups are OR-groups: points_store needs at least one
-  -- supported point source (currently Spiritual Notebook; bonus_points may
-  -- be registered by a future migration).
+  -- supported point source (Spiritual Notebook or manual bonus points).
   IF (p_features ->> 'pos')::boolean
      AND NOT (p_features ->> 'points_store')::boolean THEN
     RAISE EXCEPTION 'service_features_dependency_pos_requires_points_store'
@@ -242,7 +241,9 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  SELECT COALESCE((
+  SELECT CASE
+    WHEN (SELECT private.is_user_super_admin((SELECT auth.uid()))) THEN 'allowed'
+    ELSE COALESCE((
     SELECT CASE
       WHEN sp.account_status <> 'active' THEN 'not_allowed'
       WHEN NOT (sp.role = ANY(bps.bonus_roles)) THEN 'not_allowed'
@@ -265,7 +266,8 @@ AS $function$
     WHERE sp.service_id = p_service_id
       AND sp.auth_user_id = (SELECT auth.uid())
     LIMIT 1
-  ), 'not_allowed');
+  ), 'not_allowed')
+  END;
 $function$;
 
 REVOKE ALL ON FUNCTION private.can_award_manual_bonus(uuid, uuid)
