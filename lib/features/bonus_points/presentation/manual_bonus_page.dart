@@ -359,6 +359,8 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text('هذه الشاشة تعمل بالاتصال بالإنترنت فقط، ولا تحفظ عمليات المكافآت دون اتصال.'),
+                const SizedBox(height: 8),
                 Text('اختيار التلميذ', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 10),
                 TourTarget(
