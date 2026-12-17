@@ -73,6 +73,7 @@ void main() {
       'StageDashboardPage': 'stage_dashboard',
       'ClassDashboardPage': 'class_dashboard',
       'StudentsPage': 'students',
+      'ManualBonusPage': 'bonus_points',
       'FollowUpHubPage': 'follow_up_hub',
       'MeetingListPage': 'attendance_meeting_list',
       'AttendanceClassPickerPage': 'attendance_class_picker',
