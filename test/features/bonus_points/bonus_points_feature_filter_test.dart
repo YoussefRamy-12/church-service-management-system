@@ -18,6 +18,14 @@ void main() {
   test('bonus_points route and More-menu segment map to the independent module', () {
     expect(registry.featureForRoute('bonus-points'), 'bonus_points');
     expect(registry.featureForNavSegment('bonus-points'), 'bonus_points');
+    expect(
+      serviceFeatureRedirectForPath(
+        '/service/service-1/bonus-points',
+        registry,
+        ServiceFeatureSnapshot.offlineDefaults(registry),
+      ),
+      '/service/service-1/dashboard?moduleDisabled=bonus_points',
+    );
   });
 
   test('bonus_points remains enabled when points_store and notebook are off', () {
