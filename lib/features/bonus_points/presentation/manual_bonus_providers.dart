@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/servant_role_normalization.dart';
 import '../../../core/network/supabase_client_provider.dart';
 import '../../auth/domain/entities/session_identity.dart';
+import '../../auth/domain/entities/servant_profile.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../students/data/supabase_student_repository.dart';
 import '../../students/domain/entities/student.dart';
