@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
-import 'package:church_service_management_system/features/auth/domain/entities/session_identity.dart';
-import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
 import 'package:church_service_management_system/features/bonus_points/bonus_points.dart';
 import 'package:church_service_management_system/features/bonus_points/domain/manual_bonus_models.dart';
 import 'package:church_service_management_system/features/bonus_points/domain/manual_bonus_repository.dart';
@@ -100,27 +97,14 @@ const _student = Student(
   grade: 'الصف الخامس',
 );
 
-ServantProfile _profile(String role) => ServantProfile(
-  id: 'profile-1',
-  authUserId: 'user-1',
-  serviceId: 'service-1',
-  name: 'خادم الاختبار',
-  role: role,
-  accountStatus: 'active',
-);
-
 Future<void> _pumpPage(
   WidgetTester tester, {
   required String role,
   required _FakeManualBonusRepository repository,
 }) async {
-  final profile = _profile(role);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        currentSessionIdentityProvider.overrideWith(
-          (ref) async => ServantIdentity(profile),
-        ),
         manualBonusRepositoryProvider.overrideWithValue(repository),
         manualBonusSettingsProvider('service-1').overrideWith(
           (ref) async => const ManualBonusSettings(
@@ -131,7 +115,12 @@ Future<void> _pumpPage(
         manualBonusStudentsProvider('service-1').overrideWith(
           (ref) async => const [_student],
         ),
-        manualBonusAccessProvider('service-1').overrideWith((ref) async => true),
+        manualBonusAccessProvider('service-1').overrideWith(
+          (ref) async => ManualBonusAccess(
+            role: role,
+            isAllowedRole: true,
+          ),
+        ),
         manualBonusHistoryProvider((
           serviceId: 'service-1',
           studentId: 'student-1',
