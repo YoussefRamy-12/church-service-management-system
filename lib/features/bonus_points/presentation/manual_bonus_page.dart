@@ -222,7 +222,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
     }
   }
 
-  Future<void> _saveSettings(ManualBonusSettings settings) async {
+  Future<void> _saveSettings() async {
     final maximum = int.tryParse(_maxPointsController.text.trim());
     if (_settingsBusy) return;
     if (maximum == null || maximum < 0 || maximum > 1000) {
@@ -666,7 +666,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
               width: double.infinity,
               child: FilledButton(
                 key: const Key('manual_bonus_save_settings'),
-                onPressed: _settingsBusy ? null : () => _saveSettings(settings),
+                onPressed: _settingsBusy ? null : _saveSettings,
                 child: Text(_settingsBusy ? 'جاري الحفظ...' : 'حفظ الإعدادات'),
               ),
             ),
