@@ -558,7 +558,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
           const SizedBox(height: 12),
           TourTarget(
             id: BonusPointsTourIds.settings,
-            child: _settingsCard(settings),
+            child: _settingsCard(),
           ),
         ],
       ],
@@ -610,7 +610,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
     );
   }
 
-  Widget _settingsCard(ManualBonusSettings settings) {
+  Widget _settingsCard() {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
