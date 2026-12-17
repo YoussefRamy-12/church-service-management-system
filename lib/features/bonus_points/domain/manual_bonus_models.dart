@@ -126,6 +126,7 @@ class ManualBonusAccess {
     this.role,
     this.isSuperAdmin = false,
     this.isAllowedRole = false,
+    this.moduleEnabled = true,
   });
 
   static const denied = ManualBonusAccess();
