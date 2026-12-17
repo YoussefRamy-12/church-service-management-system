@@ -289,30 +289,38 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
       ),
       body: accessState.isLoading
           ? const LoadingView(message: 'جاري التحقق من صلاحية الوصول...')
-          : accessState.hasError || accessState.value != true
-              ? const EmptyState(
+          : accessState.hasError
+              ? EmptyState(
                   icon: Icons.lock_outline_rounded,
-                  title: 'غير مصرح بالدخول',
-                  message: 'لا يملك حسابك صلاحية استخدام نقاط المكافآت في هذه الخدمة.',
+                  title: 'تعذر التحقق من الصلاحية',
+                  message: manualBonusErrorMessage(accessState.error!),
                 )
-              : settingsState.isLoading || studentsState.isLoading
-                  ? const LoadingView(message: 'جاري تحميل بيانات المكافآت والتلاميذ...')
-                  : settingsState.hasError || studentsState.hasError
-                      ? EmptyState(
-                          icon: Icons.cloud_off_rounded,
-                          title: 'تعذر تحميل البيانات',
-                          message: 'تحتاج شاشة المكافآت إلى اتصال بالإنترنت. تحقق من الاتصال ثم أعد المحاولة.',
-                          action: OutlinedButton.icon(
-                            onPressed: () {
-                              ref.invalidate(manualBonusSettingsProvider(widget.serviceId));
-                              ref.invalidate(manualBonusStudentsProvider(widget.serviceId));
-                              ref.invalidate(manualBonusAccessProvider(widget.serviceId));
-                            },
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('إعادة المحاولة'),
-                          ),
-                        )
-                      : _buildContent(
+              : accessState.value != true
+                  ? const EmptyState(
+                      icon: Icons.lock_outline_rounded,
+                      title: 'غير مصرح بالدخول',
+                      message: 'لا يملك حسابك صلاحية استخدام نقاط المكافآت في هذه الخدمة.',
+                    )
+                  : settingsState.isLoading || studentsState.isLoading
+                      ? const LoadingView(message: 'جاري تحميل بيانات المكافآت والتلاميذ...')
+                      : settingsState.hasError || studentsState.hasError
+                          ? EmptyState(
+                              icon: Icons.cloud_off_rounded,
+                              title: 'تعذر تحميل البيانات',
+                              message: settingsState.hasError
+                                  ? manualBonusErrorMessage(settingsState.error!)
+                                  : 'تحتاج شاشة المكافآت إلى اتصال بالإنترنت. تحقق من الاتصال ثم أعد المحاولة.',
+                              action: OutlinedButton.icon(
+                                onPressed: () {
+                                  ref.invalidate(manualBonusSettingsProvider(widget.serviceId));
+                                  ref.invalidate(manualBonusStudentsProvider(widget.serviceId));
+                                  ref.invalidate(manualBonusAccessProvider(widget.serviceId));
+                                },
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('إعادة المحاولة'),
+                              ),
+                            )
+                          : _buildContent(
                           settings: settings!,
                           students: studentsState.value ?? const [],
                           canManage: canManage,
