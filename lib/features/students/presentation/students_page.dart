@@ -626,7 +626,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                 ),
               ],
               const SizedBox(width: 4),
-              if (canUseManualBonus)
+              if (canUseManualBonus && student.membershipStatus == 'active')
                 IconButton(
                   key: Key('student_manual_bonus_${student.id}'),
                   tooltip: 'تسجيل مكافأة إضافية',
@@ -796,7 +796,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (canUseManualBonus)
+                        if (canUseManualBonus && student.membershipStatus == 'active')
                           IconButton(
                             key: Key('student_manual_bonus_${student.id}'),
                             tooltip: 'تسجيل مكافأة إضافية',
