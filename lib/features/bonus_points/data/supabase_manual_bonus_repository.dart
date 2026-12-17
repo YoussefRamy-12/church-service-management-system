@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/auth/servant_role_normalization.dart';
+
 import '../domain/manual_bonus_exception.dart';
 import '../domain/manual_bonus_models.dart';
 import '../domain/manual_bonus_repository.dart';
@@ -8,6 +10,70 @@ class SupabaseManualBonusRepository implements ManualBonusRepository {
   const SupabaseManualBonusRepository(this._client);
 
   final SupabaseClient _client;
+
+  @override
+  Future<ManualBonusAccess> getAccess(String serviceId) async {
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) return ManualBonusAccess.denied;
+
+      final admin = await _client
+          .from('system_administrators')
+          .select('status')
+          .eq('auth_user_id', userId)
+          .maybeSingle();
+      if (admin?['status'] == 'active') {
+        return const ManualBonusAccess(
+          isSuperAdmin: true,
+          isAllowedRole: true,
+        );
+      }
+
+      final profile = await _client
+          .from('servant_profiles')
+          .select('role, account_status')
+          .eq('auth_user_id', userId)
+          .eq('service_id', serviceId)
+          .maybeSingle();
+      if (profile == null || profile['account_status'] != 'active') {
+        return ManualBonusAccess.denied;
+      }
+
+      final role = normalizeServantRole(profile['role'] as String?);
+      final settings = await getSettings(serviceId);
+      return ManualBonusAccess(
+        role: role,
+        isAllowedRole: settings.bonusRoles.contains(role),
+      );
+    } on ManualBonusException {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw _serverFailure(error);
+    } catch (_) {
+      throw const ManualBonusException(unknownOutcome: true);
+    }
+  }
+
+  @override
+  Future<List<ManualBonusStudent>> getStudents(String serviceId) async {
+    try {
+      final rows = await _client.rpc(
+        'get_service_student_directory',
+        params: {'p_service_id': serviceId},
+      );
+      return (rows as List)
+          .map(
+            (row) => ManualBonusStudent.fromDirectoryRow(
+              Map<String, dynamic>.from(row as Map),
+            ),
+          )
+          .toList(growable: false);
+    } on PostgrestException catch (error) {
+      throw _serverFailure(error);
+    } catch (_) {
+      throw const ManualBonusException(unknownOutcome: true);
+    }
+  }
 
   @override
   Future<ManualBonusSettings> getSettings(String serviceId) async {
