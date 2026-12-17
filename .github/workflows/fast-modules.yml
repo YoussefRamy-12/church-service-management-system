@@ -38,6 +38,17 @@ jobs:
       - name: Run working-area tests (goldens and known failures excluded)
         shell: bash
         run: |
+          # Keep the two expensive tour validators in the full Flutter CI workflow only.
+          tour_test_paths=()
+          while IFS= read -r -d '' test_file; do
+            case "$test_file" in
+              test/tours/tour_validation_test.dart|test/tours/tour_validation_full_matrix_test.dart)
+                continue
+                ;;
+            esac
+            tour_test_paths+=("$test_file")
+          done < <(find test/tours -type f -name '*_test.dart' -print0 | sort -z)
+
           flutter test \
             --reporter compact \
             --timeout 60s \
@@ -78,7 +89,8 @@ jobs:
             test/weekly_prep_integration_test.dart \
             test/weekly_prep_repository_test.dart \
             test/weekly_prep_widget_test.dart \
-            test/tours/
+            test/sync_engine_test.dart \
+            "${tour_test_paths[@]}"
 
       - name: Architecture tests (informational)
         continue-on-error: true
