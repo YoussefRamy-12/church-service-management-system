@@ -129,18 +129,21 @@ class ManualBonusAccess {
   });
 
   static const denied = ManualBonusAccess();
+  static const disabled = ManualBonusAccess(moduleEnabled: false);
 
   final String? role;
   final bool isSuperAdmin;
   final bool isAllowedRole;
+  final bool moduleEnabled;
 
   bool get canManage =>
       isSuperAdmin || role == 'overall_leader' || role == 'overall_helper';
 
-  bool get canOpen => isSuperAdmin || canManage || isAllowedRole;
+  bool get canOpen =>
+      moduleEnabled && (isSuperAdmin || canManage || isAllowedRole);
 
-  bool get canReverse => canManage;
+  bool get canReverse => moduleEnabled && canManage;
 
   bool canAward(List<String> allowedRoles) =>
-      isSuperAdmin || (role != null && allowedRoles.contains(role));
+      moduleEnabled && (isSuperAdmin || (role != null && allowedRoles.contains(role)));
 }
