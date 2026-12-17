@@ -62,6 +62,10 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
     if (_initialStudentResolved) return;
     _initialStudentResolved = true;
     try {
+      final access = await ref.read(
+        manualBonusAccessProvider(widget.serviceId).future,
+      );
+      if (!access.canOpen) return;
       final students = await ref.read(
         manualBonusStudentsProvider(widget.serviceId).future,
       );
@@ -250,15 +254,21 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
 
   @override
   Widget build(BuildContext context) {
-    final settingsState = ref.watch(manualBonusSettingsProvider(widget.serviceId));
-    final studentsState = ref.watch(manualBonusStudentsProvider(widget.serviceId));
     final accessState = ref.watch(manualBonusAccessProvider(widget.serviceId));
+    final canLoadServiceData =
+        accessState.hasValue && accessState.value?.canOpen == true;
+    final settingsState = canLoadServiceData
+        ? ref.watch(manualBonusSettingsProvider(widget.serviceId))
+        : null;
+    final studentsState = canLoadServiceData
+        ? ref.watch(manualBonusStudentsProvider(widget.serviceId))
+        : null;
     final access = accessState.value;
     final isSuperAdmin = access?.isSuperAdmin ?? false;
     final role = access?.role;
     final canManage = access?.canManage ?? false;
     final canReverse = access?.canReverse ?? false;
-    final settings = settingsState.hasValue ? settingsState.value : null;
+    final settings = settingsState?.hasValue == true ? settingsState!.value : null;
 
     if (settings != null && !_settingsDraftInitialized) {
       _settingsDraftInitialized = true;
@@ -301,33 +311,35 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
                           title: 'غير مصرح بالدخول',
                           message: 'لا يملك حسابك صلاحية استخدام نقاط المكافآت في هذه الخدمة.',
                         )
-                      : settingsState.isLoading || studentsState.isLoading
-                      ? const LoadingView(message: 'جاري تحميل بيانات المكافآت والتلاميذ...')
-                      : settingsState.hasError || studentsState.hasError
-                          ? EmptyState(
-                              icon: Icons.cloud_off_rounded,
-                              title: 'تعذر تحميل البيانات',
-                              message: settingsState.hasError
-                                  ? manualBonusErrorMessage(settingsState.error!)
-                                  : 'تحتاج شاشة المكافآت إلى اتصال بالإنترنت. تحقق من الاتصال ثم أعد المحاولة.',
-                              action: OutlinedButton.icon(
-                                onPressed: () {
-                                  ref.invalidate(manualBonusSettingsProvider(widget.serviceId));
-                                  ref.invalidate(manualBonusStudentsProvider(widget.serviceId));
-                                  ref.invalidate(manualBonusAccessProvider(widget.serviceId));
-                                },
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('إعادة المحاولة'),
-                              ),
-                            )
-                          : _buildContent(
-                          settings: settings!,
-                          students: studentsState.value ?? const [],
-                          canManage: canManage,
-                          canReverse: canReverse,
-                          role: role,
-                          isSuperAdmin: isSuperAdmin,
-                        ),
+                      : settingsState == null || studentsState == null
+                          ? const LoadingView(message: 'جاري التحقق من صلاحية الوصول...')
+                          : settingsState.isLoading || studentsState.isLoading
+                              ? const LoadingView(message: 'جاري تحميل بيانات المكافآت والتلاميذ...')
+                              : settingsState.hasError || studentsState.hasError
+                                  ? EmptyState(
+                                      icon: Icons.cloud_off_rounded,
+                                      title: 'تعذر تحميل البيانات',
+                                      message: settingsState.hasError
+                                          ? manualBonusErrorMessage(settingsState.error!)
+                                          : 'تحتاج شاشة المكافآت إلى اتصال بالإنترنت. تحقق من الاتصال ثم أعد المحاولة.',
+                                      action: OutlinedButton.icon(
+                                        onPressed: () {
+                                          ref.invalidate(manualBonusSettingsProvider(widget.serviceId));
+                                          ref.invalidate(manualBonusStudentsProvider(widget.serviceId));
+                                          ref.invalidate(manualBonusAccessProvider(widget.serviceId));
+                                        },
+                                        icon: const Icon(Icons.refresh),
+                                        label: const Text('إعادة المحاولة'),
+                                      ),
+                                    )
+                                  : _buildContent(
+                                      settings: settings!,
+                                      students: studentsState.value ?? const [],
+                                      canManage: canManage,
+                                      canReverse: canReverse,
+                                      role: role,
+                                      isSuperAdmin: isSuperAdmin,
+                                    ),
     );
   }
 
