@@ -420,7 +420,8 @@ BEGIN
       gen_random_uuid()
     );
     RAISE EXCEPTION 'class_leader_awarded_outside_assigned_class';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'student_out_of_scope' THEN RAISE; END IF;
   END;
 END;
 $class_leader_award$;
@@ -439,7 +440,8 @@ BEGIN
       gen_random_uuid()
     );
     RAISE EXCEPTION 'role_not_in_bonus_roles_was_accepted';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'manual_bonus_not_allowed' THEN RAISE; END IF;
   END;
 END;
 $role_not_allowed$;
