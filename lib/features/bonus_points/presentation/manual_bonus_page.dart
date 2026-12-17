@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
-import '../../../core/auth/servant_role_normalization.dart';
 import '../../../core/tour/tour.dart';
 import '../domain/manual_bonus_exception.dart';
 import '../domain/manual_bonus_models.dart';
@@ -91,9 +90,6 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
     _maxPointsController.dispose();
     super.dispose();
   }
-
-  bool _isLeader(String? role, bool isSuperAdmin) =>
-      manualBonusCanManage(role, isSuperAdmin: isSuperAdmin);
 
   Future<void> _submitAward({
     required ManualBonusSettings settings,
