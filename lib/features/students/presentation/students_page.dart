@@ -188,7 +188,6 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
         profile?.classId != null;
     final isSuperAdmin = ref.watch(isSuperAdminProvider);
     final role = profile?.role ?? (isSuperAdmin ? 'super_admin' : null);
-    final canUseManualBonus = widget.showBonusQuickAction;
     final canAdd = isSuperAdmin || (profile != null && profile.isActive);
     final isMobile = context.isMobile;
 
@@ -536,15 +535,15 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                 child: entry.key == 0
                     ? TourTarget(
                         id: 'students_first_row',
-                        child: _studentCard(entry.value, canUseManualBonus: canUseManualBonus),
+                        child: _studentCard(entry.value, canUseManualBonus: widget.showBonusQuickAction),
                       )
-                    : _studentCard(entry.value),
+                    : _studentCard(entry.value, canUseManualBonus: widget.showBonusQuickAction),
               ),
             )
           else
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 10),
-              child: _studentDesktopTable(filtered, canUseManualBonus: canUseManualBonus),
+              child: _studentDesktopTable(filtered, canUseManualBonus: widget.showBonusQuickAction),
             ),
         ],
       );
