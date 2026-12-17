@@ -236,31 +236,36 @@ CREATE OR REPLACE FUNCTION private.can_award_manual_bonus(
   p_service_id uuid,
   p_class_id uuid
 )
-RETURNS boolean
+RETURNS text
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  SELECT EXISTS (
-    SELECT 1
+  SELECT COALESCE((
+    SELECT CASE
+      WHEN sp.account_status <> 'active' THEN 'not_allowed'
+      WHEN NOT (sp.role = ANY(bps.bonus_roles)) THEN 'not_allowed'
+      WHEN sp.role IN (
+        'overall_leader'::public.servant_role,
+        'overall_helper'::public.servant_role
+      ) THEN CASE
+        WHEN (SELECT private.is_overall_admin_for_service(p_service_id))
+          THEN 'allowed'
+        ELSE 'not_allowed'
+      END
+      WHEN p_class_id IS NULL
+        OR NOT (SELECT private.can_access_class(p_class_id))
+        THEN 'out_of_scope'
+      ELSE 'allowed'
+    END
     FROM public.servant_profiles sp
     JOIN public.bonus_points_settings bps
       ON bps.service_id = sp.service_id
     WHERE sp.service_id = p_service_id
       AND sp.auth_user_id = (SELECT auth.uid())
-      AND sp.account_status = 'active'
-      AND sp.role = ANY(bps.bonus_roles)
-      AND CASE
-        WHEN sp.role IN (
-          'overall_leader'::public.servant_role,
-          'overall_helper'::public.servant_role
-        )
-        THEN (SELECT private.is_overall_admin_for_service(p_service_id))
-        ELSE p_class_id IS NOT NULL
-          AND (SELECT private.can_access_class(p_class_id))
-      END
-  );
+    LIMIT 1
+  ), 'not_allowed');
 $function$;
 
 REVOKE ALL ON FUNCTION private.can_award_manual_bonus(uuid, uuid)
@@ -286,6 +291,7 @@ DECLARE
   v_class_id uuid;
   v_status text;
   v_student_name text;
+  v_award_access text;
   v_max_points integer;
   v_season_id uuid;
   v_balance bigint;
@@ -335,25 +341,13 @@ BEGIN
     AND ss.student_id = p_student_id
   FOR UPDATE OF ss;
 
-  IF NOT (SELECT private.is_user_super_admin(v_user_id))
-     AND NOT (SELECT private.can_award_manual_bonus(p_service_id, v_class_id)) THEN
-    IF EXISTS (
-      SELECT 1
-      FROM public.servant_profiles sp
-      JOIN public.bonus_points_settings bps
-        ON bps.service_id = sp.service_id
-      WHERE sp.service_id = p_service_id
-        AND sp.auth_user_id = v_user_id
-        AND sp.account_status = 'active'
-        AND sp.role = ANY(bps.bonus_roles)
-        AND sp.role NOT IN (
-          'overall_leader'::public.servant_role,
-          'overall_helper'::public.servant_role
-        )
-    ) THEN
+  IF NOT (SELECT private.is_user_super_admin(v_user_id)) THEN
+    v_award_access := (SELECT private.can_award_manual_bonus(p_service_id, v_class_id));
+    IF v_award_access = 'out_of_scope' THEN
       RAISE EXCEPTION 'student_out_of_scope' USING ERRCODE = '42501';
+    ELSIF v_award_access IS DISTINCT FROM 'allowed' THEN
+      RAISE EXCEPTION 'manual_bonus_not_allowed' USING ERRCODE = '42501';
     END IF;
-    RAISE EXCEPTION 'manual_bonus_not_allowed' USING ERRCODE = '42501';
   END IF;
 
   -- Authorization is evaluated before membership-state errors so every
