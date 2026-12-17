@@ -335,12 +335,6 @@ BEGIN
     AND ss.student_id = p_student_id
   FOR UPDATE OF ss;
 
-  IF v_membership_id IS NULL THEN
-    RAISE EXCEPTION 'student_not_member_of_service' USING ERRCODE = 'P0002';
-  END IF;
-  IF v_status <> 'active' THEN
-    RAISE EXCEPTION 'student_not_active_member' USING ERRCODE = 'P0002';
-  END IF;
   IF NOT (SELECT private.is_user_super_admin(v_user_id))
      AND NOT (SELECT private.can_award_manual_bonus(p_service_id, v_class_id)) THEN
     IF EXISTS (
@@ -360,6 +354,15 @@ BEGIN
       RAISE EXCEPTION 'student_out_of_scope' USING ERRCODE = '42501';
     END IF;
     RAISE EXCEPTION 'manual_bonus_not_allowed' USING ERRCODE = '42501';
+  END IF;
+
+  -- Authorization is evaluated before membership-state errors so every
+  -- unauthorized caller receives SQLSTATE 42501 without probing roster data.
+  IF v_membership_id IS NULL THEN
+    RAISE EXCEPTION 'student_not_member_of_service' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_status <> 'active' THEN
+    RAISE EXCEPTION 'student_not_active_member' USING ERRCODE = 'P0002';
   END IF;
 
   SELECT ps.id INTO v_season_id
