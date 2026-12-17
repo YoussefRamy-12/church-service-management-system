@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_colors.dart';
 import '../../../core/tour/tour.dart';
-import '../../../core/features/service_feature.dart';
-import '../../../core/features/service_features_provider.dart';
 import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/empty_state.dart' as comp;
 import '../../../app/ui/components/error_state.dart';
@@ -23,8 +21,13 @@ import 'student_providers.dart';
 import 'tours/students_tours.dart';
 
 class StudentsPage extends ConsumerStatefulWidget {
-  const StudentsPage({super.key, required this.serviceId});
+  const StudentsPage({
+    super.key,
+    required this.serviceId,
+    this.showBonusQuickAction = false,
+  });
   final String serviceId;
+  final bool showBonusQuickAction;
 
   @override
   ConsumerState<StudentsPage> createState() => _StudentsPageState();
@@ -185,11 +188,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
         profile?.classId != null;
     final isSuperAdmin = ref.watch(isSuperAdminProvider);
     final role = profile?.role ?? (isSuperAdmin ? 'super_admin' : null);
-    final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
-    final featureState = ref.watch(serviceFeaturesProvider(widget.serviceId));
-    final bonusEnabled = featureState.hasValue &&
-        featureState.value!.isEnabled('bonus_points', featureRegistry);
-    final canUseManualBonus = bonusEnabled;
+    final canUseManualBonus = widget.showBonusQuickAction;
     final canAdd = isSuperAdmin || (profile != null && profile.isActive);
     final isMobile = context.isMobile;
 
