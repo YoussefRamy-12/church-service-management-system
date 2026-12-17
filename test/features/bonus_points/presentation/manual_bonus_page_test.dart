@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:church_service_management_system/features/bonus_points/bonus_points.dart';
-import 'package:church_service_management_system/features/bonus_points/domain/manual_bonus_models.dart';
-import 'package:church_service_management_system/features/bonus_points/domain/manual_bonus_repository.dart';
 
 class _FakeManualBonusRepository implements ManualBonusRepository {
   int awardCalls = 0;
