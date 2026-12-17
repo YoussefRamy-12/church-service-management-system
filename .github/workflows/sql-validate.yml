@@ -34,8 +34,36 @@ jobs:
           sudo apt-get install --yes postgresql-client
 
       - name: Start disposable local Supabase
+        shell: bash
         run: |
-          supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector
+          set -uo pipefail
+          start_log="$(mktemp)"
+
+          if supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector >"${start_log}" 2>&1; then
+            cat "${start_log}"
+          else
+            start_status=$?
+            cat "${start_log}"
+            first_error="$(awk '/ERROR:|FATAL:/{capture=1} capture{print}' "${start_log}")"
+            if [[ -z "${first_error}" ]]; then
+              first_error="$(tail -n 30 "${start_log}")"
+            fi
+
+            {
+              echo "## Temporary Supabase SQL validation"
+              echo
+              echo "- **Database reset:** NOT REACHED — `supabase start` failed while bootstrapping/applying migrations."
+              echo "- **SQL test files:** NOT RUN — local Supabase did not finish starting."
+              echo
+              echo "### First error (full output)"
+              echo '  ```text'
+              printf '%s\\n' "${first_error}"
+              echo '  ```'
+            } >> "${GITHUB_STEP_SUMMARY}"
+
+            echo "::error::Local Supabase startup failed before the explicit database reset."
+            exit "${start_status}"
+          fi
 
       - name: Reset database and execute every SQL regression file
         shell: bash
@@ -77,7 +105,8 @@ jobs:
           else
             reset_status=$?
             db_reset_result="FAIL (exit ${reset_status})"
-            first_error="$(grep -m1 -E 'ERROR:|FATAL:|error:' "${reset_log}" || tail -n 1 "${reset_log}")"
+            first_error="$(awk '/ERROR:|FATAL:/{capture=1} capture{print}' "${reset_log}")"
+            if [[ -z "${first_error}" ]]; then first_error="$(tail -n 30 "${reset_log}")"; fi
             echo "::error::supabase db reset failed."
             cat "${reset_log}"
             write_summary
@@ -112,7 +141,8 @@ jobs:
             else
               test_status=$?
               test_results+=("- **FAIL** — `${sql_file}` (psql exit ${test_status})")
-              first_error="$(grep -m1 -E 'ERROR:|FATAL:|error:' "${log_file}" || tail -n 1 "${log_file}")"
+              first_error="$(awk '/ERROR:|FATAL:|error:/{capture=1} capture{print}' "${log_file}")"
+              if [[ -z "${first_error}" ]]; then first_error="$(tail -n 30 "${log_file}")"; fi
               echo "::error::SQL test failed: ${sql_file}"
               cat "${log_file}"
               echo "::endgroup::"
