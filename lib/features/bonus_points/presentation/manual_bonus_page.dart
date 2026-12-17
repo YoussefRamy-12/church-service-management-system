@@ -238,9 +238,10 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
             maxBonusPoints: maximum,
           );
       ref.invalidate(manualBonusSettingsProvider(widget.serviceId));
+      if (!mounted) return;
       _showMessage('تم حفظ إعدادات نقاط المكافآت.');
     } catch (error) {
-      _showMessage(manualBonusErrorMessage(error));
+      if (mounted) _showMessage(manualBonusErrorMessage(error));
     } finally {
       if (mounted) setState(() => _settingsBusy = false);
     }
