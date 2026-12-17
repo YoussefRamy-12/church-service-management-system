@@ -1,4 +1,4 @@
-import '../../../core/features/service_feature.dart';
+import '../../core/features/service_feature.dart';
 
 const bonusPointsFeature = ServiceFeatureDescriptor(
   key: 'bonus_points',
