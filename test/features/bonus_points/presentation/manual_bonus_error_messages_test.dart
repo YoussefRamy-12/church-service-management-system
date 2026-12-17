@@ -12,8 +12,8 @@ void main() {
           backendMessage: 'manual_bonus_season_is_closed',
         ),
       );
-      expect(message, contains('موسم النقاط'));
-      expect(message, contains('مغلق'));
+      expect(message, 'لا يمكن عكس المكافأة لأن موسم النقاط الذي سُجلت فيه مغلق.');
+      
     });
 
     test('bonus_already_reversed has a clear Arabic message', () {
@@ -23,7 +23,7 @@ void main() {
           backendMessage: 'bonus_already_reversed',
         ),
       );
-      expect(message, contains('تم عكس هذه المكافأة من قبل'));
+      expect(message, 'تم عكس هذه المكافأة من قبل.');
     });
 
     test('manual_bonus_not_allowed has a clear Arabic message', () {
@@ -33,7 +33,7 @@ void main() {
           backendMessage: 'manual_bonus_not_allowed',
         ),
       );
-      expect(message, contains('ليس لديك صلاحية تسجيل مكافأة إضافية'));
+      expect(message, 'ليس لديك صلاحية تسجيل مكافأة إضافية لهذا التلميذ.');
     });
 
     test('student_out_of_scope has a clear Arabic message', () {
@@ -43,7 +43,7 @@ void main() {
           backendMessage: 'student_out_of_scope',
         ),
       );
-      expect(message, contains('خارج نطاق الفصل أو المرحلة'));
+      expect(message, 'هذا التلميذ خارج نطاق الفصل أو المرحلة المسموح لك بخدمتها.');
     });
 
     test('module_disabled:bonus_points has a clear Arabic message', () {
@@ -53,7 +53,7 @@ void main() {
           backendMessage: 'module_disabled:bonus_points',
         ),
       );
-      expect(message, contains('غير مفعّلة'));
+      expect(message, 'وحدة نقاط المكافآت غير مفعّلة في هذه الخدمة.');
     });
 
     test('open_points_season_not_found has a clear Arabic message', () {
@@ -63,7 +63,7 @@ void main() {
           backendMessage: 'open_points_season_not_found',
         ),
       );
-      expect(message, contains('لا توجد فترة نقاط مفتوحة'));
+      expect(message, 'لا توجد فترة نقاط مفتوحة حاليًا لهذه الخدمة.');
     });
 
     test('invalid_bonus_points_amount has a clear Arabic message', () {
@@ -73,7 +73,7 @@ void main() {
           backendMessage: 'invalid_bonus_points_amount',
         ),
       );
-      expect(message, contains('عدد النقاط يجب أن يكون'));
+      expect(message, 'عدد النقاط يجب أن يكون من 1 إلى الحد الأقصى المحدد للخدمة.');
     });
 
     test('manual_bonus_reason_required has a clear Arabic message', () {
@@ -83,7 +83,7 @@ void main() {
           backendMessage: 'manual_bonus_reason_required',
         ),
       );
-      expect(message, contains('سبب المكافأة أو العكس مطلوب'));
+      expect(message, 'سبب المكافأة أو العكس مطلوب، ويجب ألا يتجاوز 200 حرف.');
     });
   });
 }
