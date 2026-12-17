@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:church_service_management_system/core/features/service_feature.dart';
-import 'package:church_service_management_system/core/features/service_features_provider.dart';
 import 'package:church_service_management_system/features/auth/presentation/system_admin_home_page.dart';
 import 'package:church_service_management_system/features/bonus_points/bonus_points_module.dart';
 import 'package:church_service_management_system/features/points_store/points_store_module.dart';
@@ -103,7 +102,7 @@ void main() {
                   context: context,
                   builder: (_) => ServiceConfigurationDialog(
                     initialFeatures: initial,
-                    onSave: (_, __, ___) async {},
+                    onSave: (_, _, _) async {},
                   ),
                 ),
                 child: const Text('فتح الإعدادات'),
