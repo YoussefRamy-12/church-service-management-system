@@ -16,7 +16,7 @@ final _serviceFeatureAuthUserProvider = StreamProvider<String?>((ref) async* {
 /// With no cache ever loaded and no successful network read, attendance,
 /// follow_up, reports, weekly_prep, spiritual_notebook, export, and graduation
 /// fail open to preserve offline workflows. The online-only points_store, pos,
-/// and season_reset modules are marked sensitive and fail closed.
+/// season_reset, and bonus_points modules are marked sensitive and fail closed.
 final serviceFeaturesProvider =
     StreamProvider.family<ServiceFeatureSnapshot, String>((ref, serviceId) async* {
   ref.watch(_serviceFeatureAuthUserProvider);
