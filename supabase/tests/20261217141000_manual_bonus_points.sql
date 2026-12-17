@@ -821,11 +821,38 @@ $new_service_all_modules$;
 
 -- Authenticated users cannot directly write the settings table.
 DO $settings_write_privileges$
+DECLARE
+  v_restrictive_gate_count integer;
+  v_read_policy_count integer;
 BEGIN
   IF has_table_privilege('authenticated', 'public.bonus_points_settings', 'INSERT')
      OR has_table_privilege('authenticated', 'public.bonus_points_settings', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.bonus_points_settings', 'DELETE') THEN
     RAISE EXCEPTION 'authenticated has direct bonus_points_settings write privileges';
+  END IF;
+
+  IF NOT (
+    SELECT c.relrowsecurity
+    FROM pg_catalog.pg_class c
+    WHERE c.oid = 'public.bonus_points_settings'::regclass
+  ) THEN
+    RAISE EXCEPTION 'bonus_points_settings row-level security is not enabled';
+  END IF;
+
+  SELECT count(*) INTO v_restrictive_gate_count
+  FROM pg_catalog.pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'bonus_points_settings'
+    AND policyname = 'bonus_points_settings_feature_gate'
+    AND permissive = 'RESTRICTIVE';
+  SELECT count(*) INTO v_read_policy_count
+  FROM pg_catalog.pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'bonus_points_settings'
+    AND policyname = 'bonus_points_settings_read'
+    AND cmd = 'SELECT';
+  IF v_restrictive_gate_count <> 1 OR v_read_policy_count <> 1 THEN
+    RAISE EXCEPTION 'bonus_points_settings read/feature-gate RLS policies are missing';
   END IF;
 END;
 $settings_write_privileges$;
