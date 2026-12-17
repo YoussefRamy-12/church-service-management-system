@@ -57,7 +57,7 @@ jobs:
               echo
               echo "### First error (full output)"
               echo '  ```text'
-              printf '%s\\n' "${first_error}"
+              printf '%s\n' "${first_error}"
               echo '  ```'
             } >> "${GITHUB_STEP_SUMMARY}"
 
