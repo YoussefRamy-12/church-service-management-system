@@ -429,7 +429,13 @@ class AppShell extends ConsumerWidget {
       if (item.segment == 'points-store/analytics') return canViewPointsAnalytics;
       if (item.segment == 'points-store/cards') return canViewPointsAnalytics;
       if (item.segment == 'points-store/season-reset') return canResetPointsStore;
-      if (item.segment == 'bonus-points') return canUseManualBonus;
+      if (item.segment == 'bonus-points') {
+        return shouldShowBonusPointsNavItem(
+          featureFlags: featureFlags,
+          featureRegistry: featureRegistry,
+          hasRoleAccess: canUseManualBonus,
+        );
+      }
       if (item.segment == 'settings') {
         return isSuperAdmin ||
             role == 'overall_leader' ||
