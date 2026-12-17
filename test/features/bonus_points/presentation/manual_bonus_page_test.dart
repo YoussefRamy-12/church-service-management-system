@@ -77,7 +77,7 @@ class _FakeManualBonusRepository implements ManualBonusRepository {
   }) async => _history;
 }
 
-const _history = ManualBonusHistory(
+final _history = ManualBonusHistory(
   currentTotal: 12,
   transactions: [
     ManualBonusHistoryEntry(
