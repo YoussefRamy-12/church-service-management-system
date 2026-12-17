@@ -1,11 +1,7 @@
-# TEMPORARY - delete before merging
+# DISABLED BY DEFAULT: the migrations in supabase/migrations cannot be replayed from an empty database (public.system_administrators is missing before 20261010150000), so supabase start/db reset fails on an old migration. Validate the new migration against a schema-only dump of production instead. Delete this file before merging.
 name: Temporary SQL Validation
 
 on:
-  push:
-    branches:
-      - feat/service-modules
-      - 'feat/**'
   workflow_dispatch:
 
 permissions:
