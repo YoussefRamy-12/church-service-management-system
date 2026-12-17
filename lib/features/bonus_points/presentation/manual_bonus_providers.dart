@@ -45,6 +45,9 @@ final manualBonusAccessProvider = FutureProvider.family<bool, String>(
 
     final identity = await ref.watch(currentSessionIdentityProvider.future);
     if (identity is SuperAdminIdentity) return true;
+    if (identity is! ServantIdentity && identity is! MultiServiceServantIdentity) {
+      return false;
+    }
 
     final settings = await ref.watch(
       manualBonusSettingsProvider(serviceId).future,
