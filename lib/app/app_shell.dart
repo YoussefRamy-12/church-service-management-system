@@ -250,9 +250,11 @@ class AppShell extends ConsumerWidget {
         ref.watch(pointsStoreAnalyticsAccessProvider(serviceId));
     final canViewPointsAnalytics =
         pointsAnalyticsAccess.hasValue && pointsAnalyticsAccess.value == true;
-    final manualBonusAccess = ref.watch(manualBonusAccessProvider(serviceId));
-    final canUseManualBonus = manualBonusAccess.hasValue &&
-        manualBonusAccess.value?.canOpen == true;
+    final manualBonusAccess = featureFlags.isEnabled('bonus_points', featureRegistry)
+        ? ref.watch(manualBonusAccessProvider(serviceId))
+        : null;
+    final canUseManualBonus = manualBonusAccess?.hasValue == true &&
+        manualBonusAccess?.value?.canOpen == true;
     final pointsSeasonResetAccess = ref.watch(
       pointsSeasonResetAccessProvider(serviceId),
     );
