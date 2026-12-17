@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:church_service_management_system/features/bonus_points/bonus_points.dart';
 import 'package:church_service_management_system/features/bonus_points/domain/manual_bonus_models.dart';
 import 'package:church_service_management_system/features/bonus_points/domain/manual_bonus_repository.dart';
-import 'package:church_service_management_system/features/students/domain/entities/student.dart';
 
 class _FakeManualBonusRepository implements ManualBonusRepository {
   int awardCalls = 0;
@@ -13,6 +12,14 @@ class _FakeManualBonusRepository implements ManualBonusRepository {
   int settingsCalls = 0;
   int? savedMaximum;
   List<String>? savedRoles;
+
+  @override
+  Future<ManualBonusAccess> getAccess(String serviceId) async =>
+      ManualBonusAccess.denied;
+
+  @override
+  Future<List<ManualBonusStudent>> getStudents(String serviceId) async =>
+      const [_student];
 
   @override
   Future<ManualBonusSettings> getSettings(String serviceId) async =>
@@ -88,11 +95,9 @@ final _history = ManualBonusHistory(
   ],
 );
 
-const _student = Student(
+const _student = ManualBonusStudent(
   id: 'student-1',
-  serviceId: 'service-1',
   name: 'أحمد',
-  approvalStatus: 'approved',
   membershipStatus: 'active',
   grade: 'الصف الخامس',
 );
