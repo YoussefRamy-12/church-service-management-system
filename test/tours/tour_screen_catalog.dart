@@ -20,6 +20,8 @@ import 'package:church_service_management_system/features/attendance/presentatio
 import 'package:church_service_management_system/features/attendance/presentation/meeting_schedules_page.dart';
 import 'package:church_service_management_system/features/attendance/presentation/qr_scan_page.dart';
 import 'package:church_service_management_system/features/attendance/presentation/tours/attendance_tours.dart';
+import 'package:church_service_management_system/features/bonus_points/bonus_points.dart';
+import 'package:church_service_management_system/features/bonus_points/presentation/tours/bonus_points_tours.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/servant_profile.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/session_identity.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/system_admin_profile.dart';
@@ -422,6 +424,89 @@ class _FakeSpiritualNotebookRepository extends SpiritualNotebookRepository {
         'max_bonus_points': 5,
         'allow_zero_submissions': false,
       };
+}
+
+class _FakeManualBonusTourRepository implements ManualBonusRepository {
+  _FakeManualBonusTourRepository(this.role);
+
+  final String role;
+
+  @override
+  Future<ManualBonusAccess> getAccess(String serviceId) async =>
+      ManualBonusAccess(
+        role: role,
+        isSuperAdmin: role == 'super_admin',
+        isAllowedRole: true,
+      );
+
+  @override
+  Future<List<ManualBonusStudent>> getStudents(String serviceId) async =>
+      const [
+        ManualBonusStudent(
+          id: 'bonus-student-1',
+          name: 'أحمد',
+          membershipStatus: 'active',
+          grade: 'الصف الخامس',
+        ),
+      ];
+
+  @override
+  Future<ManualBonusSettings> getSettings(String serviceId) async =>
+      const ManualBonusSettings(
+        bonusRoles: [
+          'overall_leader',
+          'overall_helper',
+          'stage_leader',
+          'class_leader',
+          'class_servant',
+        ],
+        maxBonusPoints: 100,
+      );
+
+  @override
+  Future<void> setSettings({
+    required String serviceId,
+    required List<String> bonusRoles,
+    required int maxBonusPoints,
+  }) async {}
+
+  @override
+  Future<ManualBonusAwardResult> award({
+    required String serviceId,
+    required String studentId,
+    required int points,
+    required String reason,
+    required String operationId,
+  }) async =>
+      ManualBonusAwardResult(
+        transactionId: 'bonus-award-1',
+        newTotal: points,
+        studentDisplayName: 'أحمد',
+        createdAt: DateTime.utc(2026, 12, 17),
+      );
+
+  @override
+  Future<ManualBonusAwardResult> reverse({
+    required String serviceId,
+    required String transactionId,
+    required String operationId,
+    required String reason,
+  }) async =>
+      ManualBonusAwardResult(
+        transactionId: 'bonus-reversal-1',
+        newTotal: 0,
+        studentDisplayName: 'أحمد',
+        createdAt: DateTime.utc(2026, 12, 17),
+      );
+
+  @override
+  Future<ManualBonusHistory> getHistory({
+    required String serviceId,
+    required String studentId,
+    int limit = 50,
+    int offset = 0,
+  }) async =>
+      const ManualBonusHistory(transactions: [], currentTotal: 0);
 }
 
 class _FakeWeeklyLessonRepository extends WeeklyLessonRepository {
@@ -915,6 +1000,29 @@ final List<TourScreenEntry> tourScreenCatalog = <TourScreenEntry>[
     buildPage: (_) => const FollowUpCaseDetailsPage(
       serviceId: goldenServiceId,
       caseId: 'case-1',
+    ),
+  ),
+  TourScreenEntry(
+    screenId: 'bonus_points',
+    eligibleRoles: ['super_admin', ...allServiceRoles],
+    routePath: '/service/$goldenServiceId/bonus-points',
+    inAppShell: true,
+    mode: TourLaunchMode.prompt,
+    resolveTour: bonusPointsTourForRole,
+    buildPage: (role) => ProviderScope(
+      overrides: [
+        manualBonusRepositoryProvider.overrideWithValue(
+          _FakeManualBonusTourRepository(role),
+        ),
+        manualBonusAccessProvider(goldenServiceId).overrideWith(
+          (ref) async => ManualBonusAccess(
+            role: role,
+            isSuperAdmin: role == 'super_admin',
+            isAllowedRole: true,
+          ),
+        ),
+      ],
+      child: const ManualBonusPage(serviceId: goldenServiceId),
     ),
   ),
   TourScreenEntry(
