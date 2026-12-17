@@ -74,7 +74,7 @@ CREATE FUNCTION pg_temp.manual_bonus_set_features(
 )
 RETURNS void
 LANGUAGE sql
-AS $helper$
+AS $feature_helper$
   SELECT public.set_service_features(
     p_service_id,
     pg_catalog.jsonb_build_object(
@@ -91,7 +91,7 @@ AS $helper$
       'bonus_points', p_bonus
     )
   );
-$helper$;
+$feature_helper$;
 
 GRANT USAGE ON SCHEMA pg_temp TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.manual_bonus_as_actor(uuid) TO authenticated;
