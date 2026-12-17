@@ -797,6 +797,25 @@ BEGIN
      OR v_max <> 0 THEN
     RAISE EXCEPTION 'new service bonus settings row/default is missing or incorrect';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_trigger bonus_trigger
+    JOIN pg_catalog.pg_trigger feature_trigger
+      ON feature_trigger.tgrelid = bonus_trigger.tgrelid
+    JOIN pg_catalog.pg_trigger season_trigger
+      ON season_trigger.tgrelid = bonus_trigger.tgrelid
+    WHERE bonus_trigger.tgrelid = 'public.services'::regclass
+      AND bonus_trigger.tgname = 'services_zzz_seed_bonus_points_settings'
+      AND feature_trigger.tgname = 'services_000_seed_service_features'
+      AND season_trigger.tgname = 'services_create_initial_points_season'
+      AND bonus_trigger.tgname > feature_trigger.tgname
+      AND bonus_trigger.tgname > season_trigger.tgname
+      AND (bonus_trigger.tgtype & 4) = 4
+      AND (bonus_trigger.tgtype & 2) = 0
+  ) THEN
+    RAISE EXCEPTION 'bonus settings seed trigger must run after existing service seed triggers';
+  END IF;
 END;
 $new_service_all_modules$;
 
