@@ -368,8 +368,21 @@ class _ChurchServiceAppState extends ConsumerState<ChurchServiceApp> {
               ),
               GoRoute(
                 path: 'students',
-                builder: (context, state) =>
-                    StudentsPage(serviceId: state.pathParameters['serviceId']!),
+                builder: (context, state) {
+                  final serviceId = state.pathParameters['serviceId']!;
+                  return Consumer(
+                    builder: (context, ref, _) {
+                      final featureFlags = ref.watch(serviceFeaturesProvider(serviceId));
+                      final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
+                      final showBonusQuickAction = featureFlags.hasValue &&
+                          featureFlags.value!.isEnabled('bonus_points', featureRegistry);
+                      return StudentsPage(
+                        serviceId: serviceId,
+                        showBonusQuickAction: showBonusQuickAction,
+                      );
+                    },
+                  );
+                },
               ),
               GoRoute(
                 path: 'attendance',
