@@ -8,6 +8,9 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:church_service_management_system/app/theme.dart';
+import 'package:church_service_management_system/core/database/app_database.dart';
+import 'package:church_service_management_system/core/database/database_provider.dart';
+import 'package:church_service_management_system/core/features/service_feature.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/session_identity.dart';
 import 'package:church_service_management_system/features/auth/domain/entities/system_admin_profile.dart';
 import 'package:church_service_management_system/features/auth/presentation/auth_providers.dart';
@@ -30,9 +33,29 @@ class _RecordingServiceDetailsUpdater {
     this.churchName = churchName;
   }
 }
+const _testServiceFeatureKeys = [
+  'attendance',
+  'follow_up',
+  'reports',
+  'weekly_prep',
+  'spiritual_notebook',
+  'export',
+  'graduation',
+  'points_store',
+  'pos',
+  'season_reset',
+];
+
+final _testServiceFeatureRegistry = ServiceFeatureRegistry([
+  for (final key in _testServiceFeatureKeys)
+    ServiceFeatureDescriptor(key: key, labelAr: key),
+]);
+
 void main() {
   testWidgets('system-admin editor delegates service changes to updateServiceDetails', (tester) async {
     final remote = _RecordingServiceDetailsUpdater();
+    final database = AppDatabase.forTesting();
+    addTearDown(database.close);
     final client = SupabaseClient(
       'https://example.supabase.co',
       'test-key',
@@ -96,6 +119,10 @@ void main() {
       ProviderScope(
         overrides: [
           supabaseClientProvider.overrideWithValue(client),
+          appDatabaseProvider.overrideWithValue(database),
+          serviceFeatureRegistryProvider.overrideWithValue(
+            _testServiceFeatureRegistry,
+          ),
           serviceDetailsUpdaterProvider.overrideWithValue(remote.call),
           currentSessionIdentityProvider.overrideWith(
             (ref) async => const SuperAdminIdentity(
@@ -126,7 +153,10 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'خدمة جديدة');
     await tester.enterText(find.byType(TextFormField).at(1), 'كنيسة جديدة');
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
 
     expect(remote.serviceId, 'service-1');
     expect(remote.name, 'خدمة جديدة');
