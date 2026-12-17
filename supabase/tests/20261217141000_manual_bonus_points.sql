@@ -529,7 +529,7 @@ SELECT pg_temp.manual_bonus_as_actor(
 );
 SELECT pg_temp.manual_bonus_set_features(
   (SELECT service_id FROM manual_bonus_test_ids),
-  false, true, false, false, false
+  false, false, false, false, false
 );
 DO $module_disabled$
 BEGIN
