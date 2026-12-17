@@ -86,7 +86,7 @@ class _SystemAdminHomePageState extends ConsumerState<SystemAdminHomePage> {
     final registry = ref.read(serviceFeatureRegistryProvider);
     return {
       for (final feature in registry.features)
-        feature.key: values[feature.key] ?? true,
+        feature.key: values[feature.key] ?? false,
     };
   }
 
@@ -755,7 +755,7 @@ class ServiceConfigurationDialogState extends ConsumerState<ServiceConfiguration
                   key: Key('service_feature_${feature.key}'),
                   contentPadding: EdgeInsets.zero,
                   title: Text(feature.labelAr),
-                  value: _features[feature.key] ?? true,
+                  value: _features[feature.key] ?? false,
                   onChanged: _saving
                       ? null
                       : (enabled) => setState(() {
