@@ -10,6 +10,7 @@ import 'features/attendance/attendance_module.dart';
 import 'features/export/export_module.dart';
 import 'features/follow_up/follow_up_module.dart';
 import 'features/points_store/points_store_module.dart';
+import 'features/bonus_points/bonus_points_module.dart';
 import 'features/reports/reports_module.dart';
 import 'features/spiritual_notebook/spiritual_notebook_module.dart';
 import 'features/weekly_prep/weekly_prep_module.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
             pointsStoreFeature,
             pointsPosFeature,
             seasonResetFeature,
+            bonusPointsFeature,
           ]),
         ),
         serviceBrandingReaderProvider.overrideWith(
