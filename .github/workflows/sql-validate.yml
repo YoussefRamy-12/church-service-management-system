@@ -1,0 +1,126 @@
+# TEMPORARY - delete before merging
+name: Temporary SQL Validation
+
+on:
+  push:
+    branches:
+      - feat/service-modules
+      - 'feat/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sql-validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-supabase-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.1
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Start disposable local Supabase
+        run: |
+          supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector
+
+      - name: Reset database and execute every SQL regression file
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          summary="${GITHUB_STEP_SUMMARY}"
+          db_reset_result="NOT RUN"
+          first_error="none"
+          declare -a test_results=()
+
+          write_summary() {
+            {
+              echo "## Temporary Supabase SQL validation"
+              echo
+              echo "- **Database reset:** ${db_reset_result}"
+              echo "- **First error:**"
+              if [[ "${first_error}" == "none" ]]; then
+                echo '  - None'
+              else
+                echo '  ```'
+                printf '%s\n' "${first_error}"
+                echo '  ```'
+              fi
+              echo
+              echo "### SQL test files"
+              if (( ${#test_results[@]} == 0 )); then
+                echo "- No SQL test files were executed."
+              else
+                printf '%s\n' "${test_results[@]}"
+              fi
+            } >> "${summary}"
+          }
+
+          reset_log="$(mktemp)"
+          if supabase db reset >"${reset_log}" 2>&1; then
+            db_reset_result="PASS"
+            cat "${reset_log}"
+          else
+            reset_status=$?
+            db_reset_result="FAIL (exit ${reset_status})"
+            first_error="$(grep -m1 -E 'ERROR:|FATAL:|error:' "${reset_log}" || tail -n 1 "${reset_log}")"
+            echo "::error::supabase db reset failed."
+            cat "${reset_log}"
+            write_summary
+            exit "${reset_status}"
+          fi
+
+          db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          if [[ -z "${db_url}" ]]; then
+            first_error="Could not obtain DB_URL from 'supabase status -o env'."
+            echo "::error::${first_error}"
+            write_summary
+            exit 1
+          fi
+
+          shopt -s nullglob
+          sql_files=(supabase/tests/*.sql)
+          if (( ${#sql_files[@]} == 0 )); then
+            first_error="No SQL test files found under supabase/tests/."
+            echo "::error::${first_error}"
+            write_summary
+            exit 1
+          fi
+
+          for sql_file in "${sql_files[@]}"; do
+            log_file="$(mktemp)"
+            echo "::group::SQL test: ${sql_file}"
+            if psql "${db_url}" --no-psqlrc --set=ON_ERROR_STOP=1 --file="${sql_file}" >"${log_file}" 2>&1; then
+              test_results+=("- **PASS** — `${sql_file}`")
+              cat "${log_file}"
+              echo "::notice::PASS: ${sql_file}"
+              echo "::endgroup::"
+            else
+              test_status=$?
+              test_results+=("- **FAIL** — `${sql_file}` (psql exit ${test_status})")
+              first_error="$(grep -m1 -E 'ERROR:|FATAL:|error:' "${log_file}" || tail -n 1 "${log_file}")"
+              echo "::error::SQL test failed: ${sql_file}"
+              cat "${log_file}"
+              echo "::endgroup::"
+              # The first failing file is reported; later files are intentionally skipped.
+              write_summary
+              exit "${test_status}"
+            fi
+          done
+
+          write_summary
+          echo "All ${#sql_files[@]} SQL test files passed."
