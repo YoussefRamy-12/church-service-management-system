@@ -341,10 +341,24 @@ BEGIN
   IF v_status <> 'active' THEN
     RAISE EXCEPTION 'student_not_active_member' USING ERRCODE = 'P0002';
   END IF;
-  IF NOT (
-    (SELECT private.is_user_super_admin(v_user_id))
-    OR (SELECT private.can_award_manual_bonus(p_service_id, v_class_id))
-  ) THEN
+  IF NOT (SELECT private.is_user_super_admin(v_user_id))
+     AND NOT (SELECT private.can_award_manual_bonus(p_service_id, v_class_id)) THEN
+    IF EXISTS (
+      SELECT 1
+      FROM public.servant_profiles sp
+      JOIN public.bonus_points_settings bps
+        ON bps.service_id = sp.service_id
+      WHERE sp.service_id = p_service_id
+        AND sp.auth_user_id = v_user_id
+        AND sp.account_status = 'active'
+        AND sp.role = ANY(bps.bonus_roles)
+        AND sp.role NOT IN (
+          'overall_leader'::public.servant_role,
+          'overall_helper'::public.servant_role
+        )
+    ) THEN
+      RAISE EXCEPTION 'student_out_of_scope' USING ERRCODE = '42501';
+    END IF;
     RAISE EXCEPTION 'manual_bonus_not_allowed' USING ERRCODE = '42501';
   END IF;
 
