@@ -243,10 +243,14 @@ $new_service_seed$;
 
 -- The notebook settings are deliberately made distinct from the manual bonus
 -- settings. Updating one module must never mutate the other module's settings.
-UPDATE public.spiritual_notebook_settings
-SET bonus_roles = ARRAY['stage_leader'::public.servant_role],
-    max_bonus_points = 17
-WHERE service_id = (SELECT service_id FROM manual_bonus_test_ids);
+INSERT INTO public.spiritual_notebook_settings(
+  service_id, bonus_roles, max_bonus_points
+)
+SELECT service_id, ARRAY['stage_leader'::public.servant_role], 17
+FROM manual_bonus_test_ids
+ON CONFLICT (service_id) DO UPDATE SET
+  bonus_roles = EXCLUDED.bonus_roles,
+  max_bonus_points = EXCLUDED.max_bonus_points;
 
 -- Authenticate as Super Admin and verify feature-registry dependency rules.
 SET LOCAL ROLE authenticated;
