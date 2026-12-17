@@ -673,6 +673,20 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN
     IF SQLERRM <> 'bonus_already_reversed' THEN RAISE; END IF;
   END;
+
+  BEGIN
+    PERFORM public.reverse_manual_bonus(
+      (SELECT service_id FROM manual_bonus_test_ids),
+      (SELECT id FROM public.points_transactions
+       WHERE service_id = (SELECT service_id FROM manual_bonus_test_ids)
+         AND operation_id = (SELECT award_operation_c FROM manual_bonus_test_ids)),
+      (SELECT award_operation_c FROM manual_bonus_test_ids),
+      'تعارض رقم العملية'
+    );
+    RAISE EXCEPTION 'reversal operation id conflict was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    IF SQLERRM <> 'operation_id_conflict' THEN RAISE; END IF;
+  END;
 END;
 $reversal$;
 
