@@ -86,6 +86,10 @@ AS $helper$
   );
 $helper$;
 
+GRANT USAGE ON SCHEMA pg_temp TO authenticated;
+GRANT EXECUTE ON FUNCTION pg_temp.manual_bonus_as_actor(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION pg_temp.manual_bonus_set_features(uuid, boolean, boolean, boolean, boolean, boolean) TO authenticated;
+
 INSERT INTO public.services(id, name, church_name, meeting_start_time)
 SELECT service_id, 'Manual Bonus Test Service', 'Test Church', '15:00'::time
 FROM manual_bonus_test_ids;
@@ -502,6 +506,9 @@ END;
 $award_validation$;
 
 -- Disabled module fails closed, regardless of caller role.
+SELECT pg_temp.manual_bonus_as_actor(
+  (SELECT super_admin FROM manual_bonus_test_ids)
+);
 SELECT pg_temp.manual_bonus_set_features(
   (SELECT service_id FROM manual_bonus_test_ids),
   false, true, false, false, false
