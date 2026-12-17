@@ -73,7 +73,9 @@ jobs:
             test/offline_attendance_integration_test.dart \
             test/features/attendance/ \
             test/core/ \
+            test/core/features/service_feature_test.dart \
             test/features/help/ \
+            test/features/help/help_content_coverage_test.dart \
             test/features/follow_up/ \
             test/follow_up/ \
             test/follow_up_integration_test.dart \
