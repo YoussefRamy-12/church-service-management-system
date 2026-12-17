@@ -41,6 +41,22 @@ void main() {
     expect(flags.isEnabled('bonus_points', registry), isTrue);
     expect(flags.isEnabled('points_store', registry), isFalse);
     expect(registry.dependencyErrors(flags.values), isEmpty);
+    expect(
+      shouldShowBonusPointsNavItem(
+        featureFlags: flags,
+        featureRegistry: registry,
+        hasRoleAccess: true,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldShowBonusPointsNavItem(
+        featureFlags: flags,
+        featureRegistry: registry,
+        hasRoleAccess: false,
+      ),
+      isFalse,
+    );
   });
 
   test('missing registered bonus_points key fails closed', () {
@@ -54,6 +70,14 @@ void main() {
 
     expect(flags.isEnabled('bonus_points', registry), isFalse);
     expect(flags.isEnabled('points_store', registry), isFalse);
+    expect(
+      shouldShowBonusPointsNavItem(
+        featureFlags: flags,
+        featureRegistry: registry,
+        hasRoleAccess: true,
+      ),
+      isFalse,
+    );
   });
 
   testWidgets('service toggle dialog exposes bonus as an independent switch', (
