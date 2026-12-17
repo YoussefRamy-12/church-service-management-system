@@ -289,13 +289,19 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
                   title: 'تعذر التحقق من الصلاحية',
                   message: manualBonusErrorMessage(accessState.error!),
                 )
-              : accessState.value?.canOpen != true
+              : accessState.value?.moduleEnabled == false
                   ? const EmptyState(
-                      icon: Icons.lock_outline_rounded,
-                      title: 'غير مصرح بالدخول',
-                      message: 'لا يملك حسابك صلاحية استخدام نقاط المكافآت في هذه الخدمة.',
+                      icon: Icons.extension_off_rounded,
+                      title: 'الوحدة غير مفعّلة',
+                      message: 'وحدة نقاط المكافآت غير مفعّلة في هذه الخدمة. اطلب من مسؤول النظام تفعيلها.',
                     )
-                  : settingsState.isLoading || studentsState.isLoading
+                  : accessState.value?.canOpen != true
+                      ? const EmptyState(
+                          icon: Icons.lock_outline_rounded,
+                          title: 'غير مصرح بالدخول',
+                          message: 'لا يملك حسابك صلاحية استخدام نقاط المكافآت في هذه الخدمة.',
+                        )
+                      : settingsState.isLoading || studentsState.isLoading
                       ? const LoadingView(message: 'جاري تحميل بيانات المكافآت والتلاميذ...')
                       : settingsState.hasError || studentsState.hasError
                           ? EmptyState(
