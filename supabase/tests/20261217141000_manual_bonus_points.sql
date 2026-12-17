@@ -320,6 +320,9 @@ BEGIN
 
   -- The OR clause is retained: either notebook OR manual bonus is sufficient.
   PERFORM pg_temp.manual_bonus_set_features(v_service_id, true, true, false, false, false);
+  -- Return to bonus-only mode so normal servant awards below also prove
+  -- independence from both points_store and Spiritual Notebook.
+  PERFORM pg_temp.manual_bonus_set_features(v_service_id, true, false, false, false, false);
 END;
 $dependency_rules$;
 
