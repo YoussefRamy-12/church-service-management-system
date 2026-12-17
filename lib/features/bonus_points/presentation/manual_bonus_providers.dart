@@ -36,7 +36,7 @@ final manualBonusAccessProvider =
   final registry = ref.watch(serviceFeatureRegistryProvider);
   final flags = await ref.watch(serviceFeaturesProvider(serviceId).future);
   if (!flags.isEnabled('bonus_points', registry)) {
-    return ManualBonusAccess.denied;
+    return ManualBonusAccess.disabled;
   }
   return ref.watch(manualBonusRepositoryProvider).getAccess(serviceId);
 });
