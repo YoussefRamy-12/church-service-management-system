@@ -39,7 +39,7 @@ jobs:
           set -uo pipefail
           start_log="$(mktemp)"
 
-          if supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector >"${start_log}" 2>&1; then
+          if supabase start -x studio,imgproxy,edge-runtime,logflare,vector >"${start_log}" 2>&1; then
             cat "${start_log}"
           else
             start_status=$?
