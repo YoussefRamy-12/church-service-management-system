@@ -97,3 +97,50 @@ int _asInt(dynamic value) {
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
 }
+
+class ManualBonusStudent {
+  const ManualBonusStudent({
+    required this.id,
+    required this.name,
+    required this.membershipStatus,
+    this.grade,
+  });
+
+  final String id;
+  final String name;
+  final String membershipStatus;
+  final String? grade;
+
+  factory ManualBonusStudent.fromDirectoryRow(Map<String, dynamic> row) {
+    return ManualBonusStudent(
+      id: row['student_id'] as String,
+      name: row['student_name'] as String? ?? '',
+      membershipStatus: row['membership_status'] as String? ?? '',
+      grade: row['grade'] as String?,
+    );
+  }
+}
+
+class ManualBonusAccess {
+  const ManualBonusAccess({
+    this.role,
+    this.isSuperAdmin = false,
+    this.isAllowedRole = false,
+  });
+
+  static const denied = ManualBonusAccess();
+
+  final String? role;
+  final bool isSuperAdmin;
+  final bool isAllowedRole;
+
+  bool get canManage =>
+      isSuperAdmin || role == 'overall_leader' || role == 'overall_helper';
+
+  bool get canOpen => isSuperAdmin || canManage || isAllowedRole;
+
+  bool get canReverse => canManage;
+
+  bool canAward(List<String> allowedRoles) =>
+      isSuperAdmin || (role != null && allowedRoles.contains(role));
+}
