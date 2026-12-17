@@ -1,4 +1,11 @@
 -- Manual Bonus Points regression tests.
+-- Apply order on a disposable local Supabase database:
+--   1. Apply the points-store migrations listed below.
+--   2. Apply 20261216090100_service_module_feature_flags.sql.
+--   3. Run 20261216091100_service_module_feature_flags.sql BEFORE applying
+--      the manual-bonus migration: that Phase 1 test asserts exactly 10 feature
+--      keys, so it must never be run after the bonus migration adds key 11.
+--   4. Apply 20261217140000_manual_bonus_points.sql, then run this test.
 -- Run on a disposable local Supabase database after applying:
 --   20261215090000_points_store_core.sql
 --   20261215100000_points_store_pos.sql
@@ -551,7 +558,7 @@ BEGIN
     );
     RAISE EXCEPTION 'settings_read_worked_with_bonus_module_disabled';
   EXCEPTION WHEN SQLSTATE '55000' THEN
-    IF SQLERRM <> 'module_disabled:bonus_points' THEN RAISE; END;
+    IF SQLERRM <> 'module_disabled:bonus_points' THEN RAISE; END IF;
   END;
 END;
 $module_disabled$;

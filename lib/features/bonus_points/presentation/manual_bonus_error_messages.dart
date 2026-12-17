@@ -21,6 +21,9 @@ String manualBonusErrorMessage(Object error) {
     return 'لا يمكن تنفيذ العملية في الحالة الحالية.';
   }
   if (code == '42501') {
+    if (message.contains('manual_bonus_not_allowed')) {
+      return 'ليس لديك صلاحية تسجيل مكافأة إضافية لهذا التلميذ.';
+    }
     if (message.contains('student_out_of_scope')) {
       return 'هذا التلميذ خارج نطاق الفصل أو المرحلة المسموح لك بخدمتها.';
     }
