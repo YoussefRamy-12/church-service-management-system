@@ -224,10 +224,14 @@ void main() {
       }
       // The analytics body is a lazy ListView. Bring each chart and the
       // top-student row into the viewport before asserting that it is built.
+      final scrollable = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ).first;
       await tester.scrollUntilVisible(
         find.byType(BarChart),
         300,
-        scrollable: find.byKey(const Key('points_analytics_scroll')),
+        scrollable: scrollable,
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -236,7 +240,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byType(LineChart),
         300,
-        scrollable: find.byKey(const Key('points_analytics_scroll')),
+        scrollable: scrollable,
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -245,7 +249,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('مينا فؤاد'),
         300,
-        scrollable: find.byKey(const Key('points_analytics_scroll')),
+        scrollable: scrollable,
       );
       await tester.pumpAndSettle();
       expect(find.text('مينا فؤاد'), findsOneWidget);
@@ -383,8 +387,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      final scrollable = find.byKey(const Key('points_analytics_scroll'));
-      expect(scrollable, findsOneWidget);
+      final scrollContainer = find.byKey(const Key('points_analytics_scroll'));
+      expect(scrollContainer, findsOneWidget);
+      final scrollable = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ).first;
 
       // Verify the responsive page while lazy chart sections enter the
       // viewport; off-screen ListView children are not built yet.
