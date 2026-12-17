@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/ui/app_ui.dart';
 import '../../../core/auth/servant_role_normalization.dart';
+import '../../../core/tour/tour.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../students/domain/entities/student.dart';
 import '../domain/manual_bonus_exception.dart';
