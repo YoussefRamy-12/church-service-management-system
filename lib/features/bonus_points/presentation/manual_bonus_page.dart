@@ -264,7 +264,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
         : null;
     final canManage = _isLeader(role, isSuperAdmin);
     final canReverse = canManage;
-    final settings = settingsState.valueOrNull;
+    final settings = settingsState.hasValue ? settingsState.value : null;
 
     if (settings != null && !_settingsDraftInitialized) {
       _settingsDraftInitialized = true;
