@@ -291,7 +291,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
                 )
               : accessState.value?.moduleEnabled == false
                   ? const EmptyState(
-                      icon: Icons.extension_off_rounded,
+                      icon: Icons.lock_outline_rounded,
                       title: 'الوحدة غير مفعّلة',
                       message: 'وحدة نقاط المكافآت غير مفعّلة في هذه الخدمة. اطلب من مسؤول النظام تفعيلها.',
                     )
