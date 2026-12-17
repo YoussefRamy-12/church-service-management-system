@@ -1,6 +1,10 @@
 import 'manual_bonus_models.dart';
 
 abstract interface class ManualBonusRepository {
+  Future<ManualBonusAccess> getAccess(String serviceId);
+
+  Future<List<ManualBonusStudent>> getStudents(String serviceId);
+
   Future<ManualBonusSettings> getSettings(String serviceId);
 
   Future<void> setSettings({
