@@ -144,6 +144,14 @@ Future<void> _pumpPage(
   await tester.pumpAndSettle();
 }
 
+
+Finder _manualBonusScrollable() {
+  return find.descendant(
+    of: find.byKey(const Key('manual_bonus_page_scroll_view')),
+    matching: find.byType(Scrollable),
+  ).first;
+}
+
 void main() {
   group('ManualBonusPage', () {
     testWidgets('submits an award with the selected student and reason', (
@@ -183,7 +191,11 @@ void main() {
         repository: repository,
       );
 
-      await tester.scrollUntilVisible(find.text('سجل المكافآت'), 250);
+      await tester.scrollUntilVisible(
+        find.text('سجل المكافآت'),
+        250,
+        scrollable: _manualBonusScrollable(),
+      );
       await tester.pumpAndSettle();
       expect(find.text('سجل المكافآت'), findsOneWidget);
       expect(find.text('مشاركة مميزة'), findsOneWidget);
@@ -202,7 +214,11 @@ void main() {
         repository: repository,
       );
 
-      await tester.scrollUntilVisible(find.text('عكس المكافأة'), 250);
+      await tester.scrollUntilVisible(
+        find.text('عكس المكافأة'),
+        250,
+        scrollable: _manualBonusScrollable(),
+      );
       await tester.pumpAndSettle();
       expect(find.text('عكس المكافأة'), findsOneWidget);
       expect(find.byKey(const Key('manual_bonus_save_settings')), findsOneWidget);
@@ -211,7 +227,11 @@ void main() {
         find.byKey(const Key('manual_bonus_maximum')),
         '80',
       );
-      await tester.scrollUntilVisible(find.byKey(const Key('manual_bonus_save_settings')), 250);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('manual_bonus_save_settings')),
+        250,
+        scrollable: _manualBonusScrollable(),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('manual_bonus_save_settings')));
       await tester.pumpAndSettle();

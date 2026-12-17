@@ -371,6 +371,7 @@ class _ManualBonusPageState extends ConsumerState<ManualBonusPage> {
         : ref.watch(manualBonusHistoryProvider(historyKey));
 
     return ListView(
+      key: const Key('manual_bonus_page_scroll_view'),
       padding: const EdgeInsets.all(16),
       children: [
         Card(

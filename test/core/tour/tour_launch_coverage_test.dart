@@ -95,6 +95,11 @@ void main() {
         'tour: followUpCaseDetailsTour',
         true,
       ),
+      'bonus_points': (
+        'lib/app/app_shell.dart',
+        'bonusPointsTourForRole(role)',
+        true,
+      ),
       'spiritual_notebook': (
         'lib/app/app_shell.dart',
         'spiritualNotebookTour',
