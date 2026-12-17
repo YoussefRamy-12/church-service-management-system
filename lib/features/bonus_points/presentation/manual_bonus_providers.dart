@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/servant_role_normalization.dart';
+import '../../../core/features/service_feature.dart';
+import '../../../core/features/service_features_provider.dart';
 import '../../../core/network/supabase_client_provider.dart';
 import '../../auth/domain/entities/session_identity.dart';
 import '../../auth/domain/entities/servant_profile.dart';
@@ -37,6 +39,10 @@ final manualBonusHistoryProvider = FutureProvider.family<
 
 final manualBonusAccessProvider = FutureProvider.family<bool, String>(
   (ref, serviceId) async {
+    final registry = ref.watch(serviceFeatureRegistryProvider);
+    final flags = await ref.watch(serviceFeaturesProvider(serviceId).future);
+    if (!flags.isEnabled('bonus_points', registry)) return false;
+
     final identity = await ref.watch(currentSessionIdentityProvider.future);
     if (identity is SuperAdminIdentity) return true;
 
