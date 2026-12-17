@@ -262,6 +262,15 @@ SELECT pg_temp.manual_bonus_set_features(
   (SELECT service_id FROM manual_bonus_test_ids),
   true, false, false, false, false
 );
+SELECT public.set_bonus_points_settings(
+  (SELECT service_id FROM manual_bonus_test_ids),
+  ARRAY[
+    'overall_leader'::public.servant_role,
+    'overall_helper'::public.servant_role,
+    'class_leader'::public.servant_role
+  ],
+  100
+);
 
 -- bonus_points works independently while both point store and notebook are off.
 DO $independent_award$
