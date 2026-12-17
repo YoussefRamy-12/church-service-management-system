@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_colors.dart';
 import '../../../core/tour/tour.dart';
+import '../../../core/features/service_feature.dart';
+import '../../../core/features/service_features_provider.dart';
+import '../../bonus_points/bonus_points.dart' show manualBonusAccessProvider;
 import '../../../app/ui/app_ui.dart';
 import '../../../app/ui/components/empty_state.dart' as comp;
 import '../../../app/ui/components/error_state.dart';
@@ -182,6 +186,13 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
         profile?.classId != null;
     final isSuperAdmin = ref.watch(isSuperAdminProvider);
     final role = profile?.role ?? (isSuperAdmin ? 'super_admin' : null);
+    final bonusAccess = ref.watch(manualBonusAccessProvider(widget.serviceId));
+    final featureRegistry = ref.watch(serviceFeatureRegistryProvider);
+    final featureState = ref.watch(serviceFeaturesProvider(widget.serviceId));
+    final bonusEnabled = featureState.hasValue &&
+        featureState.value!.isEnabled('bonus_points', featureRegistry);
+    final canUseManualBonus = bonusEnabled &&
+        bonusAccess.hasValue && bonusAccess.value == true;
     final canAdd = isSuperAdmin || (profile != null && profile.isActive);
     final isMobile = context.isMobile;
 
@@ -529,7 +540,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                 child: entry.key == 0
                     ? TourTarget(
                         id: 'students_first_row',
-                        child: _studentCard(entry.value),
+                        child: _studentCard(entry.value, canUseManualBonus: canUseManualBonus),
                       )
                     : _studentCard(entry.value),
               ),
@@ -537,14 +548,14 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
           else
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 10),
-              child: _studentDesktopTable(filtered),
+              child: _studentDesktopTable(filtered, canUseManualBonus: canUseManualBonus),
             ),
         ],
       );
     },
   );
 
-  Widget _studentCard(Student student) {
+  Widget _studentCard(Student student, {required bool canUseManualBonus}) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final classLabel =
@@ -619,6 +630,15 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                 ),
               ],
               const SizedBox(width: 4),
+              if (canUseManualBonus)
+                IconButton(
+                  key: Key('student_manual_bonus_${student.id}'),
+                  tooltip: 'تسجيل مكافأة إضافية',
+                  onPressed: () => context.go(
+                    '/service/${widget.serviceId}/bonus-points?studentId=${student.id}',
+                  ),
+                  icon: const Icon(Icons.stars_rounded),
+                ),
               Icon(
                 Icons.chevron_left_rounded,
                 size: 20,
@@ -631,7 +651,10 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
     );
   }
 
-  Widget _studentDesktopTable(List<Student> students) {
+  Widget _studentDesktopTable(
+    List<Student> students, {
+    required bool canUseManualBonus,
+  }) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -705,7 +728,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                 ),
               ),
               const DataColumn(
-                label: Text('', style: TextStyle(fontWeight: FontWeight.w700)),
+                label: Text('إجراء', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ],
             rows: students.map((student) {
@@ -774,9 +797,23 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                     ),
                   ),
                   DataCell(
-                    Icon(
-                      Icons.chevron_left_rounded,
-                      color: scheme.onSurfaceVariant,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (canUseManualBonus)
+                          IconButton(
+                            key: Key('student_manual_bonus_${student.id}'),
+                            tooltip: 'تسجيل مكافأة إضافية',
+                            onPressed: () => context.go(
+                              '/service/${widget.serviceId}/bonus-points?studentId=${student.id}',
+                            ),
+                            icon: const Icon(Icons.stars_rounded),
+                          ),
+                        Icon(
+                          Icons.chevron_left_rounded,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
                   ),
                 ],
