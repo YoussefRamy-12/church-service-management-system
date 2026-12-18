@@ -48,6 +48,7 @@ typedef RegisterServiceStudentV2Fn =
       required StudentRegistrationDecision decision,
       String? existingStudentId,
       required String idempotencyKey,
+      required DateTime enrollmentDate,
     });
 
 typedef UpsertStudentSensitiveDataFn =
@@ -90,6 +91,7 @@ final registerServiceStudentV2Provider = Provider<RegisterServiceStudentV2Fn>((
     required StudentRegistrationDecision decision,
     String? existingStudentId,
     required String idempotencyKey,
+    required DateTime enrollmentDate,
   }) => OnlineStudentRepository(Supabase.instance.client)
       .registerServiceStudentV2(
         serviceId: serviceId,
@@ -104,6 +106,7 @@ final registerServiceStudentV2Provider = Provider<RegisterServiceStudentV2Fn>((
         decision: decision,
         existingStudentId: existingStudentId,
         idempotencyKey: idempotencyKey,
+        enrollmentDate: enrollmentDate,
       );
 });
 
@@ -175,6 +178,10 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
   StudentRegistrationDecision _decision = StudentRegistrationDecision.createNew;
   String? _existingStudentId;
   String _idempotencyKey = const Uuid().v4();
+  DateTime _autoEnrollmentDate = DateTime.now();
+  DateTime? _manualEnrollmentDate;
+  DateTime get _effectiveEnrollmentDate =>
+      _manualEnrollmentDate ?? _autoEnrollmentDate;
   bool _blockedByExistingService = false;
 
   @override
@@ -536,6 +543,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
           decision: _decision,
           existingStudentId: _existingStudentId,
           idempotencyKey: _idempotencyKey,
+          enrollmentDate: _effectiveEnrollmentDate,
         );
         if (v2Result.outcome == 'created_new' && v2Result.studentId != null) {
           if (sensitiveData.values.any(
@@ -550,6 +558,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
               if (!mounted) return;
               // Keep _idempotencyKey so a retry replays and saves sensitive data.
               setState(() => _saving = false);
+
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text(
@@ -564,6 +573,8 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         }
         if (!mounted) return;
         _idempotencyKey = const Uuid().v4();
+        _autoEnrollmentDate = DateTime.now();
+        _manualEnrollmentDate = null;
         final String message;
         final Color bgColor;
         if (v2Result.outcome == 'queued_for_review') {
@@ -599,7 +610,7 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
         'p_school': _school.text.trim().isEmpty ? null : _school.text.trim(),
         'p_grade': selectedClass.name,
         'p_is_deacon': _isDeacon,
-        'p_enrollment_date': null,
+        'p_enrollment_date': _effectiveEnrollmentDate.toUtc().toIso8601String(),
         'p_notes': _generalNotes.text.trim().isEmpty
             ? null
             : _generalNotes.text.trim(),
@@ -624,6 +635,8 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
 
       if (!mounted) return;
       _idempotencyKey = const Uuid().v4();
+      _autoEnrollmentDate = DateTime.now();
+      _manualEnrollmentDate = null;
 
       final messenger = ScaffoldMessenger.of(context);
       messenger.showSnackBar(
@@ -655,6 +668,27 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
             ),
           );
           return;
+        }
+        const messages = <String, String>{
+          'required_student_fields_missing':
+              'بيانات ناقصة: الاسم وتاريخ الميلاد والصف وتاريخ الالتحاق مطلوبة.',
+          'student_already_in_service': 'هذا الطالب مسجل بالفعل في هذه الخدمة.',
+          'membership_write_not_authorized':
+              'ليس لديك صلاحية تسجيل طالب في هذا الفصل.',
+          'service_access_required': 'ليس لديك صلاحية على هذه الخدمة.',
+          'idempotency_key_reused_with_different_payload':
+              'تغيرت البيانات بعد المحاولة السابقة. أعد فتح الصفحة وحاول مرة أخرى.',
+        };
+        for (final entry in messages.entries) {
+          if (raw.contains(entry.key)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(entry.value),
+                backgroundColor: AppDesignColors.lightError,
+              ),
+            );
+            return;
+          }
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1563,6 +1597,26 @@ class _AddStudentPageState extends ConsumerState<AddStudentPage> {
                         ),
 
                         const SizedBox(height: 16),
+                        _datePickerTile(
+                          title: 'تاريخ الالتحاق (اختياري، الافتراضي اليوم)',
+                          value: _manualEnrollmentDate,
+                          icon: Icons.event_available_outlined,
+                          onPick: () async {
+                            final now = DateTime.now();
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: _manualEnrollmentDate ?? now,
+                              firstDate: DateTime(now.year - 10),
+                              lastDate: now,
+                              helpText: 'اختر تاريخ الالتحاق',
+                            );
+                            if (picked != null) {
+                              setState(() => _manualEnrollmentDate = picked);
+                            }
+                          },
+                          onClear: () =>
+                              setState(() => _manualEnrollmentDate = null),
+                        ),
                       ],
                     ),
                   ),

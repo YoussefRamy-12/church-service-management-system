@@ -301,6 +301,7 @@ class _ImportStudentsExcelPageState
       final upsertSensitiveData = ref.read(upsertStudentSensitiveDataProvider);
       const uuid = Uuid();
       var successCount = 0;
+      final importEnrollmentDate = DateTime.now();
       for (final row in classification.cleanRows) {
         try {
           final v2Result = await registerV2(
@@ -315,6 +316,7 @@ class _ImportStudentsExcelPageState
             proposedClassId: _selectedClassId,
             decision: StudentRegistrationDecision.createNew,
             idempotencyKey: uuid.v4(),
+            enrollmentDate: importEnrollmentDate,
           );
           if (v2Result.outcome == 'created_new' &&
               v2Result.studentId != null &&
@@ -734,15 +736,14 @@ class _ImportStudentsExcelPageState
                                 ),
                                 decoration: BoxDecoration(
                                   border: Border.all(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary
+                                    color: Theme.of(context).colorScheme.primary
                                         .withValues(alpha: 0.3),
                                     width: 1,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
-                                  color: Theme.of(context).colorScheme.primary
-                                      .withValues(alpha: 0.03),
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.03),
                                 ),
                                 child: Column(
                                   children: [
@@ -781,21 +782,21 @@ class _ImportStudentsExcelPageState
                                       ),
                                     ),
                                     const SizedBox(height: 4),
-                                      Text(
-                                        _pickedFile != null
-                                            ? 'الحجم: ${(_fileSizeBytes / 1024).toStringAsFixed(1)} كيلوبايت - اضغط للتغيير'
-                                            : 'يدعم الملفات بصيغة .xlsx فقط مع التحقق التلقائي من التكرار والبيانات',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: isDark
-                                              ? AppDesignColors.darkMutedInk
-                                              : AppDesignColors.lightMutedInk,
-                                        ),
+                                    Text(
+                                      _pickedFile != null
+                                          ? 'الحجم: ${(_fileSizeBytes / 1024).toStringAsFixed(1)} كيلوبايت - اضغط للتغيير'
+                                          : 'يدعم الملفات بصيغة .xlsx فقط مع التحقق التلقائي من التكرار والبيانات',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isDark
+                                            ? AppDesignColors.darkMutedInk
+                                            : AppDesignColors.lightMutedInk,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ),
+                            ),
                           ],
                         ),
                       ),
@@ -938,6 +939,7 @@ class _ImportStudentsExcelPageState
                               decision:
                                   StudentRegistrationDecision.sendForReview,
                               idempotencyKey: const Uuid().v4(),
+                              enrollmentDate: DateTime.now(),
                             );
                             if (mounted) {
                               setState(() => _needsReviewRows.remove(item));
