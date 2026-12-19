@@ -19,6 +19,7 @@ import '../domain/entities/student_candidate.dart';
 import '../services/excel_student_import_service.dart';
 import '../services/import_execution_controller.dart';
 import 'add_student_page.dart';
+import 'import_match_decision_list.dart';
 import '../domain/entities/student_import_registration.dart';
 import 'student_providers.dart';
 import 'tours/students_tours.dart';
@@ -374,100 +375,30 @@ class _ImportStudentsExcelPageState
     final classification = _matchClassification!;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _buildSectionHeader('قرارات المطابقة', Icons.fact_check_outlined),
-      ...classification.needsDecision.map((item) => Card(
-        child: Padding(padding: const EdgeInsets.all(12), child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('الصف ' + item.row.rowNumber.toString() + ': ' + item.row.name,
-              style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text('الفصل: ' + (item.row.className ?? 'الفصل المحدد') + ' • المرحلة: ' + (item.row.grade ?? '—')),
-            Text('المدرسة: ' + (item.row.school ?? '—') + ' • شماس: ' + (item.row.isDeacon ? 'نعم' : 'لا')),
-            Text('تاريخ الالتحاق: ' + (item.row.enrollmentDate?.toIso8601String().split('T').first ?? 'اليوم')),
-            if (item.row.generalNotes != null && item.row.generalNotes!.trim().isNotEmpty) Text('ملاحظات: ' + item.row.generalNotes!),
-            Text('تاريخ الميلاد: ' + (item.row.birthDate?.toIso8601String().split('T').first ?? '—') + ' • الهاتف: ' + (item.row.phone ?? '—')),
-            ...item.candidates.map((candidate) {
-              final similarity = candidate.nameSimilarity <= 1
-                  ? (candidate.nameSimilarity * 100).round() : candidate.nameSimilarity.round();
-              return Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Wrap(alignment: WrapAlignment.spaceBetween, children: [
-                    Text(candidate.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Chip(label: Text(candidate.matchStrength == 'strong' ? 'قوي' : 'محتمل')),
-                  ]),
-                  Text('العمر: ' + (candidate.age?.toString() ?? '—') + ' • تشابه الاسم: ' + similarity.toString() + '%'),
-                  Text('تاريخ الميلاد ' + (candidate.birthDateMatches ? 'مطابق' : 'غير مطابق') +
-                    ' • الهاتف ' + (candidate.phoneMatches ? 'مطابق' : 'غير مطابق')),
-                  if (candidate.phoneLast3 != null && candidate.phoneLast3!.isNotEmpty)
-                    Text('آخر أرقام الهاتف: ***' + candidate.phoneLast3!),
-                  SizedBox(width: double.infinity, child: FilledButton(
-                    onPressed: _importing ? null : () => setState(() {
-                      _decisions[item.row.rowNumber] = StudentRegistrationDecision.linkExisting;
-                      _candidateIds[item.row.rowNumber] = candidate.studentId;
-                      _skipped.remove(item.row.rowNumber);
-                    }),
-                    child: const Text('ربط بهذا الطالب بفصلنا'),
-                  )),
-                ],
-              )));
-            }),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              OutlinedButton(onPressed: _importing ? null : () => setState(() {
-                _decisions[item.row.rowNumber] = StudentRegistrationDecision.createNew;
-                _candidateIds.remove(item.row.rowNumber); _skipped.remove(item.row.rowNumber);
-              }), child: const Text('ليس نفس الطالب - إنشاء طالب جديد')),
-              if (item.candidates.any((c) => c.matchStrength == 'probable') || item.candidates.length > 1)
-                OutlinedButton(onPressed: _importing ? null : () => setState(() {
-                  _decisions[item.row.rowNumber] = StudentRegistrationDecision.sendForReview;
-                  _candidateIds.remove(item.row.rowNumber); _skipped.remove(item.row.rowNumber);
-                }), child: const Text('إرسال للمراجعة')),
-              TextButton(onPressed: _importing ? null : () => setState(() {
-                _skipped.add(item.row.rowNumber); _decisions.remove(item.row.rowNumber); _candidateIds.remove(item.row.rowNumber);
-              }), child: const Text('تخطي هذا الصف')),
-            ]),
-            Text(_skipped.contains(item.row.rowNumber) ? 'تم تخطيه بقرار المستخدم' :
-              _decisions.containsKey(item.row.rowNumber) ? 'القرار محفوظ وينتظر التأكيد' : 'في انتظار القرار'),
-          ],
-        )),
-      )),
-      ...classification.alreadyInService.map((item) => Card(child: ListTile(
-        title: Text('الصف ' + item.row.rowNumber.toString() + ': ' + item.row.name),
-        subtitle: Text('مسجل بالفعل في هذه الخدمة: ' + item.candidates.map((c) => c.displayName).join('، ')),
-        trailing: const Chip(label: Text('مسجل بالفعل')),
-      ))),
-      ..._lookupErrors.entries.map((entry) {
-        final row = _parseResult!.rows.firstWhere((r) => r.rowNumber == entry.key);
-        return Card(child: ListTile(
-          title: Text('الصف ' + entry.key.toString() + ': ' + row.name),
-          subtitle: Text('فشل البحث: ' + entry.value),
-          trailing: TextButton(onPressed: _importing ? null : () async {
-            try {
-              final candidates = await ref.read(findStudentCandidatesV2Provider)(
-                serviceId: widget.serviceId, name: row.name, birthDate: row.birthDate, phone: row.phone);
-              if (!mounted) return;
-              setState(() {
-                _lookupErrors.remove(entry.key);
-                if (candidates.any((c) => c.alreadyInService)) {
-                  // Keep the retry result visible in the classification list.
-                  _matchClassification = ExcelV2MatchClassification(
-                    readyToCreate: _matchClassification!.readyToCreate,
-                    needsDecision: _matchClassification!.needsDecision,
-                    alreadyInService: [..._matchClassification!.alreadyInService,
-                      ExcelNeedsReviewRow(row: row, candidates: candidates.where((c) => c.alreadyInService).toList())],
-                    lookupFailures: Map.of(_lookupErrors));
-                } else if (candidates.any((c) => c.matchStrength == 'strong' || c.matchStrength == 'probable')) {
-                  _matchClassification = ExcelV2MatchClassification(
-                    readyToCreate: _matchClassification!.readyToCreate,
-                    needsDecision: [..._matchClassification!.needsDecision,
-                      ExcelNeedsReviewRow(row: row, candidates: candidates.where((c) => c.matchStrength == 'strong' || c.matchStrength == 'probable').toList())],
-                    alreadyInService: _matchClassification!.alreadyInService,
-                    lookupFailures: Map.of(_lookupErrors));
-                } else {
-                  _decisions[entry.key] = StudentRegistrationDecision.createNew;
-                }
-              });
-            } catch (error) { if (mounted) setState(() => _lookupErrors[entry.key] = error.toString()); }
-          }, child: const Text('إعادة البحث')),
-        ));
-      }),
+      ImportMatchDecisionList(
+        items: classification.needsDecision,
+        isBusy: _importing,
+        onLink: (item, candidate) => setState(() {
+          _decisions[item.row.rowNumber] = StudentRegistrationDecision.linkExisting;
+          _candidateIds[item.row.rowNumber] = candidate.studentId;
+          _skipped.remove(item.row.rowNumber);
+        }),
+        onCreateNew: (item) => setState(() {
+          _decisions[item.row.rowNumber] = StudentRegistrationDecision.createNew;
+          _candidateIds.remove(item.row.rowNumber);
+          _skipped.remove(item.row.rowNumber);
+        }),
+        onSendForReview: (item) => setState(() {
+          _decisions[item.row.rowNumber] = StudentRegistrationDecision.sendForReview;
+          _candidateIds.remove(item.row.rowNumber);
+          _skipped.remove(item.row.rowNumber);
+        }),
+        onSkip: (item) => setState(() {
+          _skipped.add(item.row.rowNumber);
+          _decisions.remove(item.row.rowNumber);
+          _candidateIds.remove(item.row.rowNumber);
+        }),
+      ),
     ]);
   }
 
