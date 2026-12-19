@@ -234,7 +234,9 @@ class _ImportStudentsExcelPageState
     final importService = ref.read(excelStudentImportServiceProvider);
     final errorRows = <ParsedStudentRow>[];
     for (final row in _parseResult!.rows) {
-      final reason = _messages[row.rowNumber] ??
+      final outcome = _outcomes[row.rowNumber];
+      final isSuccessfullyRegistered = outcome == 'created' || outcome == 'linked';
+      final reason = (isSuccessfullyRegistered ? null : _messages[row.rowNumber]) ??
           _lookupErrors[row.rowNumber] ??
           (_skipped.contains(row.rowNumber) ? 'تم تخطي الصف بقرار المستخدم.' : null) ??
           (_matchClassification?.alreadyInService.any((x) => x.row.rowNumber == row.rowNumber) == true
