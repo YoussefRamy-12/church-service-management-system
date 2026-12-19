@@ -142,14 +142,27 @@ BEGIN
   SELECT to_jsonb(s)->>'name' INTO v_service_b_name
   FROM public.services s WHERE s.id = v_service_b;
 
-  -- Candidate discovery is performed as the overall leader because the
-  -- candidate RPC requires auth.uid() and access to service A.
-  PERFORM pg_catalog.set_config(
-    'request.jwt.claims',
-    pg_catalog.jsonb_build_object('sub',v_overall_actor,'role','authenticated')::text,
-    true
-  );
-  EXECUTE 'SET LOCAL ROLE authenticated';
+  -- Seed discovery runs as the SQL runner owner so RLS on students does not
+  -- hide identities owned by service B. The candidate RPC itself still receives
+  -- the overall leader's JWT claims and enforces access to service A.
+  CREATE TEMP TABLE _import_link_runner_seed (
+    student_id uuid PRIMARY KEY,
+    student_name text NOT NULL,
+    birth_date date NOT NULL,
+    phone text
+  ) ON COMMIT DROP;
+
+  INSERT INTO _import_link_runner_seed(student_id,student_name,birth_date,phone)
+  SELECT s.id, s.name, s.birth_date, s.phone
+  FROM public.students s
+  WHERE s.service_id <> v_service_a
+    AND s.birth_date IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM public.service_students ss
+      WHERE ss.student_id = s.id AND ss.service_id = v_service_a
+    )
+  ORDER BY s.id
+  LIMIT 100;
 
   CREATE TEMP TABLE _import_link_runner_candidates (
     student_id uuid PRIMARY KEY,
@@ -158,26 +171,25 @@ BEGIN
     phone text
   ) ON COMMIT DROP;
 
+  PERFORM pg_catalog.set_config(
+    'request.jwt.claims',
+    pg_catalog.jsonb_build_object('sub',v_overall_actor,'role','authenticated')::text,
+    true
+  );
+
   INSERT INTO _import_link_runner_candidates(student_id,student_name,birth_date,phone)
-  SELECT s.id, s.name, s.birth_date, s.phone
-  FROM public.students s
+  SELECT DISTINCT ON (s.student_id)
+    s.student_id,s.student_name,s.birth_date,s.phone
+  FROM _import_link_runner_seed s
   CROSS JOIN LATERAL public.find_student_candidates_v2(
-    v_service_a, s.name, s.birth_date, s.phone
+    v_service_a,s.student_name,s.birth_date,s.phone
   ) c
-  WHERE s.service_id <> v_service_a
-    AND s.birth_date IS NOT NULL
-    AND c.student_id = s.id
+  WHERE c.student_id = s.student_id
     AND c.match_score >= 60
     AND c.exists_in_other_service IS TRUE
     AND c.already_in_service IS FALSE
-    AND NOT EXISTS (
-      SELECT 1 FROM public.service_students ss
-      WHERE ss.student_id = s.id AND ss.service_id = v_service_a
-    )
-  ORDER BY s.id
+  ORDER BY s.student_id
   LIMIT 4;
-
-  EXECUTE 'RESET ROLE';
 
   SELECT student_id,student_name,birth_date,phone
     INTO v_student_1,v_name_1,v_dob_1,v_phone_1
