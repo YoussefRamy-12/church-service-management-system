@@ -25,6 +25,7 @@ import '../../service/presentation/service_providers.dart';
 import '../data/online_student_repository.dart';
 import '../domain/entities/sensitive_student_data.dart';
 import '../domain/entities/student_candidate.dart';
+import '../domain/entities/student_import_registration.dart';
 
 typedef FindStudentCandidatesFn =
     Future<List<StudentCandidate>> Function({
@@ -53,6 +54,62 @@ typedef RegisterServiceStudentV2Fn =
 
 typedef UpsertStudentSensitiveDataFn =
     Future<void> Function(String studentId, Map<String, dynamic> data);
+
+typedef FindStudentCandidatesV2Fn =
+    Future<List<StudentCandidate>> Function({
+      required String serviceId,
+      required String name,
+      DateTime? birthDate,
+      String? phone,
+    });
+
+typedef RegisterServiceStudentV3Fn = Future<StudentImportRegistrationResult>
+    Function({
+      required String serviceId,
+      required StudentRegistrationDecision decision,
+      required String name,
+      required DateTime birthDate,
+      required String grade,
+      required DateTime enrollmentDate,
+      required String idempotencyKey,
+      required String classId,
+      String? existingStudentId,
+      String? phone,
+      String? photoPath,
+      String? school,
+      bool isDeacon,
+      String status,
+      String? proposedClassId,
+      String? notes,
+      String? importRunId,
+    });
+
+final findStudentCandidatesV2Provider = Provider<FindStudentCandidatesV2Fn>((ref) {
+  return ({
+    required String serviceId, required String name,
+    DateTime? birthDate, String? phone,
+  }) => OnlineStudentRepository(Supabase.instance.client).findStudentCandidatesV2(
+    serviceId: serviceId, name: name, birthDate: birthDate, phone: phone,
+  );
+});
+
+final registerServiceStudentV3Provider = Provider<RegisterServiceStudentV3Fn>((ref) {
+  return ({
+    required String serviceId, required StudentRegistrationDecision decision,
+    required String name, required DateTime birthDate, required String grade,
+    required DateTime enrollmentDate, required String idempotencyKey,
+    required String classId, String? existingStudentId, String? phone,
+    String? photoPath, String? school, bool isDeacon = false,
+    String status = 'active', String? proposedClassId, String? notes,
+    String? importRunId,
+  }) => OnlineStudentRepository(Supabase.instance.client).registerServiceStudentV3(
+    serviceId: serviceId, decision: decision, name: name, birthDate: birthDate,
+    grade: grade, enrollmentDate: enrollmentDate, idempotencyKey: idempotencyKey,
+    classId: classId, existingStudentId: existingStudentId, phone: phone,
+    photoPath: photoPath, school: school, isDeacon: isDeacon, status: status,
+    proposedClassId: proposedClassId, notes: notes, importRunId: importRunId,
+  );
+});
 
 final upsertStudentSensitiveDataProvider =
     Provider<UpsertStudentSensitiveDataFn>((ref) {
