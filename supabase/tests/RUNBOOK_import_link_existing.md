@@ -37,6 +37,7 @@ DECLARE
   v_birth_date date := DATE '2012-01-01';
   v_phone text := '01000000000';
   v_key uuid := gen_random_uuid();
+  v_enrollment_date timestamptz := now();
   v_import_run_id uuid := gen_random_uuid();
   v_result jsonb;
   v_replay jsonb;
@@ -85,7 +86,7 @@ BEGIN
   v_result := public.register_service_student_v3(
     v_destination_service_id,'link_existing',v_existing_student_id,
     v_name,v_birth_date,v_phone,NULL,'Imported school','Grade 5',false,
-    now(),'active',v_key,v_accessible_class_id,NULL,'Import test note',v_import_run_id
+    v_enrollment_date,'active',v_key,v_accessible_class_id,NULL,'Import test note',v_import_run_id
   );
   IF v_result->>'outcome' <> 'linked_existing' THEN
     RAISE EXCEPTION 'link outcome mismatch: %',v_result;
@@ -107,7 +108,7 @@ BEGIN
     PERFORM public.register_service_student_v3(
       v_destination_service_id,'create_new',NULL,
       'Fixture Foreign Class Student',DATE '2013-01-01','01000000001',NULL,NULL,
-      'Grade 5',false,now(),'active',gen_random_uuid(),
+      'Grade 5',false,v_enrollment_date,'active',gen_random_uuid(),
       v_foreign_class_id,NULL,NULL,NULL
     );
   EXCEPTION WHEN check_violation THEN v_failed := true;
@@ -119,7 +120,7 @@ BEGIN
   v_result := public.register_service_student_v3(
     v_destination_service_id,'create_new',NULL,
     'Fixture Pending Class Student',DATE '2013-01-02','01000000002',NULL,NULL,
-    'Grade 5',false,now(),'active',gen_random_uuid(),
+    'Grade 5',false,v_enrollment_date,'active',gen_random_uuid(),
     v_unassigned_class_id,NULL,NULL,NULL
   );
   IF v_result->>'membership_status' <> 'pending'
@@ -133,7 +134,7 @@ BEGIN
     PERFORM public.register_service_student_v3(
       v_destination_service_id,'link_existing',v_existing_student_id,
       v_name,v_birth_date,v_phone,NULL,'Imported school','Grade 5',false,
-      now(),'active',gen_random_uuid(),v_accessible_class_id,NULL,'Second link',NULL
+      v_enrollment_date,'active',gen_random_uuid(),v_accessible_class_id,NULL,'Second link',NULL
     );
   EXCEPTION WHEN unique_violation THEN v_failed := true;
   END;
@@ -143,7 +144,7 @@ BEGIN
   v_replay := public.register_service_student_v3(
     v_destination_service_id,'link_existing',v_existing_student_id,
     v_name,v_birth_date,v_phone,NULL,'Imported school','Grade 5',false,
-    now(),'active',v_key,v_accessible_class_id,NULL,'Import test note',v_import_run_id
+    v_enrollment_date,'active',v_key,v_accessible_class_id,NULL,'Import test note',v_import_run_id
   );
   IF v_replay->>'membership_id' IS DISTINCT FROM v_result->>'membership_id'
      OR v_replay->>'outcome' IS DISTINCT FROM v_result->>'outcome' THEN
@@ -156,7 +157,7 @@ BEGIN
     PERFORM public.register_service_student_v3(
       v_destination_service_id,'link_existing',v_existing_student_id,
       v_name || ' changed',v_birth_date,v_phone,NULL,'Imported school','Grade 5',false,
-      now(),'active',v_key,v_accessible_class_id,NULL,'Import test note',v_import_run_id
+      v_enrollment_date,'active',v_key,v_accessible_class_id,NULL,'Import test note',v_import_run_id
     );
   EXCEPTION WHEN invalid_parameter_value THEN v_failed := true;
   END;
