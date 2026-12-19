@@ -17,6 +17,7 @@ import '../../service/presentation/service_providers.dart';
 import '../domain/entities/student.dart';
 import '../domain/entities/student_candidate.dart';
 import '../services/excel_student_import_service.dart';
+import '../services/import_execution_controller.dart';
 import 'add_student_page.dart';
 import '../domain/entities/student_import_registration.dart';
 import 'student_providers.dart';
@@ -72,6 +73,8 @@ class _ImportStudentsExcelPageState
 
   final Map<int, String> _lookupErrors = {};
   bool _finished = false;
+  ImportRunSummary? _runSummary;
+  final Set<int> _retryRows = {};
 
   @override
   void initState() {
@@ -291,14 +294,21 @@ class _ImportStudentsExcelPageState
       }
       return;
     }
-    final byNumber = {for (final row in _parseResult!.rows) row.rowNumber: row};
-    final numbers = _decisions.keys.where((n) => !_skipped.contains(n) && !const {'created', 'linked', 'review', 'pending'}.contains(_outcomes[n])).toList()..sort();
-    if (numbers.isEmpty) { setState(() => _finished = true); return; }
+    final numbers = _decisions.keys.where((n) =>
+      !_skipped.contains(n) &&
+      (_runSummary?.results.every((r) => r.row.rowNumber != n ||
+        r.status == ImportFinalStatus.waitingForDecision) ?? true)
+    ).toList()..sort();
+    if (numbers.isEmpty && _retryRows.isEmpty) {
+      setState(() => _finished = true);
+      return;
+    }
     final accepted = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('تأكيد الاستيراد'),
-        content: Text('سيتم تنفيذ ' + numbers.length.toString() + ' قرارًا محددًا فقط. الصفوف المنتظرة لن تُعالج.'),
+        content: Text('سيتم تنفيذ ' + numbers.length.toString() +
+          ' قرارًا محددًا فقط. الصفوف المنتظرة لن تُعالج.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
@@ -307,64 +317,57 @@ class _ImportStudentsExcelPageState
     );
     if (accepted != true || !mounted) return;
     setState(() => _importing = true);
-    final register = ref.read(registerServiceStudentV3Provider);
-    final sensitive = ref.read(upsertStudentSensitiveDataProvider);
-    for (final number in numbers) {
-      final row = byNumber[number]!;
-      final decision = _decisions[number]!;
-      try {
-        if (row.birthDate == null || (row.grade ?? '').trim().isEmpty) {
-          _outcomes[number] = 'validation';
-          _messages[number] = 'تاريخ الميلاد والمرحلة الدراسية مطلوبان.';
-          continue;
-        }
-        final key = studentImportIdempotencyKey(
-          importRunId: _importRunId, rowNumber: number,
-          decision: decision.wireValue, existingStudentId: _candidateIds[number],
-        );
-        final result = await register(
-          serviceId: widget.serviceId, decision: decision,
-          existingStudentId: _candidateIds[number], name: row.name,
-          birthDate: row.birthDate!, phone: row.phone, school: row.school,
-          grade: row.grade!, isDeacon: row.isDeacon, photoPath: row.photoPath,
-          enrollmentDate: row.enrollmentDate ?? DateTime.now(),
-          status: 'active', classId: _selectedClassId!, proposedClassId: null,
-          notes: row.generalNotes, idempotencyKey: key, importRunId: _importRunId,
-        );
-        _membershipStatuses[number] = result.membershipStatus.name;
-        _effectiveClassIds[number] = result.effectiveClassId;
-        _outcomes[number] = switch (result.outcome) {
-          StudentImportOutcome.createdNew => result.membershipStatus == StudentImportMembershipStatus.pending ? 'pending' : 'created',
-          StudentImportOutcome.linkedExisting => result.membershipStatus == StudentImportMembershipStatus.pending ? 'pending' : 'linked',
-          StudentImportOutcome.sentForReview => 'review',
-          StudentImportOutcome.unknown => 'technical',
-        };
-        _messages[number] = result.membershipStatus == StudentImportMembershipStatus.pending
-            ? 'تم التسجيل، لكن العضوية بانتظار الاعتماد وليست نشطة في الفصل.'
-            : switch (result.outcome) {
-                StudentImportOutcome.createdNew => 'تم إنشاء الطالب وتسجيله في الفصل.',
-                StudentImportOutcome.linkedExisting => 'تم ربط الطالب الموجود بالخدمة والفصل.',
-                StudentImportOutcome.sentForReview => 'تم إرسال طلب التسجيل للمراجعة.',
-                StudentImportOutcome.unknown => 'استلم النظام نتيجة غير معروفة.',
-              };
-        if (result.outcome == StudentImportOutcome.createdNew && result.studentId != null &&
-            row.sensitiveData.values.any((v) => v != null && v.toString().trim().isNotEmpty)) {
-          try { await sensitive(result.studentId!, row.sensitiveData); }
-          catch (error) {
-            _outcomes[number] = 'partial';
-            _messages[number] = 'تم تسجيل الطالب لكن تعذر حفظ البيانات الحساسة. أعد محاولة حفظ البيانات.';
-            debugPrint('Sensitive data failed for row $number: $error');
-          }
-        }
-      } on StudentImportRegistrationException catch (error) {
-        _outcomes[number] = 'technical'; _messages[number] = error.arabicMessage;
-      } catch (error) {
-        _outcomes[number] = 'technical';
-        _messages[number] = 'حدث خطأ تقني أثناء تسجيل الصف. يمكنك إعادة المحاولة.';
-        debugPrint('Import row $number failed: $error');
-      }
-    }
-    if (mounted) setState(() { _importing = false; _finished = true; });
+    final repository = CallbackImportExecutionRepository(
+      register: ref.read(registerServiceStudentV3Provider),
+      upsertSensitive: ref.read(upsertStudentSensitiveDataProvider),
+    );
+    final alreadyInService = {
+      for (final item in _matchClassification!.alreadyInService) item.row.rowNumber,
+    };
+    final summary = await const ImportExecutionController().execute(
+      rows: _parseResult!.rows,
+      decisions: _decisions,
+      candidateIds: _candidateIds,
+      skippedRows: _skipped,
+      alreadyInServiceRows: alreadyInService,
+      lookupFailures: _lookupErrors,
+      serviceId: widget.serviceId,
+      classId: _selectedClassId!,
+      importRunId: _importRunId,
+      repository: repository,
+      previousSummary: _runSummary,
+      retryRows: Set<int>.from(_retryRows),
+    );
+    if (!mounted) return;
+    assert(summary.isReconciled, 'Import summary does not reconcile to all input rows.');
+    setState(() {
+      _runSummary = summary;
+      _retryRows.clear();
+      _messages
+        ..clear()
+        ..addEntries(summary.results.map((r) => MapEntry(r.row.rowNumber, r.message)));
+      _outcomes
+        ..clear()
+        ..addEntries(summary.results.map((r) => MapEntry(r.row.rowNumber, switch (r.status) {
+          ImportFinalStatus.created => 'created',
+          ImportFinalStatus.linked => 'linked',
+          ImportFinalStatus.sentForReview => 'review',
+          ImportFinalStatus.pendingApproval => 'pending',
+          ImportFinalStatus.sensitivePartial => 'partial',
+          ImportFinalStatus.technicalFailure => 'technical',
+          _ => r.status.name,
+        })));
+      _membershipStatuses
+        ..clear()
+        ..addEntries(summary.results.where((r) => r.registration != null)
+          .map((r) => MapEntry(r.row.rowNumber, r.registration!.membershipStatus.name)));
+      _effectiveClassIds
+        ..clear()
+        ..addEntries(summary.results.where((r) => r.registration?.effectiveClassId != null)
+          .map((r) => MapEntry(r.row.rowNumber, r.registration!.effectiveClassId)));
+      _importing = false;
+      _finished = true;
+    });
   }
 
   Widget _buildDecisionList() {
