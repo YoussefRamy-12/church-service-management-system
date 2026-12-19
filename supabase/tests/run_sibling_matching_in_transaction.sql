@@ -753,6 +753,8 @@ DECLARE
   v_birth_date date;
   v_phone text;
   v_first_token text;
+  v_family_two text;
+  v_family_three text;
   v_sibling_first text;
   v_sibling_name text;
   v_variant_first text;
@@ -793,20 +795,30 @@ BEGIN
   ORDER BY s.id
   LIMIT 1;
 
-  -- Discover a real identity from another service with no destination membership.
-  SELECT s.id, s.name, s.birth_date, s.phone
-    INTO v_cross_student_id, v_cross_name, v_cross_birth, v_cross_phone
-  FROM public.students AS s
-  WHERE s.service_id <> v_service_id
-    AND s.birth_date IS NOT NULL
-    AND s.normalized_name IS NOT NULL
-    AND NOT EXISTS (
-      SELECT 1 FROM public.service_students AS ss
-      WHERE ss.student_id = s.id AND ss.service_id = v_service_id
-        AND ss.status <> 'rejected'
-    )
-  ORDER BY s.id
-  LIMIT 1;
+  -- Reuse run_all_in_transaction.sql's discovery strategy: seed real
+  -- cross-service identities, then keep only rows the v2 RPC itself recognizes.
+  IF v_service_id IS NOT NULL AND v_overall_actor IS NOT NULL THEN
+    PERFORM pg_catalog.set_config(
+      'request.jwt.claims',
+      pg_catalog.jsonb_build_object('sub',v_overall_actor,'role','authenticated')::text,
+      true
+    );
+    SELECT s.id, s.name, s.birth_date, s.phone
+      INTO v_cross_student_id, v_cross_name, v_cross_birth, v_cross_phone
+    FROM public.students AS s
+    CROSS JOIN LATERAL public.find_student_candidates_v2(
+      v_service_id,s.name,s.birth_date,s.phone
+    ) AS c
+    WHERE s.service_id <> v_service_id
+      AND s.birth_date IS NOT NULL
+      AND s.normalized_name IS NOT NULL
+      AND c.student_id = s.id
+      AND c.match_score >= 60
+      AND c.exists_in_other_service IS TRUE
+      AND c.already_in_service IS FALSE
+    ORDER BY s.id
+    LIMIT 1;
+  END IF;
 
   IF v_service_id IS NULL OR v_overall_actor IS NULL OR v_class_id IS NULL THEN
     INSERT INTO sibling_matching_runner_results VALUES
@@ -924,8 +936,20 @@ BEGIN
       INSERT INTO sibling_matching_runner_results VALUES
         ('d. same-first-name different-family sibling', 'SKIPPED: no discovered real student/service leader');
     ELSE
-      v_first_token := pg_catalog.split_part(v_student_name, ' ', 1);
-      v_different_family_name := v_first_token || ' بطرس سامي عوض';
+      IF v_phone IS NULL THEN
+        INSERT INTO sibling_matching_runner_results VALUES
+          ('d. same-first-name different-family sibling',
+           'SKIPPED: discovered real student has no phone to share');
+      ELSE
+        v_first_token := pg_catalog.split_part(v_student_name, ' ', 1);
+        v_family_two := CASE
+          WHEN pg_catalog.split_part(private.normalize_ar_name(v_student_name), ' ', 2) = 'بطرس'
+            THEN 'جرجس' ELSE 'بطرس' END;
+        v_family_three := CASE
+          WHEN pg_catalog.split_part(private.normalize_ar_name(v_student_name), ' ', 3) = 'سامي'
+            THEN 'فايز' ELSE 'سامي' END;
+        v_different_family_name := v_first_token || ' ' ||
+          v_family_two || ' ' || v_family_three || ' عوض';
       v_different_birth := CASE WHEN v_birth_date = DATE '2001-01-01'
         THEN DATE '2002-01-01' ELSE DATE '2001-01-01' END;
       PERFORM pg_catalog.set_config(
@@ -940,10 +964,11 @@ BEGIN
       ) AS c
       WHERE c.student_id = v_student_id;
       EXECUTE 'RESET ROLE';
-      INSERT INTO sibling_matching_runner_results VALUES
-        ('d. same-first-name different-family sibling',
-         CASE WHEN v_strength IS DISTINCT FROM 'strong' THEN 'PASS'
-              ELSE 'FAIL: shared phone incorrectly produced strong' END);
+        INSERT INTO sibling_matching_runner_results VALUES
+          ('d. same-first-name different-family sibling',
+           CASE WHEN v_strength IS DISTINCT FROM 'strong' THEN 'PASS'
+                ELSE 'FAIL: shared phone incorrectly produced strong' END);
+      END IF;
     END IF;
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT;
@@ -961,8 +986,16 @@ BEGIN
       v_first_token := pg_catalog.split_part(v_student_name, ' ', 1);
       IF pg_catalog.strpos(v_first_token, 'ا') > 0 THEN
         v_variant_first := pg_catalog.replace(v_first_token, 'ا', 'أ');
+      ELSIF pg_catalog.strpos(v_first_token, 'أ') > 0 THEN
+        v_variant_first := pg_catalog.replace(v_first_token, 'أ', 'ا');
+      ELSIF pg_catalog.strpos(v_first_token, 'إ') > 0 THEN
+        v_variant_first := pg_catalog.replace(v_first_token, 'إ', 'ا');
+      ELSIF pg_catalog.strpos(v_first_token, 'آ') > 0 THEN
+        v_variant_first := pg_catalog.replace(v_first_token, 'آ', 'ا');
       ELSIF pg_catalog.strpos(v_first_token, 'ه') > 0 THEN
         v_variant_first := pg_catalog.replace(v_first_token, 'ه', 'ة');
+      ELSIF pg_catalog.strpos(v_first_token, 'ة') > 0 THEN
+        v_variant_first := pg_catalog.replace(v_first_token, 'ة', 'ه');
       ELSE
         v_variant_first := NULL;
       END IF;
@@ -1017,6 +1050,10 @@ BEGIN
       INSERT INTO sibling_matching_runner_results VALUES
         ('f. v2 create_new phone-only sibling check',
          'SKIPPED: no discovered student, leader, service or class');
+    ELSIF v_phone IS NULL THEN
+      INSERT INTO sibling_matching_runner_results VALUES
+        ('f. v2 create_new phone-only sibling check',
+         'SKIPPED: discovered real student has no phone to share');
     ELSIF EXISTS (
       SELECT 1 FROM public.students s
       WHERE s.normalized_name = private.normalize_ar_name(v_sibling_name)
