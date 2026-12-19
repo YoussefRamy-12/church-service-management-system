@@ -1,5 +1,6 @@
--- Allow a cross-service membership insert only when the verified v3 RPC
--- has completed candidate revalidation and authorization in this transaction.
+-- Cross-service membership inserts are allowed only when the call stack proves
+-- that register_service_student_v3 is the actual invoking PL/pgSQL function.
+-- The RPC itself performs auth, service, class, candidate and idempotency checks.
 CREATE OR REPLACE FUNCTION private.enforce_verified_student_membership_link()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -8,7 +9,8 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_identity_service_id uuid;
-  v_link_context jsonb;
+  v_call_stack text;
+  v_verified_rpc boolean := false;
 BEGIN
   SELECT s.service_id INTO v_identity_service_id
   FROM public.students s
@@ -20,24 +22,16 @@ BEGIN
   END IF;
 
   IF v_identity_service_id <> NEW.service_id THEN
-    BEGIN
-      v_link_context := NULLIF(
-        pg_catalog.current_setting(
-          'app.__csm_internal_verified_cross_service_link_9d7c41a8f2b64e3a', true
-        ),
-        ''
-      )::jsonb;
-    EXCEPTION WHEN invalid_text_representation THEN
-      v_link_context := NULL;
-    END;
+    GET DIAGNOSTICS v_call_stack = PG_CONTEXT;
+    v_verified_rpc :=
+      pg_catalog.position(
+        'function public.register_service_student_v3(' IN v_call_stack
+      ) > 0;
 
     IF NOT (SELECT private.is_super_admin())
        AND (
-         (SELECT auth.uid()) IS NULL
-         OR v_link_context IS NULL
-         OR v_link_context->>'actor_id' IS DISTINCT FROM (SELECT auth.uid())::text
-         OR v_link_context->>'student_id' IS DISTINCT FROM NEW.student_id::text
-         OR v_link_context->>'service_id' IS DISTINCT FROM NEW.service_id::text
+         NOT v_verified_rpc
+         OR (SELECT auth.uid()) IS NULL
        ) THEN
       RAISE EXCEPTION 'cross_service_identity_link_requires_verified_workflow'
         USING ERRCODE = '42501';
@@ -92,8 +86,6 @@ DECLARE
   v_fp text;
   v_event public.student_identity_link_events%ROWTYPE;
   v_candidates uuid[];
-  v_link_context text;
-  v_previous_link_context text;
 BEGIN
   IF v_actor IS NULL THEN
     RAISE EXCEPTION 'authentication_required' USING ERRCODE = '42501';
@@ -261,25 +253,6 @@ BEGIN
   END IF;
 
   v_membership := pg_catalog.gen_random_uuid();
-
-  -- This opaque transaction-local context is set only after candidate revalidation
-  -- and role/class authorization. It is never accepted as an RPC parameter.
-  IF p_decision = 'link_existing' THEN
-    v_previous_link_context := pg_catalog.current_setting(
-      'app.__csm_internal_verified_cross_service_link_9d7c41a8f2b64e3a', true
-    );
-    v_link_context := pg_catalog.jsonb_build_object(
-      'actor_id', v_actor,
-      'student_id', v_student,
-      'service_id', p_service_id
-    )::text;
-    PERFORM pg_catalog.set_config(
-      'app.__csm_internal_verified_cross_service_link_9d7c41a8f2b64e3a',
-      v_link_context,
-      true
-    );
-  END IF;
-
   INSERT INTO public.service_students(
     id,student_id,service_id,class_id,proposed_class_id,enrollment_date,
     status,school,grade,is_deacon,notes
@@ -290,14 +263,6 @@ BEGIN
     pg_catalog.btrim(p_grade),COALESCE(p_is_deacon,false),
     NULLIF(pg_catalog.btrim(COALESCE(p_notes,'')),'')
   );
-
-  IF p_decision = 'link_existing' THEN
-    PERFORM pg_catalog.set_config(
-      'app.__csm_internal_verified_cross_service_link_9d7c41a8f2b64e3a',
-      '',
-      true
-    );
-  END IF;
 
   INSERT INTO public.student_identity_link_events(
     student_id,service_id,membership_id,action,decided_by,match_basis,
