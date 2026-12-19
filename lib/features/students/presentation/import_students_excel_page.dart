@@ -472,83 +472,55 @@ class _ImportStudentsExcelPageState
   }
 
   String _messageForRow(ParsedStudentRow row) {
-    final parts = <String>[];
-    final message = _messages[row.rowNumber];
-    if (message != null) {
-      parts.add(message);
-    } else if (_lookupErrors[row.rowNumber] != null) {
-      parts.add('تعذر البحث عن المطابقات: ' + _lookupErrors[row.rowNumber]!);
-    } else if (_skipped.contains(row.rowNumber)) {
-      parts.add('تم تخطي الصف بقرار المستخدم.');
-    } else if (_matchClassification?.alreadyInService.any((x) => x.row.rowNumber == row.rowNumber) == true) {
-      final item = _matchClassification!.alreadyInService.firstWhere((x) => x.row.rowNumber == row.rowNumber);
-      parts.add('الطالب مسجل بالفعل في هذه الخدمة باسم: ' + item.candidates.map((c) => c.displayName).join('، '));
-    } else if (_matchClassification?.needsDecision.any((x) => x.row.rowNumber == row.rowNumber) == true &&
-        !_decisions.containsKey(row.rowNumber)) {
-      parts.add('في انتظار قرار مسؤول الخدمة.');
-    } else if (row.errors.isNotEmpty) {
-      parts.add(row.errors.join(' • '));
-    } else {
-      parts.add(row.duplicateReason ?? '—');
-    }
-    final membershipStatus = _membershipStatuses[row.rowNumber];
-    if (membershipStatus != null) {
-      parts.add('حالة العضوية: ' + (membershipStatus == 'pending' ? 'بانتظار الاعتماد' : membershipStatus == 'active' ? 'نشطة' : 'غير محددة'));
-    }
-    final effectiveClassId = _effectiveClassIds[row.rowNumber];
-    if (effectiveClassId != null) parts.add('الفصل الفعلي: ' + effectiveClassId);
-    return parts.join(' • ');
+    final result = _runSummary?.results.where((r) => r.row.rowNumber == row.rowNumber).firstOrNull;
+    return result?.message ?? _messages[row.rowNumber] ??
+        _lookupErrors[row.rowNumber] ?? row.errors.join(' • ');
   }
 
+
   Widget _buildResultSummary() {
-    final rows = _parseResult!.rows;
-    final counts = <String, int>{
-      'تم إنشاء طالب جديد': _outcomes.values.where((v) => v == 'created').length,
-      'تم ربط طالب موجود': _outcomes.values.where((v) => v == 'linked').length,
-      'تم إرسالها للمراجعة': _outcomes.values.where((v) => v == 'review').length,
-      'موجود بالفعل في الخدمة': _matchClassification?.alreadyInService.length ?? 0,
-      'بانتظار الاعتماد': _outcomes.values.where((v) => v == 'pending').length,
-      'أخطاء التحقق': rows.where((r) => !r.isValid).length,
-      'تم التخطي بقرار المستخدم': _skipped.length,
-      'في انتظار القرار': _matchClassification?.needsDecision.where((x) => !_decisions.containsKey(x.row.rowNumber) && !_skipped.contains(x.row.rowNumber)).length ?? 0,
-      'فشل البحث': _lookupErrors.length,
-      'تعذر حفظ البيانات الحساسة': _outcomes.values.where((v) => v == 'partial').length,
-      'أخطاء تقنية': _outcomes.values.where((v) => v == 'technical').length,
-    };
-    final accounted = counts.values.fold<int>(0, (a, b) => a + b);
+    final summary = _runSummary;
+    if (summary == null) return const SizedBox.shrink();
+    final groups = <(String, List<ImportRowResult>)>[
+      ('تم إنشاء طالب جديد', summary.created),
+      ('تم ربط طالب موجود', summary.linked),
+      ('تم إرسالها للمراجعة', summary.sentForReview),
+      ('موجود بالفعل في الخدمة', summary.alreadyInService),
+      ('بانتظار الاعتماد', summary.pendingApproval),
+      ('أخطاء التحقق', summary.validationErrors),
+      ('تم التخطي بقرار المستخدم', summary.skippedByUser),
+      ('في انتظار القرار', summary.waitingForDecision),
+      ('فشل البحث', summary.lookupFailed),
+      ('أخطاء تقنية', summary.technicalFailures),
+      ('تعذر حفظ البيانات الحساسة', summary.sensitivePartial),
+    ];
     return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('ملخص الاستيراد: ' + accounted.toString() + ' من ' + rows.length.toString() + ' صف',
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('ملخص الاستيراد: ${summary.accountedRows} من ${summary.totalRows} صف',
           style: const TextStyle(fontWeight: FontWeight.w800)),
-        ...counts.entries.map((entry) => ExpansionTile(
+        ...groups.map((group) => ExpansionTile(
           tilePadding: EdgeInsets.zero,
-          title: Text(entry.key + ' (' + entry.value.toString() + ')'),
-          children: rows.where((r) {
-            final o = _outcomes[r.rowNumber];
-            return switch (entry.key) {
-              'تم إنشاء طالب جديد' => o == 'created',
-              'تم ربط طالب موجود' => o == 'linked',
-              'تم إرسالها للمراجعة' => o == 'review',
-              'بانتظار الاعتماد' => o == 'pending',
-              'تعذر حفظ البيانات الحساسة' => o == 'partial',
-              'أخطاء تقنية' => o == 'technical',
-              'أخطاء التحقق' => !r.isValid,
-              'تم التخطي بقرار المستخدم' => _skipped.contains(r.rowNumber),
-              'في انتظار القرار' => _matchClassification?.needsDecision.any((x) => x.row.rowNumber == r.rowNumber) == true && !_decisions.containsKey(r.rowNumber) && !_skipped.contains(r.rowNumber),
-              'فشل البحث' => _lookupErrors.containsKey(r.rowNumber),
-              'موجود بالفعل في الخدمة' => _matchClassification?.alreadyInService.any((x) => x.row.rowNumber == r.rowNumber) == true,
-              _ => false,
-            };
-          }).map((r) => ListTile(
-            dense: true, title: Text(r.rowNumber.toString() + '. ' + r.name),
-            subtitle: Text(_messageForRow(r)),
-            trailing: (_outcomes[r.rowNumber] == 'technical' || _outcomes[r.rowNumber] == 'partial')
-                ? TextButton(onPressed: _importing ? null : () {
-                    setState(() { _outcomes.remove(r.rowNumber); _finished = false; });
-                    _executeImport();
-                  }, child: const Text('إعادة المحاولة'))
+          title: Text('${group.$1} (${group.$2.length})'),
+          children: group.$2.map((item) => ListTile(
+            dense: true,
+            title: Text('${item.row.rowNumber}. ${item.row.name}'),
+            subtitle: Text(item.message),
+            trailing: item.status == ImportFinalStatus.technicalFailure ||
+                    item.status == ImportFinalStatus.sensitivePartial ||
+                    item.status == ImportFinalStatus.lookupFailed
+                ? TextButton(
+                    onPressed: _importing ? null : () {
+                      setState(() {
+                        _retryRows.add(item.row.rowNumber);
+                        _finished = false;
+                      });
+                      _executeImport();
+                    },
+                    child: const Text('إعادة المحاولة'),
+                  )
                 : null,
-          )),
+          )).toList(growable: false),
         )),
       ],
     )));
