@@ -39,7 +39,7 @@ void main() {
         body: SingleChildScrollView(
           child: ImportMatchDecisionList(
             items: items,
-            onLink: (_, __) => links++,
+            onLink: (_, _) => links++,
             onCreateNew: (_) => creates++,
             onSendForReview: (_) => reviews++,
             onSkip: (_) => skips++,
