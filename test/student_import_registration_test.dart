@@ -38,12 +38,18 @@ void main() {
         maxConcurrent: 5,
         findCandidates: ({required serviceId, required name, birthDate, phone}) async {
           if (name.endsWith('0')) return const [];
-          if (name.endsWith('1')) return const [StudentCandidate(
-            studentId: 'weak', displayName: 'مرشح ضعيف', matchStrength: 'weak')];
-          if (name.endsWith('2')) return const [StudentCandidate(
-            studentId: 'strong', displayName: 'مرشح قوي', matchStrength: 'strong')];
-          if (name.endsWith('3')) return const [StudentCandidate(
-            studentId: 'probable', displayName: 'مرشح محتمل', matchStrength: 'probable')];
+          if (name.endsWith('1')) {
+            return const [StudentCandidate(
+              studentId: 'weak', displayName: 'مرشح ضعيف', matchStrength: 'weak')];
+          }
+          if (name.endsWith('2')) {
+            return const [StudentCandidate(
+              studentId: 'strong', displayName: 'مرشح قوي', matchStrength: 'strong')];
+          }
+          if (name.endsWith('3')) {
+            return const [StudentCandidate(
+              studentId: 'probable', displayName: 'مرشح محتمل', matchStrength: 'probable')];
+          }
           throw StateError('lookup unavailable');
         },
       );
@@ -119,7 +125,7 @@ void main() {
       validRows: rows, serviceId: 'service',
       findCandidates: ({required serviceId, required name, birthDate, phone}) async => [
         StudentCandidate(
-          studentId: 'global-' + name, displayName: name,
+          studentId: 'global-$name', displayName: name,
           matchStrength: 'strong', existsInOtherService: true,
         ),
       ],
