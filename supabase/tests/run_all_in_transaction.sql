@@ -549,9 +549,9 @@ BEGIN
       v_candidate_ok :=
         v_candidate IS NOT NULL
         AND EXISTS (
-          SELECT 1 FROM pg_catalog.jsonb_array_elements(v_candidate) AS rows(candidate_row)
-          WHERE rows.candidate_row->>'student_id' = v_student_1::text
-            AND rows.candidate_row->>'exists_in_other_service' = 'true'
+          SELECT 1 FROM pg_catalog.jsonb_array_elements(v_candidate) AS candidate_rows(candidate_row)
+          WHERE candidate_rows.candidate_row->>'student_id' = v_student_1::text
+            AND candidate_rows.candidate_row->>'exists_in_other_service' = 'true'
         )
         AND v_candidate_keys = ARRAY[
           'age','already_in_service','birth_date_matches','display_name',
@@ -560,9 +560,9 @@ BEGIN
         ]::text[]
         AND NOT EXISTS (
           SELECT 1
-          FROM pg_catalog.jsonb_array_elements(v_candidate) AS rows(candidate_row)
+          FROM pg_catalog.jsonb_array_elements(v_candidate) AS candidate_rows(candidate_row)
           WHERE (SELECT array_agg(keys.key ORDER BY keys.key)
-                 FROM pg_catalog.jsonb_object_keys(rows.candidate_row) AS keys(key))
+                 FROM pg_catalog.jsonb_object_keys(candidate_rows.candidate_row) AS keys(key))
                 <> ARRAY[
                   'age','already_in_service','birth_date_matches','display_name',
                   'exists_in_other_service','match_score','match_strength',
