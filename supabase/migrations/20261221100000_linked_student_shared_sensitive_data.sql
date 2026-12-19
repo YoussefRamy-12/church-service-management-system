@@ -11,7 +11,7 @@ USING (
   OR EXISTS (
     SELECT 1
     FROM public.service_students ss
-    WHERE ss.student_id::text = student_sensitive_data.student_id
+    WHERE ss.student_id::text = student_sensitive_data.student_id::text
       AND ss.status <> 'rejected'
       AND (
         (SELECT private.is_overall_admin_for_service(ss.service_id))
@@ -60,6 +60,7 @@ AS $function$
 DECLARE
   v_actor uuid;
   v_student_id text;
+  v_student_id_data_type text;
   v_class_id uuid;
   v_proposed_class_id uuid;
   v_membership_status text;
@@ -151,18 +152,41 @@ BEGIN
     v_data := p_data;
   END IF;
 
+  -- The repository has historical text and UUID definitions for this key.
+  -- Detect the deployed type and bind it explicitly instead of assuming either.
+  SELECT c.data_type
+  INTO v_student_id_data_type
+  FROM information_schema.columns c
+  WHERE c.table_schema = 'public'
+    AND c.table_name = 'student_sensitive_data'
+    AND c.column_name = 'student_id';
+
+  IF v_student_id_data_type IS NULL THEN
+    RAISE EXCEPTION 'student_sensitive_data_student_id_column_missing';
+  END IF;
+
   -- Create the shared row only when absent. The unique student_id key serializes
   -- competing first writers; the subsequent row lock serializes all field merges.
-  INSERT INTO public.student_sensitive_data (student_id)
-  VALUES (v_student_id)
-  ON CONFLICT (student_id) DO NOTHING;
+  IF v_student_id_data_type = 'uuid' THEN
+    EXECUTE
+      'INSERT INTO public.student_sensitive_data (student_id)
+       VALUES ($1::uuid)
+       ON CONFLICT (student_id) DO NOTHING'
+    USING v_student_id;
+  ELSE
+    EXECUTE
+      'INSERT INTO public.student_sensitive_data (student_id)
+       VALUES ($1)
+       ON CONFLICT (student_id) DO NOTHING'
+    USING v_student_id;
+  END IF;
 
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   v_created := (v_rows = 1);
 
   PERFORM 1
   FROM public.student_sensitive_data sd
-  WHERE sd.student_id = v_student_id
+  WHERE sd.student_id::text = v_student_id
   FOR UPDATE;
 
   FOREACH v_column IN ARRAY v_whitelist LOOP
@@ -205,7 +229,7 @@ BEGIN
       v_integer := v_numeric::integer;
 
       EXECUTE pg_catalog.format(
-        'SELECT %I IS NULL FROM public.student_sensitive_data WHERE student_id = $1',
+        'SELECT %I IS NULL FROM public.student_sensitive_data WHERE student_id::text = $1',
         v_column
       )
       INTO v_is_empty
@@ -220,7 +244,7 @@ BEGIN
         EXECUTE pg_catalog.format(
           'UPDATE public.student_sensitive_data
              SET %I = $1, updated_at = pg_catalog.now()
-           WHERE student_id = $2',
+           WHERE student_id::text = $2',
           v_column
         )
         USING v_integer, v_student_id;
@@ -249,7 +273,7 @@ BEGIN
     EXECUTE pg_catalog.format(
       'SELECT %1$I IS NULL OR pg_catalog.btrim(%1$I, E' \t\n\r\f') = $2
          FROM public.student_sensitive_data
-        WHERE student_id = $1',
+        WHERE student_id::text = $1',
       v_column
     )
     INTO v_is_empty
