@@ -314,9 +314,11 @@ class _ImportStudentsExcelPageState
           );
     if (accepted != true || !mounted) return;
     setState(() => _importing = true);
+    final onlineStudentRepository = ref.read(onlineStudentRepositoryProvider);
     final repository = CallbackImportExecutionRepository(
       register: ref.read(registerServiceStudentV3Provider),
       upsertSensitive: ref.read(upsertStudentSensitiveDataProvider),
+      mergeSensitive: onlineStudentRepository.mergeLinkedStudentSensitiveData,
     );
     final alreadyInService = {
       for (final item in _matchClassification!.alreadyInService) item.row.rowNumber,

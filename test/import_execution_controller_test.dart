@@ -1,12 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:church_service_management_system/features/students/domain/entities/student_candidate.dart';
 import 'package:church_service_management_system/features/students/domain/entities/student_import_registration.dart';
+import 'package:church_service_management_system/features/students/domain/entities/linked_student_sensitive_merge_result.dart';
 import 'package:church_service_management_system/features/students/services/excel_student_import_service.dart';
 import 'package:church_service_management_system/features/students/services/import_execution_controller.dart';
 
 class FakeImportRepository implements ImportExecutionRepository {
   int registerCalls = 0;
   int sensitiveCalls = 0;
+  int mergeCalls = 0;
+  final List<Map<String, dynamic>> mergedData = [];
+  bool failMerge = false;
+  List<String> filledColumns = const ['father_job'];
   final List<String> keys = [];
   final Set<String> failingNames = {};
   bool failSensitive = false;
@@ -56,14 +61,30 @@ class FakeImportRepository implements ImportExecutionRepository {
     sensitiveCalls++;
     if (failSensitive) throw StateError('sensitive write failed');
   }
+
+  @override
+  Future<LinkedStudentSensitiveMergeResult> mergeLinkedStudentSensitiveData(
+    String serviceId,
+    String membershipId,
+    Map<String, dynamic> data,
+  ) async {
+    mergeCalls++;
+    mergedData.add(Map<String, dynamic>.from(data));
+    if (failMerge) throw StateError('sensitive merge failed');
+    return LinkedStudentSensitiveMergeResult(
+      created: false,
+      filledColumns: filledColumns,
+      skippedColumns: const [],
+    );
+  }
 }
 
-ParsedStudentRow row(int number, {bool valid = true, String? name}) => ParsedStudentRow(
+ParsedStudentRow row(int number, {bool valid = true, String? name, Map<String, dynamic>? sensitiveData}) => ParsedStudentRow(
   rowNumber: number,
   name: name ?? 'طالب $number',
   birthDate: DateTime(2014, 3, 1),
   grade: 'الخامس',
-  sensitiveData: const {'father_job': 'مهندس'},
+  sensitiveData: sensitiveData ?? const {'father_job': 'مهندس'},
   errors: valid ? const [] : const ['تاريخ الميلاد غير صالح'],
 );
 
@@ -86,6 +107,7 @@ void main() {
     expect(summary.validationErrors, hasLength(2));
     expect(fake.registerCalls, 13);
     expect(fake.sensitiveCalls, 13);
+    expect(fake.mergeCalls, 0);
     expect(summary.isReconciled, isTrue);
   });
 
@@ -103,7 +125,90 @@ void main() {
     expect(summary.linked, hasLength(13));
     expect(fake.registerCalls, 13);
     expect(fake.sensitiveCalls, 0);
+    expect(fake.mergeCalls, 13);
     expect(summary.isReconciled, isTrue);
+  });
+
+  test('linked-existing merge sends only non-empty values and never upserts', () async {
+    final rows = [row(1, sensitiveData: const {
+      'father_job': '  مهندس  ',
+      'mother_name': '   ',
+      'medical_notes': null,
+      'financial_status': 'طبيعي',
+    })];
+    final fake = FakeImportRepository()..filledColumns = const ['father_job', 'financial_status'];
+    final summary = await controller.execute(
+      rows: rows,
+      decisions: const {1: StudentRegistrationDecision.linkExisting},
+      candidateIds: const {1: 'global-1'},
+      skippedRows: {}, alreadyInServiceRows: {}, lookupFailures: const {},
+      serviceId: 'service', classId: 'class-1', importRunId: 'merge-values',
+      repository: fake,
+    );
+    expect(fake.mergeCalls, 1);
+    expect(fake.sensitiveCalls, 0);
+    expect(fake.mergedData.single, {
+      'father_job': '  مهندس  ',
+      'financial_status': 'طبيعي',
+    });
+    expect(summary.linked.single.message, 'تم دمج بيانات الطالب: 2 حقول');
+  });
+
+  test('linked-existing merge with no filled columns reports existing data', () async {
+    final rows = [row(1)];
+    final fake = FakeImportRepository()..filledColumns = const [];
+    final summary = await controller.execute(
+      rows: rows,
+      decisions: const {1: StudentRegistrationDecision.linkExisting},
+      candidateIds: const {1: 'global-1'},
+      skippedRows: {}, alreadyInServiceRows: {}, lookupFailures: const {},
+      serviceId: 'service', classId: 'class-1', importRunId: 'merge-empty',
+      repository: fake,
+    );
+    expect(summary.linked.single.message, 'بيانات الطالب موجودة بالفعل');
+    expect(fake.sensitiveCalls, 0);
+  });
+
+  test('linked merge failure is partial and retry merges without registering or upserting', () async {
+    final rows = [row(1)];
+    final fake = FakeImportRepository()..failMerge = true;
+    final decisions = const {1: StudentRegistrationDecision.linkExisting};
+    final first = await controller.execute(
+      rows: rows, decisions: decisions, candidateIds: const {1: 'global-1'},
+      skippedRows: {}, alreadyInServiceRows: {}, lookupFailures: const {},
+      serviceId: 'service', classId: 'class-1', importRunId: 'merge-retry',
+      repository: fake,
+    );
+    expect(first.sensitivePartial, hasLength(1));
+    expect(first.sensitivePartial.single.registration?.studentId, 'id-طالب 1');
+    expect(first.sensitivePartial.single.registration?.membershipId, 'membership-طالب 1');
+    expect(first.sensitivePartial.single.message, contains('تم ربط الطالب'));
+    fake.failMerge = false;
+    final retried = await controller.execute(
+      rows: rows, decisions: decisions, candidateIds: const {1: 'global-1'},
+      skippedRows: {}, alreadyInServiceRows: {}, lookupFailures: const {},
+      serviceId: 'service', classId: 'class-1', importRunId: 'merge-retry',
+      repository: fake, previousSummary: first, retryRows: {1},
+    );
+    expect(fake.registerCalls, 1);
+    expect(fake.mergeCalls, 2);
+    expect(fake.sensitiveCalls, 0);
+    expect(retried.linked, hasLength(1));
+    expect(retried.accountedRows, 1);
+  });
+
+  test('created-new import upserts sensitive data and never merges', () async {
+    final rows = [row(1)];
+    final fake = FakeImportRepository();
+    final summary = await controller.execute(
+      rows: rows, decisions: createDecisions(rows), candidateIds: const {},
+      skippedRows: {}, alreadyInServiceRows: {}, lookupFailures: const {},
+      serviceId: 'service', classId: 'class-1', importRunId: 'created-upsert',
+      repository: fake,
+    );
+    expect(summary.created, hasLength(1));
+    expect(fake.sensitiveCalls, 1);
+    expect(fake.mergeCalls, 0);
   });
 
   test('mixed outcomes, existing, skipped and undecided rows reconcile exactly', () async {

@@ -24,6 +24,10 @@ final remoteStudentRepositoryProvider = Provider<SupabaseStudentRepository>((
   return SupabaseStudentRepository(ref.watch(supabaseClientProvider));
 });
 
+final onlineStudentRepositoryProvider = Provider<OnlineStudentRepository>((ref) {
+  return OnlineStudentRepository(ref.watch(supabaseClientProvider));
+});
+
 final studentRepositoryProvider = Provider<StudentRepository>((ref) {
   final offlineEnabled = ref.watch(offlineSyncEnabledProvider);
   if (!offlineEnabled) {

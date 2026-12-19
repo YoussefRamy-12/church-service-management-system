@@ -55,12 +55,49 @@ class _FakeServiceRepo implements ServiceRepository {
 }
 
 class _FakeStudentRepo implements StudentRepository {
+  bool failSensitiveRead = false;
+  SensitiveStudentData? sensitiveResult;
+  int updateCalls = 0;
+  SensitiveStudentData? lastSensitiveUpdate;
+
   @override
   Future<SensitiveStudentData?> getSensitiveData(
     String studentId, {
     String? serviceId,
     String? identityServiceId,
-  }) async => null;
+  }) async {
+    if (failSensitiveRead) throw StateError('read failed');
+    return sensitiveResult;
+  }
+
+  @override
+  Future<Student> updateStudent({
+    required String studentId,
+    required String name,
+    String? membershipId,
+    DateTime? birthDate,
+    String? phone,
+    String? school,
+    String? grade,
+    bool? isDeacon,
+    DateTime? enrollmentAt,
+    String? photoPath,
+    String? notes,
+    SensitiveStudentData? sensitiveData,
+  }) async {
+    updateCalls++;
+    lastSensitiveUpdate = sensitiveData;
+    return Student(
+      id: studentId,
+      membershipId: membershipId ?? 'membership-1',
+      serviceId: 'service-1',
+      name: name,
+      phone: phone,
+      school: school,
+      grade: grade,
+      approvalStatus: 'approved',
+    );
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -96,7 +133,7 @@ void main() {
     accountStatus: 'active',
   );
 
-  Widget buildTestApp(Student student) {
+  Widget buildTestApp(Student student, {_FakeStudentRepo? repository}) {
     return ProviderScope(
       overrides: [
         currentServantProfileProvider.overrideWith(
@@ -104,7 +141,7 @@ void main() {
         ),
         isSuperAdminProvider.overrideWith((ref) => false),
         serviceRepositoryProvider.overrideWithValue(_FakeServiceRepo()),
-        studentRepositoryProvider.overrideWithValue(_FakeStudentRepo()),
+        studentRepositoryProvider.overrideWithValue(repository ?? _FakeStudentRepo()),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -143,6 +180,47 @@ void main() {
     await tester.tap(find.byKey(const Key('student_overflow_menu')));
     await tester.pumpAndSettle();
     expect(find.text('أرشفة عضوية التلميذ'), findsOneWidget);
+  });
+
+
+  testWidgets('successful empty sensitive read keeps missing-data labels', (tester) async {
+    final repository = _FakeStudentRepo();
+    await tester.pumpWidget(buildTestApp(approvedStudent, repository: repository));
+    await tester.pumpAndSettle();
+    expect(find.text('تعذر تحميل البيانات'), findsNothing);
+    expect(find.text('غير مسجل'), findsWidgets);
+  });
+
+  testWidgets('failed sensitive read displays load failure instead of missing data', (tester) async {
+    final repository = _FakeStudentRepo()..failSensitiveRead = true;
+    await tester.pumpWidget(buildTestApp(approvedStudent, repository: repository));
+    await tester.pumpAndSettle();
+    expect(find.text('تعذر تحميل البيانات'), findsWidgets);
+  });
+
+  testWidgets('non-owner edit saves membership fields and shows confidential refusal', (tester) async {
+    final repository = _FakeStudentRepo();
+    const linkedStudent = Student(
+      id: 'student-linked',
+      membershipId: 'membership-linked',
+      serviceId: 'service-1',
+      identityServiceId: 'service-2',
+      name: 'طالب مرتبط',
+      approvalStatus: 'approved',
+      currentClassId: 'class-1',
+    );
+    await tester.pumpWidget(buildTestApp(linkedStudent, repository: repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('student_edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(repository.updateCalls, 1);
+    expect(repository.lastSensitiveUpdate, isNull);
+    expect(
+      find.text('بيانات الأسرة والعنوان مسجلة من خدمة أخرى ولا يمكن تعديلها من هنا'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('pending student shows approve action for role that can approve', (tester) async {
