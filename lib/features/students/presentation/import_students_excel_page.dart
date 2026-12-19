@@ -467,6 +467,20 @@ class _ImportStudentsExcelPageState
     ]);
   }
 
+  String _messageForRow(ParsedStudentRow row) {
+    if (_messages[row.rowNumber] != null) return _messages[row.rowNumber]!;
+    if (_lookupErrors[row.rowNumber] != null) return 'تعذر البحث عن المطابقات: ' + _lookupErrors[row.rowNumber]!;
+    if (_skipped.contains(row.rowNumber)) return 'تم تخطي الصف بقرار المستخدم.';
+    if (_matchClassification?.alreadyInService.any((x) => x.row.rowNumber == row.rowNumber) == true) {
+      final item = _matchClassification!.alreadyInService.firstWhere((x) => x.row.rowNumber == row.rowNumber);
+      return 'الطالب مسجل بالفعل في هذه الخدمة باسم: ' + item.candidates.map((c) => c.displayName).join('، ');
+    }
+    if (_matchClassification?.needsDecision.any((x) => x.row.rowNumber == row.rowNumber) == true &&
+        !_decisions.containsKey(row.rowNumber)) return 'في انتظار قرار مسؤول الخدمة.';
+    if (row.errors.isNotEmpty) return row.errors.join(' • ');
+    return row.duplicateReason ?? '—';
+  }
+
   Widget _buildResultSummary() {
     final rows = _parseResult!.rows;
     final counts = <String, int>{
@@ -508,7 +522,7 @@ class _ImportStudentsExcelPageState
             };
           }).map((r) => ListTile(
             dense: true, title: Text(r.rowNumber.toString() + '. ' + r.name),
-            subtitle: Text(_messages[r.rowNumber] ?? _lookupErrors[r.rowNumber] ?? (r.errors.isNotEmpty ? r.errors.join(' • ') : r.duplicateReason ?? '—')),
+            subtitle: Text(_messageForRow(r)),
             trailing: (_outcomes[r.rowNumber] == 'technical' || _outcomes[r.rowNumber] == 'partial')
                 ? TextButton(onPressed: _importing ? null : () {
                     setState(() { _outcomes.remove(r.rowNumber); _finished = false; });
