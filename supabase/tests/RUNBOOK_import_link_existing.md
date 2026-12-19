@@ -7,7 +7,9 @@ transaction in the Supabase SQL editor; the final statement is ROLLBACK.
 
 ## Fixture values
 
-- `v_actor_id`: authenticated fixture user with access to destination service.
+- `v_actor_id`: platform super-admin fixture used for cross-service linking.
+- `v_unauthorized_actor_id`: authenticated user with no access to the other service.
+- `v_class_servant_actor_id`: class-servant fixture with destination-service access but no access to the unassigned class.
 - `v_destination_service_id`: service the new membership will belong to.
 - `v_other_service_id`: a different service, used to test foreign-class rejection.
 - `v_accessible_class_id`: class in destination service accessible to the actor.
@@ -27,6 +29,8 @@ BEGIN;
 DO $runbook$
 DECLARE
   v_actor_id uuid := '00000000-0000-0000-0000-000000000001';
+  v_unauthorized_actor_id uuid := '00000000-0000-0000-0000-000000000008';
+  v_class_servant_actor_id uuid := '00000000-0000-0000-0000-000000000009';
   v_destination_service_id uuid := '00000000-0000-0000-0000-000000000002';
   v_other_service_id uuid := '00000000-0000-0000-0000-000000000003';
   v_accessible_class_id uuid := '00000000-0000-0000-0000-000000000004';
@@ -63,7 +67,8 @@ BEGIN
     ) c WHERE c.student_id=v_existing_student_id
   ) THEN RAISE EXCEPTION 'authorized lookup did not return expected candidate'; END IF;
 
-  -- 2. Unauthorized service lookup is rejected.
+  -- 2. Unauthorized service lookup is rejected under a separate non-admin actor.
+  PERFORM set_config('request.jwt.claim.sub',v_unauthorized_actor_id::text,true);
   v_failed := false;
   BEGIN
     PERFORM * FROM public.find_student_candidates_v2(
@@ -72,6 +77,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'unauthorized service lookup was not rejected'; END IF;
+  PERFORM set_config('request.jwt.claim.sub',v_actor_id::text,true);
 
   -- 3. Candidate v2 has no private fields in its declared result contract.
   IF EXISTS (
@@ -117,7 +123,7 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'foreign-service class was not rejected'; END IF;
 
   -- 7. Class-servant with no access to a same-service class gets pending/proposed.
-  -- Run this assertion only when actor can access the service but not the unassigned class.
+  PERFORM set_config('request.jwt.claim.sub',v_class_servant_actor_id::text,true);
   v_result := public.register_service_student_v3(
     v_destination_service_id,'create_new',NULL,
     'Fixture Pending Class Student',DATE '2013-01-02','01000000002',NULL,NULL,
@@ -128,6 +134,7 @@ BEGIN
      OR v_result->>'effective_class_id' IS NOT NULL THEN
     RAISE EXCEPTION 'unauthorized class assignment was not forced pending: %',v_result;
   END IF;
+  PERFORM set_config('request.jwt.claim.sub',v_actor_id::text,true);
 
   -- 8. Already-in-destination membership is rejected.
   v_failed := false;
