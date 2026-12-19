@@ -1,5 +1,4 @@
 import 'package:uuid/uuid.dart';
-import 'package:uuid/enums.dart';
 
 enum StudentImportOutcome { createdNew, linkedExisting, sentForReview, unknown }
 enum StudentImportMembershipStatus { active, pending, unknown }
@@ -75,6 +74,6 @@ String studentImportIdempotencyKey({
   required String decision,
   String? existingStudentId,
 }) => const Uuid().v5(
-  Namespace.url,
+  Namespace.url.value,
   '$importRunId:$rowNumber:$decision:${existingStudentId ?? ''}',
 );
