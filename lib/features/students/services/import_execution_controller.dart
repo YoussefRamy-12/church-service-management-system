@@ -200,7 +200,8 @@ class ImportExecutionController {
         }
         continue;
       }
-      if (old != null && !retryRows.contains(number)) {
+      if (old != null && !retryRows.contains(number) &&
+          !(old.status == ImportFinalStatus.waitingForDecision && decisions.containsKey(number))) {
         results.add(old);
         continue;
       }
