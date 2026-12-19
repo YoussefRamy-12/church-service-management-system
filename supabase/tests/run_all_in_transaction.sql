@@ -570,7 +570,7 @@ BEGIN
                 ]::text[]
         );
 
-      SELECT NOT EXISTS (
+      SELECT v_candidate IS NOT NULL AND NOT EXISTS (
         SELECT 1
         FROM public.services svc
         WHERE svc.id <> v_service_a
