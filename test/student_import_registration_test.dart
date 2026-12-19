@@ -95,6 +95,41 @@ void main() {
     expect(changedDecision, isNot(first));
   });
 
+  test('13 rows with no usable candidates are all ready to create', () async {
+    final rows = List.generate(13, (i) => ParsedStudentRow(
+      rowNumber: i + 2, name: 'طالب جديد $i',
+      birthDate: DateTime(2014, 1, 1), grade: 'الخامس',
+    ));
+    final result = await const ExcelStudentImportService().classifyCandidateMatchesV2(
+      validRows: rows, serviceId: 'service',
+      findCandidates: ({required serviceId, required name, birthDate, phone}) async => const [],
+    );
+    expect(result.readyToCreate, hasLength(13));
+    expect(result.needsDecision, isEmpty);
+    expect(result.alreadyInService, isEmpty);
+    expect(result.lookupFailures, isEmpty);
+  });
+
+  test('13 cross-service strong matches all require explicit leader decisions', () async {
+    final rows = List.generate(13, (i) => ParsedStudentRow(
+      rowNumber: i + 2, name: 'طالب موجود $i',
+      birthDate: DateTime(2014, 1, 1), grade: 'الخامس',
+    ));
+    final result = await const ExcelStudentImportService().classifyCandidateMatchesV2(
+      validRows: rows, serviceId: 'service',
+      findCandidates: ({required serviceId, required name, birthDate, phone}) async => [
+        StudentCandidate(
+          studentId: 'global-' + name, displayName: name,
+          matchStrength: 'strong', existsInOtherService: true,
+        ),
+      ],
+    );
+    expect(result.needsDecision, hasLength(13));
+    expect(result.readyToCreate, isEmpty);
+    expect(result.alreadyInService, isEmpty);
+    expect(result.needsDecision.every((row) => row.candidates.single.existsInOtherService), isTrue);
+  });
+
   test('v3 result decodes outcome and pending membership distinctly', () {
     final result = StudentImportRegistrationResult.fromMap({
       'outcome': 'linked_existing', 'membership_status': 'pending',
