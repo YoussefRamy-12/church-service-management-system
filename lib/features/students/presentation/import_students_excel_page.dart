@@ -67,6 +67,9 @@ class _ImportStudentsExcelPageState
   final Set<int> _skipped = {};
   final Map<int, String> _messages = {};
   final Map<int, String> _outcomes = {};
+  final Map<int, String> _membershipStatuses = {};
+  final Map<int, String?> _effectiveClassIds = {};
+  final Map<int, String?> _studentIds = {};
   final Map<int, String> _lookupErrors = {};
   bool _finished = false;
 
@@ -176,7 +179,8 @@ class _ImportStudentsExcelPageState
         _parsingFile = true;
         _matchClassification = null;
         _decisions.clear(); _candidateIds.clear(); _skipped.clear();
-        _messages.clear(); _outcomes.clear(); _lookupErrors.clear(); _finished = false;
+        _messages.clear(); _outcomes.clear(); _membershipStatuses.clear();
+        _effectiveClassIds.clear(); _studentIds.clear(); _lookupErrors.clear(); _finished = false;
       });
 
       // Duplicate detection is scoped to the destination class. Replacement
@@ -323,13 +327,15 @@ class _ImportStudentsExcelPageState
           status: 'active', classId: _selectedClassId!, proposedClassId: null,
           notes: row.generalNotes, idempotencyKey: key, importRunId: _importRunId,
         );
-        _outcomes[number] = result.membershipStatus == StudentImportMembershipStatus.pending
-            ? 'pending' : switch (result.outcome) {
-                StudentImportOutcome.createdNew => 'created',
-                StudentImportOutcome.linkedExisting => 'linked',
-                StudentImportOutcome.sentForReview => 'review',
-                StudentImportOutcome.unknown => 'technical',
-              };
+        _membershipStatuses[number] = result.membershipStatus.name;
+        _effectiveClassIds[number] = result.effectiveClassId;
+        _studentIds[number] = result.studentId;
+        _outcomes[number] = switch (result.outcome) {
+          StudentImportOutcome.createdNew => result.membershipStatus == StudentImportMembershipStatus.pending ? 'pending' : 'created',
+          StudentImportOutcome.linkedExisting => result.membershipStatus == StudentImportMembershipStatus.pending ? 'pending' : 'linked',
+          StudentImportOutcome.sentForReview => 'review',
+          StudentImportOutcome.unknown => 'technical',
+        };
         _messages[number] = result.membershipStatus == StudentImportMembershipStatus.pending
             ? 'تم التسجيل، لكن العضوية بانتظار الاعتماد وليست نشطة في الفصل.'
             : switch (result.outcome) {
@@ -368,6 +374,9 @@ class _ImportStudentsExcelPageState
             Text('الصف ' + item.row.rowNumber.toString() + ': ' + item.row.name,
               style: const TextStyle(fontWeight: FontWeight.w800)),
             Text('الفصل: ' + (item.row.className ?? 'الفصل المحدد') + ' • المرحلة: ' + (item.row.grade ?? '—')),
+            Text('المدرسة: ' + (item.row.school ?? '—') + ' • شماس: ' + (item.row.isDeacon ? 'نعم' : 'لا')),
+            Text('تاريخ الالتحاق: ' + (item.row.enrollmentDate?.toIso8601String().split('T').first ?? 'اليوم')),
+            if (item.row.generalNotes != null && item.row.generalNotes!.trim().isNotEmpty) Text('ملاحظات: ' + item.row.generalNotes!),
             Text('تاريخ الميلاد: ' + (item.row.birthDate?.toIso8601String().split('T').first ?? '—') + ' • الهاتف: ' + (item.row.phone ?? '—')),
             ...item.candidates.map((candidate) {
               final similarity = candidate.nameSimilarity <= 1
