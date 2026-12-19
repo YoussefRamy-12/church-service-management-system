@@ -375,6 +375,66 @@ class _ImportStudentsExcelPageState
     });
   }
 
+  Future<void> _retryCandidateLookup(ParsedStudentRow row) async {
+    if (_importing) return;
+    setState(() => _importing = true);
+    try {
+      final candidates = await ref.read(findStudentCandidatesV2Provider)(
+        serviceId: widget.serviceId, name: row.name,
+        birthDate: row.birthDate, phone: row.phone,
+      );
+      final old = _matchClassification!;
+      final inService = candidates.where((candidate) => candidate.alreadyInService).toList();
+      final usable = candidates.where((candidate) =>
+        candidate.matchStrength == 'strong' || candidate.matchStrength == 'probable').toList();
+      final needsDecision = [...old.needsDecision.where((item) => item.row.rowNumber != row.rowNumber)];
+      final already = [...old.alreadyInService.where((item) => item.row.rowNumber != row.rowNumber)];
+      final ready = [...old.readyToCreate.where((item) => item.rowNumber != row.rowNumber)];
+      if (inService.isNotEmpty) {
+        already.add(ExcelNeedsReviewRow(row: row, candidates: inService));
+        _decisions.remove(row.rowNumber);
+      } else if (usable.isNotEmpty) {
+        needsDecision.add(ExcelNeedsReviewRow(row: row, candidates: usable));
+        _decisions.remove(row.rowNumber);
+      } else {
+        ready.add(row);
+        _decisions[row.rowNumber] = StudentRegistrationDecision.createNew;
+      }
+      final updated = ExcelV2MatchClassification(
+        readyToCreate: ready, needsDecision: needsDecision,
+        alreadyInService: already, lookupFailures: {
+          for (final entry in old.lookupFailures.entries)
+            if (entry.key != row.rowNumber) entry.key: entry.value,
+        },
+      );
+      final previous = _runSummary;
+      final previousRows = previous?.results ?? const <ImportRowResult>[];
+      final nextRows = previousRows.map((item) {
+        if (item.row.rowNumber != row.rowNumber) return item;
+        if (inService.isNotEmpty) {
+          return ImportRowResult(row: row, status: ImportFinalStatus.alreadyInService,
+            message: 'الطالب مسجل بالفعل في هذه الخدمة باسم: ${inService.map((candidate) => candidate.displayName).join('، ')}');
+        }
+        return ImportRowResult(row: row, status: ImportFinalStatus.waitingForDecision,
+          message: usable.isNotEmpty ? 'تم تحديث المطابقات. اختر القرار المناسب.' : 'لم تظهر مطابقة قوية أو محتملة؛ الصف جاهز لإنشاء طالب جديد.');
+      }).toList();
+      if (previous != null) {
+        _runSummary = ImportRunSummary(totalRows: previous.totalRows, results: nextRows);
+      }
+      setState(() {
+        _matchClassification = updated;
+        _lookupErrors.remove(row.rowNumber);
+        _importing = false;
+        _finished = false;
+      });
+    } catch (error) {
+      setState(() {
+        _lookupErrors[row.rowNumber] = error.toString();
+        _importing = false;
+      });
+    }
+  }
+
   Widget _buildDecisionList() {
     final classification = _matchClassification!;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -446,11 +506,15 @@ class _ImportStudentsExcelPageState
                     item.status == ImportFinalStatus.lookupFailed
                 ? TextButton(
                     onPressed: _importing ? null : () {
-                      setState(() {
-                        _retryRows.add(item.row.rowNumber);
-                        _finished = false;
-                      });
-                      _executeImport();
+                      if (item.status == ImportFinalStatus.lookupFailed) {
+                        _retryCandidateLookup(item.row);
+                      } else {
+                        setState(() {
+                          _retryRows.add(item.row.rowNumber);
+                          _finished = false;
+                        });
+                        _executeImport();
+                      }
                     },
                     child: const Text('إعادة المحاولة'),
                   )
