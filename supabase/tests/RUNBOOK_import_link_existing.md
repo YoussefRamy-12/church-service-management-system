@@ -7,7 +7,7 @@ transaction in the Supabase SQL editor; the final statement is ROLLBACK.
 
 ## Fixture values
 
-- `v_actor_id`: platform super-admin fixture used for cross-service linking.
+- Phase 1 fixtures: the original transaction uses a super-admin actor.
 - `v_unauthorized_actor_id`: authenticated user with no access to the other service.
 - `v_class_servant_actor_id`: class-servant fixture with destination-service access but no access to the unassigned class.
 - `v_destination_service_id`: service the new membership will belong to.
@@ -17,9 +17,7 @@ transaction in the Supabase SQL editor; the final statement is ROLLBACK.
 - `v_foreign_class_id`: class in the other service.
 - `v_existing_student_id`: global student with a matching name/DOB/phone and no membership in destination service.
 - `v_name`, `v_birth_date`, `v_phone`: values that produce a candidate score >= 60 for that student.
-- The actor must be a platform super-admin for the cross-service link tests below. The current
-  `private.enforce_verified_student_membership_link` trigger still restricts cross-service
-  membership inserts to super-admins; v3 does not silently bypass that existing restriction.
+- Phase 1.1 fixtures below separately exercise overall leaders, class servants, other-service servants, and super-admins.
 
 ## Transactional assertions
 
@@ -180,6 +178,147 @@ $runbook$;
 
 ROLLBACK;
 ```
+
+
+## Phase 1.1 — trigger authorization tests
+
+Run this second block in the same disposable environment. Use five authenticated actors:
+an overall leader of the destination service, a class servant assigned to the target class,
+a class servant assigned to a different class in the same service, a servant belonging only
+to a different service, and a platform super-admin. The four linked students must be global
+identities owned by another service and have no membership in the destination service.
+Use unique matching names/DOB/phones that score at least 60.
+
+```sql
+BEGIN;
+
+DO $phase_11$
+DECLARE
+  v_overall_leader uuid := '10000000-0000-0000-0000-000000000001';
+  v_target_class_servant uuid := '10000000-0000-0000-0000-000000000002';
+  v_other_class_servant uuid := '10000000-0000-0000-0000-000000000003';
+  v_other_service_servant uuid := '10000000-0000-0000-0000-000000000004';
+  v_super_admin uuid := '10000000-0000-0000-0000-000000000005';
+  v_destination_service uuid := '20000000-0000-0000-0000-000000000001';
+  v_other_service uuid := '20000000-0000-0000-0000-000000000002';
+  v_target_class uuid := '30000000-0000-0000-0000-000000000001';
+  v_other_class uuid := '30000000-0000-0000-0000-000000000002';
+  v_student_overall uuid := '40000000-0000-0000-0000-000000000001';
+  v_student_class uuid := '40000000-0000-0000-0000-000000000002';
+  v_student_wrong_class uuid := '40000000-0000-0000-0000-000000000003';
+  v_student_other_service uuid := '40000000-0000-0000-0000-000000000004';
+  v_student_super uuid := '40000000-0000-0000-0000-000000000005';
+  v_enrollment timestamptz := now();
+  v_failed boolean;
+  v_result jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.role','authenticated',true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+
+  -- (a) Overall leader can link a cross-service identity.
+  PERFORM set_config('request.jwt.claim.sub',v_overall_leader::text,true);
+  v_result := public.register_service_student_v3(
+    v_destination_service,'link_existing',v_student_overall,
+    'Fixture Overall Link',DATE '2012-01-01','01011111111',NULL,NULL,'Grade 5',false,
+    v_enrollment,'active',gen_random_uuid(),v_target_class,NULL,NULL,NULL
+  );
+  IF v_result->>'outcome' <> 'linked_existing' THEN
+    RAISE EXCEPTION 'overall leader link failed: %',v_result;
+  END IF;
+
+  -- (b) Class servant assigned to the target class can link.
+  PERFORM set_config('request.jwt.claim.sub',v_target_class_servant::text,true);
+  v_result := public.register_service_student_v3(
+    v_destination_service,'link_existing',v_student_class,
+    'Fixture Target Class Link',DATE '2012-02-02','01022222222',NULL,NULL,'Grade 5',false,
+    v_enrollment,'active',gen_random_uuid(),v_target_class,NULL,NULL,NULL
+  );
+  IF v_result->>'outcome' <> 'linked_existing' THEN
+    RAISE EXCEPTION 'target class servant link failed: %',v_result;
+  END IF;
+
+  -- (c) Class servant of another class is rejected, not downgraded to pending.
+  PERFORM set_config('request.jwt.claim.sub',v_other_class_servant::text,true);
+  v_failed := false;
+  BEGIN
+    PERFORM public.register_service_student_v3(
+      v_destination_service,'link_existing',v_student_wrong_class,
+      'Fixture Wrong Class Link',DATE '2012-03-03','01033333333',NULL,NULL,'Grade 5',false,
+      v_enrollment,'active',gen_random_uuid(),v_target_class,NULL,NULL,NULL
+    );
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'servant of another class was not rejected'; END IF;
+
+  -- (d) Servant of another service cannot link into the destination service.
+  PERFORM set_config('request.jwt.claim.sub',v_other_service_servant::text,true);
+  v_failed := false;
+  BEGIN
+    PERFORM public.register_service_student_v3(
+      v_destination_service,'link_existing',v_student_other_service,
+      'Fixture Other Service Link',DATE '2012-04-04','01044444444',NULL,NULL,'Grade 5',false,
+      v_enrollment,'active',gen_random_uuid(),v_target_class,NULL,NULL,NULL
+    );
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'different-service servant was not rejected'; END IF;
+
+  -- (e) Direct INSERT by an overall leader remains rejected by the trigger.
+  PERFORM set_config('request.jwt.claim.sub',v_overall_leader::text,true);
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.service_students(
+      student_id,service_id,class_id,enrollment_date,status,school,grade,is_deacon
+    ) VALUES (
+      v_student_wrong_class,v_destination_service,v_target_class,
+      v_enrollment,'active','Direct insert test','Grade 5',false
+    );
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'overall leader direct insert unexpectedly succeeded'; END IF;
+
+  -- (g) A client-set custom GUC is not a trusted verification signal.
+  -- Even a correctly shaped-looking value cannot create the real v3 call stack.
+  PERFORM set_config(
+    'app.__csm_internal_verified_cross_service_link_9d7c41a8f2b64e3a',
+    jsonb_build_object(
+      'actor_id',v_overall_leader,
+      'student_id',v_student_wrong_class,
+      'service_id',v_destination_service
+    )::text,
+    true
+  );
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.service_students(
+      student_id,service_id,class_id,enrollment_date,status,school,grade,is_deacon
+    ) VALUES (
+      v_student_wrong_class,v_destination_service,v_target_class,
+      v_enrollment,'active','Forged setting test','Grade 5',false
+    );
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'client-set signal bypassed trigger'; END IF;
+
+  -- (f) Super-admin linking remains allowed.
+  PERFORM set_config('request.jwt.claim.sub',v_super_admin::text,true);
+  v_result := public.register_service_student_v3(
+    v_destination_service,'link_existing',v_student_super,
+    'Fixture Super Admin Link',DATE '2012-05-05','01055555555',NULL,NULL,'Grade 5',false,
+    v_enrollment,'active',gen_random_uuid(),v_target_class,NULL,NULL,NULL
+  );
+  IF v_result->>'outcome' <> 'linked_existing' THEN
+    RAISE EXCEPTION 'super-admin link behavior changed: %',v_result;
+  END IF;
+END;
+$phase_11$;
+
+ROLLBACK;
+```
+
+All placeholder UUIDs and names must be replaced with real fixture values and role assignments
+in a disposable database. The direct-insert tests deliberately use the overall leader's
+permitted target-service class so that RLS does not mask the trigger assertion.
 
 ## Notes
 
