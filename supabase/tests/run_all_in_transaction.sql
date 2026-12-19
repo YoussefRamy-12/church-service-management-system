@@ -157,6 +157,8 @@ BEGIN
   FROM public.students s
   WHERE s.service_id <> v_service_a
     AND s.birth_date IS NOT NULL
+    AND s.normalized_name IS NOT NULL
+    AND pg_catalog.char_length(s.normalized_name) >= 3
     AND NOT EXISTS (
       SELECT 1 FROM public.service_students ss
       WHERE ss.student_id = s.id AND ss.service_id = v_service_a
