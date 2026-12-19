@@ -40,6 +40,7 @@ DECLARE
   v_enrollment_date timestamptz := now();
   v_import_run_id uuid := gen_random_uuid();
   v_result jsonb;
+  v_link_result jsonb;
   v_replay jsonb;
   v_before jsonb;
   v_after jsonb;
@@ -83,15 +84,15 @@ BEGIN
 
   -- 4/5. Linking creates one membership and does not update/create a students row.
   SELECT to_jsonb(s) INTO v_before FROM public.students s WHERE s.id=v_existing_student_id;
-  v_result := public.register_service_student_v3(
+  v_link_result := public.register_service_student_v3(
     v_destination_service_id,'link_existing',v_existing_student_id,
     v_name,v_birth_date,v_phone,NULL,'Imported school','Grade 5',false,
     v_enrollment_date,'active',v_key,v_accessible_class_id,NULL,'Import test note',v_import_run_id
   );
-  IF v_result->>'outcome' <> 'linked_existing' THEN
-    RAISE EXCEPTION 'link outcome mismatch: %',v_result;
+  IF v_link_result->>'outcome' <> 'linked_existing' THEN
+    RAISE EXCEPTION 'link outcome mismatch: %',v_link_result;
   END IF;
-  v_membership_id := (v_result->>'membership_id')::uuid;
+  v_membership_id := (v_link_result->>'membership_id')::uuid;
   IF NOT EXISTS (SELECT 1 FROM public.service_students ss
     WHERE ss.id=v_membership_id AND ss.student_id=v_existing_student_id
       AND ss.service_id=v_destination_service_id) THEN
@@ -146,8 +147,8 @@ BEGIN
     v_name,v_birth_date,v_phone,NULL,'Imported school','Grade 5',false,
     v_enrollment_date,'active',v_key,v_accessible_class_id,NULL,'Import test note',v_import_run_id
   );
-  IF v_replay->>'membership_id' IS DISTINCT FROM v_result->>'membership_id'
-     OR v_replay->>'outcome' IS DISTINCT FROM v_result->>'outcome' THEN
+  IF v_replay->>'membership_id' IS DISTINCT FROM v_link_result->>'membership_id'
+     OR v_replay->>'outcome' IS DISTINCT FROM v_link_result->>'outcome' THEN
     RAISE EXCEPTION 'idempotent replay returned a different result';
   END IF;
 
