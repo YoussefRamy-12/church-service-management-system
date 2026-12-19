@@ -99,6 +99,67 @@ BEGIN
 END;
 $contract$;
 
+
+-- Import/link v3 static contract checks. Behavioral checks with authenticated
+-- identities and service fixtures are in RUNBOOK_import_link_existing.md.
+DO $import_link_contract$
+DECLARE
+  v_cols text[];
+  v_proc record;
+BEGIN
+  SELECT p.proargnames[5:15] INTO v_cols
+  FROM pg_catalog.pg_proc p
+  WHERE p.oid = 'public.find_student_candidates_v2(uuid,text,date,text)'::regprocedure;
+  IF v_cols IS DISTINCT FROM ARRAY[
+    'student_id','display_name','age','match_score','name_similarity',
+    'birth_date_matches','phone_matches','phone_last3','already_in_service',
+    'exists_in_other_service','match_strength'
+  ]::text[] THEN
+    RAISE EXCEPTION 'candidate v2 privacy-safe result contract mismatch: %',v_cols;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc p,
+      LATERAL pg_catalog.unnest(p.proargnames) AS a(arg_name)
+    WHERE p.oid='public.find_student_candidates_v2(uuid,text,date,text)'::regprocedure
+      AND a.arg_name IN (
+        'service_names','phone','birth_date','school','grade','photo_path',
+        'guardian_name','guardian_phone','medical_notes','confidential_notes'
+      )
+  ) THEN
+    RAISE EXCEPTION 'candidate v2 exposes a forbidden private field';
+  END IF;
+
+  SELECT p.prosecdef,p.proconfig INTO v_proc
+  FROM pg_catalog.pg_proc p
+  WHERE p.oid='public.find_student_candidates_v2(uuid,text,date,text)'::regprocedure;
+  IF NOT v_proc.prosecdef OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.unnest(v_proc.proconfig) AS u(setting)
+    WHERE setting='search_path=""'
+  ) THEN RAISE EXCEPTION 'candidate v2 must be SECURITY DEFINER with empty search_path'; END IF;
+
+  SELECT p.prosecdef,p.proconfig INTO v_proc
+  FROM pg_catalog.pg_proc p
+  WHERE p.oid='public.register_service_student_v3(uuid,text,uuid,text,date,text,text,text,text,boolean,timestamp with time zone,text,uuid,uuid,uuid,text,uuid)'::regprocedure;
+  IF NOT v_proc.prosecdef OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.unnest(v_proc.proconfig) AS u(setting)
+    WHERE setting='search_path=""'
+  ) THEN RAISE EXCEPTION 'registration v3 must be SECURITY DEFINER with empty search_path'; END IF;
+
+  IF pg_catalog.pg_get_function_result(
+    'public.register_service_student_v3(uuid,text,uuid,text,date,text,text,text,text,boolean,timestamp with time zone,text,uuid,uuid,uuid,text,uuid)'::regprocedure
+  ) <> 'jsonb' THEN
+    RAISE EXCEPTION 'registration v3 must return jsonb';
+  END IF;
+
+  IF pg_catalog.pg_get_functiondef(
+    'public.register_service_student_v3(uuid,text,uuid,text,date,text,text,text,text,boolean,timestamp with time zone,text,uuid,uuid,uuid,text,uuid)'::regprocedure
+  ) NOT ILIKE '%student_sensitive_data%' THEN
+    RAISE EXCEPTION 'registration v3 must document the sensitive-data import rule';
+  END IF;
+END;
+$import_link_contract$;
+
 ROLLBACK;
 
 -- Behavioral integration cases to run with authenticated service fixtures on the
