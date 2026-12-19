@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+import 'package:uuid/enums.dart';
 
 enum StudentImportOutcome { createdNew, linkedExisting, sentForReview, unknown }
 enum StudentImportMembershipStatus { active, pending, unknown }
@@ -26,7 +27,7 @@ class StudentImportRegistrationException implements Exception {
   final String? rawMessage;
   String get arabicMessage => code.arabicMessage;
   static StudentImportErrorCode mapMessage(String message) {
-    if (message.contains('class_not_in_service')) return StudentImportErrorCode.classNotInService;
+    if (message.contains('class_not_in_service') || message.contains('class_does_not_belong_to_service')) return StudentImportErrorCode.classNotInService;
     if (message.contains('student_already_in_service')) return StudentImportErrorCode.studentAlreadyInService;
     if (message.contains('candidate_no_longer_matches')) return StudentImportErrorCode.candidateNoLongerMatches;
     if (message.contains('verified_link_requires_overall_or_target_class_access')) return StudentImportErrorCode.verifiedLinkRequiresAccess;
@@ -74,6 +75,6 @@ String studentImportIdempotencyKey({
   required String decision,
   String? existingStudentId,
 }) => const Uuid().v5(
-  Uuid.NAMESPACE_URL,
+  Namespace.url,
   '$importRunId:$rowNumber:$decision:${existingStudentId ?? ''}',
 );
