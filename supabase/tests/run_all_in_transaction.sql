@@ -538,23 +538,38 @@ BEGIN
         true
       );
       EXECUTE 'SET LOCAL ROLE authenticated';
-      SELECT pg_catalog.to_jsonb(c) INTO v_candidate
+      SELECT pg_catalog.jsonb_agg(pg_catalog.to_jsonb(c))
+        INTO v_candidate
       FROM public.find_student_candidates_v2(
         v_service_a,v_name_1,v_dob_1,v_phone_1
-      ) c
-      WHERE c.student_id=v_student_1;
+      ) c;
       EXECUTE 'RESET ROLE';
 
-      SELECT array_agg(k ORDER BY k) INTO v_candidate_keys
-      FROM pg_catalog.jsonb_object_keys(v_candidate) AS k;
+      SELECT array_agg(keys.key ORDER BY keys.key) INTO v_candidate_keys
+      FROM pg_catalog.jsonb_object_keys(v_candidate->0) AS keys(key);
       v_candidate_ok :=
         v_candidate IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM pg_catalog.jsonb_array_elements(v_candidate) AS rows(candidate_row)
+          WHERE rows.candidate_row->>'student_id' = v_student_1::text
+            AND rows.candidate_row->>'exists_in_other_service' = 'true'
+        )
         AND v_candidate_keys = ARRAY[
           'age','already_in_service','birth_date_matches','display_name',
           'exists_in_other_service','match_score','match_strength',
           'name_similarity','phone_last3','phone_matches','student_id'
         ]::text[]
-        AND v_candidate->>'exists_in_other_service' = 'true';
+        AND NOT EXISTS (
+          SELECT 1
+          FROM pg_catalog.jsonb_array_elements(v_candidate) AS rows(candidate_row)
+          WHERE (SELECT array_agg(keys.key ORDER BY keys.key)
+                 FROM pg_catalog.jsonb_object_keys(rows.candidate_row) AS keys(key))
+                <> ARRAY[
+                  'age','already_in_service','birth_date_matches','display_name',
+                  'exists_in_other_service','match_score','match_strength',
+                  'name_similarity','phone_last3','phone_matches','student_id'
+                ]::text[]
+        );
 
       SELECT NOT EXISTS (
         SELECT 1
@@ -568,7 +583,7 @@ BEGIN
         INSERT INTO _import_link_runner_results VALUES ('candidate output contract and other-service flag','PASS');
       ELSE
         INSERT INTO _import_link_runner_results VALUES
-          ('candidate output contract and other-service flag','FAIL: candidate keys differ from contract or exists_in_other_service is not true');
+          ('candidate output contract and other-service flag','FAIL: candidate rows differ from the eleven-column contract or selected row lacks exists_in_other_service=true');
       END IF;
       IF v_no_other_service_names THEN
         INSERT INTO _import_link_runner_results VALUES ('candidate rows hide other service names','PASS');
