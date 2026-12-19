@@ -241,13 +241,13 @@ BEGIN
       CONTINUE;
     END IF;
 
-    v_text := pg_catalog.btrim(v_value #>> '{}');
+    v_text := pg_catalog.btrim(v_value #>> '{}', E' \t\n\r\f');
     IF v_text = '' THEN
       CONTINUE;
     END IF;
 
     EXECUTE pg_catalog.format(
-      'SELECT %1$I IS NULL OR pg_catalog.btrim(%1$I) = $2
+      'SELECT %1$I IS NULL OR pg_catalog.btrim(%1$I, E' \t\n\r\f') = $2
          FROM public.student_sensitive_data
         WHERE student_id = $1',
       v_column
@@ -260,14 +260,19 @@ BEGIN
       CONTINUE;
     END IF;
 
-    EXECUTE pg_catalog.format(
-      'UPDATE public.student_sensitive_data
-          SET %I = $1, updated_at = pg_catalog.now()
-        WHERE student_id = $2',
-      v_column
-    )
-    USING v_text, v_student_id;
-    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    BEGIN
+      EXECUTE pg_catalog.format(
+        'UPDATE public.student_sensitive_data
+            SET %I = $1, updated_at = pg_catalog.now()
+          WHERE student_id = $2',
+        v_column
+      )
+      USING v_text, v_student_id;
+      GET DIAGNOSTICS v_rows = ROW_COUNT;
+    EXCEPTION
+      WHEN check_violation THEN
+        v_rows := 0;
+    END;
 
     IF v_rows = 1 THEN
       v_filled_columns := pg_catalog.array_append(v_filled_columns, v_column);
