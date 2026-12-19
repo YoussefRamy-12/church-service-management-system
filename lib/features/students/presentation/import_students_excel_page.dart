@@ -428,7 +428,7 @@ class _ImportStudentsExcelPageState
         _finished = false;
       });
     } catch (error) {
-      setState(() {
+      if (mounted) setState(() {
         _lookupErrors[row.rowNumber] = error.toString();
         _importing = false;
       });
