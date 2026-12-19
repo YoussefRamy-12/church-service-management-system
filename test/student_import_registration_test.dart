@@ -49,7 +49,7 @@ void main() {
       );
       expect(result.readyToCreate.map((r) => r.rowNumber), containsAll([2, 3]));
       expect(result.needsDecision.map((r) => r.row.rowNumber), containsAll([4, 5]));
-      expect(result.lookupFailures.keys, [6]);
+      expect(result.lookupFailures.keys.toList(), [6]);
     });
 
     test('already-in-service candidate is separated and never treated as a link decision', () async {
