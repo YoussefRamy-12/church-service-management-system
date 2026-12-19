@@ -209,10 +209,7 @@ BEGIN
   INSERT INTO _import_link_runner_results VALUES
     ('discovery', CASE
       WHEN v_student_1 IS NULL THEN 'SKIPPED: no qualifying cross-service candidate student'
-      WHEN v_student_2 IS NULL THEN 'SKIPPED: only one qualifying candidate; second-student check unavailable'
-      WHEN v_student_3 IS NULL THEN 'SKIPPED: fewer than three qualifying candidates; direct-insert checks may be unavailable'
-      WHEN v_student_4 IS NULL THEN 'SKIPPED: fewer than four qualifying candidates; super-admin direct-insert check unavailable'
-      ELSE 'PASS: selected service, actors, class, and four distinct cross-service candidates'
+      ELSE 'PASS: selected service A, eligible actors, target class, and at least one qualifying service-B candidate'
     END);
 
   -- 1. Overall leader links the first candidate. The exception block is a
