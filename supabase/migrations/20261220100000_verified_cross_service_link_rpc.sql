@@ -24,8 +24,9 @@ BEGIN
   IF v_identity_service_id <> NEW.service_id THEN
     GET DIAGNOSTICS v_call_stack = PG_CONTEXT;
     v_verified_rpc :=
-      pg_catalog.position(
-        'function public.register_service_student_v3(' IN v_call_stack
+      pg_catalog.strpos(
+        v_call_stack,
+        'function public.register_service_student_v3('
       ) > 0;
 
     IF NOT (SELECT private.is_super_admin())
