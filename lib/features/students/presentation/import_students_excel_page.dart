@@ -69,7 +69,7 @@ class _ImportStudentsExcelPageState
   final Map<int, String> _outcomes = {};
   final Map<int, String> _membershipStatuses = {};
   final Map<int, String?> _effectiveClassIds = {};
-  final Map<int, String?> _studentIds = {};
+
   final Map<int, String> _lookupErrors = {};
   bool _finished = false;
 
@@ -180,11 +180,11 @@ class _ImportStudentsExcelPageState
         _matchClassification = null;
         _decisions.clear(); _candidateIds.clear(); _skipped.clear();
         _messages.clear(); _outcomes.clear(); _membershipStatuses.clear();
-        _effectiveClassIds.clear(); _studentIds.clear(); _lookupErrors.clear(); _finished = false;
+        _effectiveClassIds.clear(); _lookupErrors.clear(); _finished = false;
       });
 
-      // Duplicate detection is scoped to the destination class. Replacement
-      // intentionally ignores the old roster because it will be removed.
+      // Duplicate detection is scoped to the destination class. Destructive
+      // replacement mode is disabled because its legacy id contract is unsafe.
       final existing = _selectedClassId == null
           ? <Student>[]
           : await ref
@@ -333,7 +333,6 @@ class _ImportStudentsExcelPageState
         );
         _membershipStatuses[number] = result.membershipStatus.name;
         _effectiveClassIds[number] = result.effectiveClassId;
-        _studentIds[number] = result.studentId;
         _outcomes[number] = switch (result.outcome) {
           StudentImportOutcome.createdNew => result.membershipStatus == StudentImportMembershipStatus.pending ? 'pending' : 'created',
           StudentImportOutcome.linkedExisting => result.membershipStatus == StudentImportMembershipStatus.pending ? 'pending' : 'linked',
@@ -470,17 +469,32 @@ class _ImportStudentsExcelPageState
   }
 
   String _messageForRow(ParsedStudentRow row) {
-    if (_messages[row.rowNumber] != null) return _messages[row.rowNumber]!;
-    if (_lookupErrors[row.rowNumber] != null) return 'تعذر البحث عن المطابقات: ' + _lookupErrors[row.rowNumber]!;
-    if (_skipped.contains(row.rowNumber)) return 'تم تخطي الصف بقرار المستخدم.';
-    if (_matchClassification?.alreadyInService.any((x) => x.row.rowNumber == row.rowNumber) == true) {
+    final parts = <String>[];
+    final message = _messages[row.rowNumber];
+    if (message != null) {
+      parts.add(message);
+    } else if (_lookupErrors[row.rowNumber] != null) {
+      parts.add('تعذر البحث عن المطابقات: ' + _lookupErrors[row.rowNumber]!);
+    } else if (_skipped.contains(row.rowNumber)) {
+      parts.add('تم تخطي الصف بقرار المستخدم.');
+    } else if (_matchClassification?.alreadyInService.any((x) => x.row.rowNumber == row.rowNumber) == true) {
       final item = _matchClassification!.alreadyInService.firstWhere((x) => x.row.rowNumber == row.rowNumber);
-      return 'الطالب مسجل بالفعل في هذه الخدمة باسم: ' + item.candidates.map((c) => c.displayName).join('، ');
+      parts.add('الطالب مسجل بالفعل في هذه الخدمة باسم: ' + item.candidates.map((c) => c.displayName).join('، '));
+    } else if (_matchClassification?.needsDecision.any((x) => x.row.rowNumber == row.rowNumber) == true &&
+        !_decisions.containsKey(row.rowNumber)) {
+      parts.add('في انتظار قرار مسؤول الخدمة.');
+    } else if (row.errors.isNotEmpty) {
+      parts.add(row.errors.join(' • '));
+    } else {
+      parts.add(row.duplicateReason ?? '—');
     }
-    if (_matchClassification?.needsDecision.any((x) => x.row.rowNumber == row.rowNumber) == true &&
-        !_decisions.containsKey(row.rowNumber)) return 'في انتظار قرار مسؤول الخدمة.';
-    if (row.errors.isNotEmpty) return row.errors.join(' • ');
-    return row.duplicateReason ?? '—';
+    final membershipStatus = _membershipStatuses[row.rowNumber];
+    if (membershipStatus != null) {
+      parts.add('حالة العضوية: ' + (membershipStatus == 'pending' ? 'بانتظار الاعتماد' : membershipStatus == 'active' ? 'نشطة' : 'غير محددة'));
+    }
+    final effectiveClassId = _effectiveClassIds[row.rowNumber];
+    if (effectiveClassId != null) parts.add('الفصل الفعلي: ' + effectiveClassId);
+    return parts.join(' • ');
   }
 
   Widget _buildResultSummary() {
