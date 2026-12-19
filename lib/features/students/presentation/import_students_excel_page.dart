@@ -265,7 +265,7 @@ class _ImportStudentsExcelPageState
       return;
     }
     final byNumber = {for (final row in _parseResult!.rows) row.rowNumber: row};
-    final numbers = _decisions.keys.where((n) => !_skipped.contains(n) && !_outcomes.containsKey(n)).toList()..sort();
+    final numbers = _decisions.keys.where((n) => !_skipped.contains(n) && !const {'created', 'linked', 'review', 'pending'}.contains(_outcomes[n])).toList()..sort();
     if (numbers.isEmpty) { setState(() => _finished = true); return; }
     final accepted = await showDialog<bool>(
       context: context,
@@ -447,7 +447,8 @@ class _ImportStudentsExcelPageState
       'تم التخطي بقرار المستخدم': _skipped.length,
       'في انتظار القرار': _matchClassification?.needsDecision.where((x) => !_decisions.containsKey(x.row.rowNumber) && !_skipped.contains(x.row.rowNumber)).length ?? 0,
       'فشل البحث': _lookupErrors.length,
-      'أخطاء تقنية': _outcomes.values.where((v) => v == 'technical' || v == 'partial').length,
+      'تعذر حفظ البيانات الحساسة': _outcomes.values.where((v) => v == 'partial').length,
+      'أخطاء تقنية': _outcomes.values.where((v) => v == 'technical').length,
     };
     final accounted = counts.values.fold<int>(0, (a, b) => a + b);
     return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
@@ -464,7 +465,8 @@ class _ImportStudentsExcelPageState
               'تم ربط طالب موجود' => o == 'linked',
               'تم إرسالها للمراجعة' => o == 'review',
               'بانتظار الاعتماد' => o == 'pending',
-              'أخطاء تقنية' => o == 'technical' || o == 'partial',
+              'تعذر حفظ البيانات الحساسة' => o == 'partial',
+              'أخطاء تقنية' => o == 'technical',
               'أخطاء التحقق' => !r.isValid,
               'تم التخطي بقرار المستخدم' => _skipped.contains(r.rowNumber),
               'في انتظار القرار' => _matchClassification?.needsDecision.any((x) => x.row.rowNumber == r.rowNumber) == true && !_decisions.containsKey(r.rowNumber) && !_skipped.contains(r.rowNumber),
@@ -475,6 +477,12 @@ class _ImportStudentsExcelPageState
           }).map((r) => ListTile(
             dense: true, title: Text(r.rowNumber.toString() + '. ' + r.name),
             subtitle: Text(_messages[r.rowNumber] ?? _lookupErrors[r.rowNumber] ?? (r.errors.isNotEmpty ? r.errors.join(' • ') : r.duplicateReason ?? '—')),
+            trailing: (_outcomes[r.rowNumber] == 'technical' || _outcomes[r.rowNumber] == 'partial')
+                ? TextButton(onPressed: _importing ? null : () {
+                    setState(() { _outcomes.remove(r.rowNumber); _finished = false; });
+                    _executeImport();
+                  }, child: const Text('إعادة المحاولة'))
+                : null,
           )),
         )),
       ],
@@ -1142,66 +1150,6 @@ class _ImportStudentsExcelPageState
     );
   }
 
-  Widget _buildSuccessResultCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF059669).withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFF059669).withValues(alpha: 0.3),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(
-                Icons.check_circle_rounded,
-                color: Color(0xFF059669),
-                size: 28,
-              ),
-              SizedBox(width: 10),
-              Text(
-                'اكتملت عملية الاستيراد',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  color: Color(0xFF059669),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'تم استيراد $_successCount طالب إلى الفصل المحدد. راجع الصفوف التي ظهرت عليها أخطاء قبل إعادة المحاولة.',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-          if (_failedCount != null && _failedCount! > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'تم استبعاد $_failedCount صف لوجود تكرار أو أخطاء في البيانات.',
-                style: const TextStyle(fontSize: 13, color: Color(0xFFD97706)),
-              ),
-            ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF059669),
-                ),
-                child: const Text('العودة لقائمة الفصل'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildSectionHeader(String title, IconData icon) {
     return Padding(
