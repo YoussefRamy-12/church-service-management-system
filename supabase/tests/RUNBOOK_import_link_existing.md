@@ -322,10 +322,6 @@ permitted target-service class so that RLS does not mask the trigger assertion.
 
 ## Notes
 
-- This runbook requires a fixture actor with super-admin rights for cross-service linking because
-  the existing trigger `private.enforce_verified_student_membership_link` has not been weakened.
-- The unauthorized-class case requires a class-scoped servant who can access the destination
-  service but cannot access the selected class. A service overall leader/helper will correctly
-  receive an active membership instead.
-- Do not use real student data. The transaction is rolled back, but fixture IDs and test values
-  must still be from a disposable environment.
+- Phase 1 uses a super-admin fixture; Phase 1.1 separately verifies overall-leader and target-class-servant links through the verified RPC.
+- A class servant assigned to another class is rejected for `link_existing`; this differs from `create_new`, where an inaccessible requested class is converted to a pending proposal.
+- The trigger checks the real PL/pgSQL call stack for `register_service_student_v3`; custom GUC values are ignored. Do not use real student data. The transaction is rolled back, but fixture IDs and test values must still be from a disposable environment.
