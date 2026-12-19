@@ -173,7 +173,8 @@ BEGIN
   );
   IF v_trigger_definition NOT ILIKE '%GET DIAGNOSTICS%'
      OR v_trigger_definition NOT ILIKE '%PG_CONTEXT%'
-     OR v_trigger_definition NOT ILIKE '%public.register_service_student_v3(%' THEN
+     OR v_trigger_definition NOT ILIKE '%register_service_student_v3(%'
+     OR v_trigger_definition NOT ILIKE '%(public\.)?register_service_student_v3\(%' THEN
     RAISE EXCEPTION 'trigger does not verify the actual v3 PL/pgSQL call stack';
   END IF;
 
