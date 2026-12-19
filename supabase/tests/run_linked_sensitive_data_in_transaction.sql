@@ -277,13 +277,13 @@ BEGIN
     END IF;
 
     EXECUTE pg_catalog.format(
-      'SELECT %1$I IS NULL OR pg_catalog.btrim(%1$I, E' \t\n\r\f') = $2
+      'SELECT %1$I IS NULL OR pg_catalog.btrim(%1$I, $3) = $2
          FROM public.student_sensitive_data
         WHERE student_id::text = $1',
       v_column
     )
     INTO v_is_empty
-    USING v_student_id, '';
+    USING v_student_id, '', E' \t\n\r\f';
 
     IF NOT COALESCE(v_is_empty, false) THEN
       v_skipped_columns := pg_catalog.array_append(v_skipped_columns, v_column);
@@ -294,7 +294,7 @@ BEGIN
       EXECUTE pg_catalog.format(
         'UPDATE public.student_sensitive_data
             SET %I = $1, updated_at = pg_catalog.now()
-          WHERE student_id = $2',
+          WHERE student_id::text = $2',
         v_column
       )
       USING v_text, v_student_id;
