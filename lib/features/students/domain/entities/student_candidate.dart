@@ -1,4 +1,4 @@
-/// Candidate student returned by `find_student_candidates` RPC.
+/// Candidate student returned by the student candidate search RPCs.
 class StudentCandidate {
   const StudentCandidate({
     required this.studentId,
@@ -7,6 +7,12 @@ class StudentCandidate {
     this.serviceNames = const [],
     this.alreadyInService = false,
     this.matchScore = 0,
+    this.nameSimilarity = 0,
+    this.birthDateMatches = false,
+    this.phoneMatches = false,
+    this.phoneLast3,
+    this.existsInOtherService = false,
+    this.matchStrength = 'weak',
   });
 
   final String studentId;
@@ -15,6 +21,12 @@ class StudentCandidate {
   final List<String> serviceNames;
   final bool alreadyInService;
   final double matchScore;
+  final double nameSimilarity;
+  final bool birthDateMatches;
+  final bool phoneMatches;
+  final String? phoneLast3;
+  final bool existsInOtherService;
+  final String matchStrength;
 
   factory StudentCandidate.fromMap(Map<String, dynamic> map) {
     final rawServices = map['service_names'] ?? map['candidate_services'];
@@ -30,6 +42,12 @@ class StudentCandidate {
           (map['already_in_service'] ?? map['in_requested_service']) as bool? ??
               false,
       matchScore: ((map['match_score'] as num?) ?? 0).toDouble(),
+      nameSimilarity: ((map['name_similarity'] as num?) ?? 0).toDouble(),
+      birthDateMatches: map['birth_date_matches'] as bool? ?? false,
+      phoneMatches: map['phone_matches'] as bool? ?? false,
+      phoneLast3: map['phone_last3']?.toString(),
+      existsInOtherService: map['exists_in_other_service'] as bool? ?? false,
+      matchStrength: map['match_strength']?.toString() ?? 'weak',
     );
   }
 }
