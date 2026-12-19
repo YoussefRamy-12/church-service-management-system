@@ -24,7 +24,7 @@ BEGIN
   IF v_identity_service_id <> NEW.service_id THEN
     GET DIAGNOSTICS v_call_stack = PG_CONTEXT;
     v_verified_rpc :=
-      v_call_stack ~ 'PL/pgSQL function (public\\.)?register_service_student_v3\\(';
+      v_call_stack ~ 'PL/pgSQL function (public\.)?register_service_student_v3\(';
 
     IF NOT (SELECT private.is_super_admin())
        AND (
