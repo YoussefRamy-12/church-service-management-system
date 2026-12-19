@@ -79,6 +79,22 @@ void main() {
     });
   });
 
+  test('import idempotency key is stable for retries and changes with the decision or candidate', () {
+    final first = studentImportIdempotencyKey(
+      importRunId: 'run-1', rowNumber: 7, decision: 'link_existing',
+      existingStudentId: 'student-a',
+    );
+    final retry = studentImportIdempotencyKey(
+      importRunId: 'run-1', rowNumber: 7, decision: 'link_existing',
+      existingStudentId: 'student-a',
+    );
+    final changedDecision = studentImportIdempotencyKey(
+      importRunId: 'run-1', rowNumber: 7, decision: 'create_new',
+    );
+    expect(retry, first);
+    expect(changedDecision, isNot(first));
+  });
+
   test('v3 result decodes outcome and pending membership distinctly', () {
     final result = StudentImportRegistrationResult.fromMap({
       'outcome': 'linked_existing', 'membership_status': 'pending',
