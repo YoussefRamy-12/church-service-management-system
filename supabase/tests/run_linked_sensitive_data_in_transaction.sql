@@ -247,13 +247,13 @@ BEGIN
       CONTINUE;
     END IF;
 
-    v_text := pg_catalog.btrim(v_value #>> '{}');
+    v_text := pg_catalog.btrim(v_value #>> '{}', E' \t\n\r\f');
     IF v_text = '' THEN
       CONTINUE;
     END IF;
 
     EXECUTE pg_catalog.format(
-      'SELECT %1$I IS NULL OR pg_catalog.btrim(%1$I) = $2
+      'SELECT %1$I IS NULL OR pg_catalog.btrim(%1$I, E' \t\n\r\f') = $2
          FROM public.student_sensitive_data
         WHERE student_id = $1',
       v_column
@@ -266,14 +266,19 @@ BEGIN
       CONTINUE;
     END IF;
 
-    EXECUTE pg_catalog.format(
-      'UPDATE public.student_sensitive_data
-          SET %I = $1, updated_at = pg_catalog.now()
-        WHERE student_id = $2',
-      v_column
-    )
-    USING v_text, v_student_id;
-    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    BEGIN
+      EXECUTE pg_catalog.format(
+        'UPDATE public.student_sensitive_data
+            SET %I = $1, updated_at = pg_catalog.now()
+          WHERE student_id = $2',
+        v_column
+      )
+      USING v_text, v_student_id;
+      GET DIAGNOSTICS v_rows = ROW_COUNT;
+    EXCEPTION
+      WHEN check_violation THEN
+        v_rows := 0;
+    END;
 
     IF v_rows = 1 THEN
       v_filled_columns := pg_catalog.array_append(v_filled_columns, v_column);
@@ -300,7 +305,6 @@ REVOKE ALL ON FUNCTION public.merge_linked_student_sensitive_data(uuid, uuid, js
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.merge_linked_student_sensitive_data(uuid, uuid, jsonb)
   TO authenticated;
-
 
 CREATE TEMP TABLE _linked_sensitive_merge_results (
   check_name text NOT NULL,
@@ -382,8 +386,11 @@ BEGIN
       AND NOT EXISTS (
         SELECT 1
         FROM public.service_students ss
+        JOIN public.servant_profiles sp2
+          ON sp2.service_id = ss.service_id
+         AND sp2.auth_user_id = sp.auth_user_id
+         AND sp2.account_status::text = 'active'
         WHERE ss.student_id = v_student_id::uuid
-          AND ss.service_id = sp.service_id
           AND ss.status <> 'rejected'
       )
     ORDER BY sp.service_id, sp.auth_user_id
@@ -447,8 +454,11 @@ BEGIN
       AND NOT EXISTS (
         SELECT 1
         FROM public.service_students ss
+        JOIN public.servant_profiles sp2
+          ON sp2.service_id = ss.service_id
+         AND sp2.auth_user_id = sp.auth_user_id
+         AND sp2.account_status::text = 'active'
         WHERE ss.student_id = v_merge_student_id::uuid
-          AND ss.service_id = sp.service_id
           AND ss.status <> 'rejected'
       )
     ORDER BY sp.service_id, sp.auth_user_id
