@@ -20,7 +20,6 @@ import '../services/excel_student_import_service.dart';
 import '../services/import_execution_controller.dart';
 import 'add_student_page.dart';
 import 'import_match_decision_list.dart';
-import '../domain/entities/student_import_registration.dart';
 import 'student_providers.dart';
 import 'tours/students_tours.dart';
 
@@ -255,7 +254,7 @@ class _ImportStudentsExcelPageState
           grade: row.grade, classId: row.classId, className: row.className,
           isDeacon: row.isDeacon, photoPath: row.photoPath, generalNotes: row.generalNotes,
           sensitiveData: row.sensitiveData,
-          errors: [...row.errors, if (reason != null) reason],
+          errors: [...row.errors, ?reason],
           isDuplicate: row.isDuplicate, duplicateReason: row.duplicateReason,
         ));
       }
@@ -306,8 +305,7 @@ class _ImportStudentsExcelPageState
             context: context,
             builder: (ctx) => AlertDialog(
               title: const Text('تأكيد الاستيراد'),
-              content: Text('سيتم تنفيذ ' + numbers.length.toString() +
-                ' قرارًا محددًا فقط. الصفوف المنتظرة لن تُعالج.'),
+              content: Text('سيتم تنفيذ ${numbers.length} قرارًا محددًا فقط. الصفوف المنتظرة لن تُعالج.'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
                 FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
@@ -426,10 +424,12 @@ class _ImportStudentsExcelPageState
         _finished = false;
       });
     } catch (error) {
-      if (mounted) setState(() {
-        _lookupErrors[row.rowNumber] = error.toString();
-        _importing = false;
-      });
+      if (mounted) {
+        setState(() {
+          _lookupErrors[row.rowNumber] = error.toString();
+          _importing = false;
+        });
+      }
     }
   }
 
@@ -464,11 +464,6 @@ class _ImportStudentsExcelPageState
     ]);
   }
 
-  String _messageForRow(ParsedStudentRow row) {
-    final result = _runSummary?.results.where((r) => r.row.rowNumber == row.rowNumber).firstOrNull;
-    return result?.message ?? _messages[row.rowNumber] ??
-        _lookupErrors[row.rowNumber] ?? row.errors.join(' • ');
-  }
 
 
   Widget _buildResultSummary() {
