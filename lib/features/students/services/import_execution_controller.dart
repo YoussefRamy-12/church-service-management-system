@@ -208,17 +208,51 @@ class ImportExecutionController {
       if (retryRows.contains(number) && old?.status == ImportFinalStatus.sensitivePartial) {
         final registration = old!.registration;
         try {
-          if (registration == null || registration.outcome != StudentImportOutcome.linkedExisting || registration.studentId == null || registration.membershipId == null) {
-            throw StateError('Linked registration identifiers are missing.');
+          if (registration == null || registration.studentId == null) {
+            throw StateError('Student registration identifiers are missing.');
           }
-          final merged = await repository.mergeLinkedStudentSensitiveData(serviceId, registration.membershipId!, _nonEmptySensitiveValues(row.sensitiveData));
-          results.add(ImportRowResult(row: row, status: ImportFinalStatus.linked,
-            message: merged.filledColumns.isNotEmpty ? 'تم دمج بيانات الطالب: ${merged.filledColumns.length} حقول' : 'بيانات الطالب موجودة بالفعل',
-            registration: registration));
+          if (registration.outcome == StudentImportOutcome.linkedExisting) {
+            if (registration.membershipId == null) {
+              throw StateError('Linked membership identifier is missing.');
+            }
+            final merged = await repository.mergeLinkedStudentSensitiveData(
+              serviceId,
+              registration.membershipId!,
+              _nonEmptySensitiveValues(row.sensitiveData),
+            );
+            results.add(ImportRowResult(
+              row: row,
+              status: ImportFinalStatus.linked,
+              message: merged.filledColumns.isNotEmpty
+                  ? 'تم دمج بيانات الطالب: ${merged.filledColumns.length} حقول'
+                  : 'بيانات الطالب موجودة بالفعل',
+              registration: registration,
+            ));
+          } else if (registration.outcome == StudentImportOutcome.createdNew) {
+            await repository.upsertStudentSensitiveData(
+              registration.studentId!,
+              _nonEmptySensitiveValues(row.sensitiveData),
+            );
+            results.add(ImportRowResult(
+              row: row,
+              status: registration.membershipStatus == StudentImportMembershipStatus.pending
+                  ? ImportFinalStatus.pendingApproval
+                  : ImportFinalStatus.created,
+              message: 'تم حفظ البيانات الحساسة بنجاح.',
+              registration: registration,
+            ));
+          } else {
+            throw StateError('Unsupported partial import outcome.');
+          }
         } catch (_) {
-          results.add(ImportRowResult(row: row, status: ImportFinalStatus.sensitivePartial,
-            message: 'تم ربط الطالب لكن تعذر دمج البيانات السرية. يمكنك إعادة المحاولة.',
-            registration: registration));
+          results.add(ImportRowResult(
+            row: row,
+            status: ImportFinalStatus.sensitivePartial,
+            message: registration?.outcome == StudentImportOutcome.linkedExisting
+                ? 'تم ربط الطالب لكن تعذر دمج البيانات السرية. يمكنك إعادة المحاولة.'
+                : 'تم تسجيل الطالب لكن تعذر حفظ البيانات الحساسة. أعد محاولة الحفظ.',
+            registration: registration,
+          ));
         }
         continue;
       }

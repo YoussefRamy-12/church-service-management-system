@@ -26,6 +26,7 @@ import 'student_points_cards_export.dart';
 export 'widgets/student_edit_dialog.dart';
 
 enum _StudentAction { assignClass, archive }
+enum _SensitiveDataLoadState { loading, loaded, empty, failed }
 
 class StudentDetailsPage extends ConsumerStatefulWidget {
   const StudentDetailsPage({super.key, required this.student});
@@ -39,6 +40,7 @@ class StudentDetailsPage extends ConsumerStatefulWidget {
 class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
   late Student student;
   SensitiveStudentData? _sensitiveData;
+  _SensitiveDataLoadState _sensitiveDataLoadState = _SensitiveDataLoadState.loading;
   String? _studentClassName;
   String? _studentStageName;
   bool _downloadingPdf = false;
@@ -82,10 +84,19 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
             serviceId: student.serviceId,
             identityServiceId: student.identityServiceId,
           );
-      if (mounted && data != null) {
-        setState(() => _sensitiveData = data);
+      if (mounted) {
+        setState(() {
+          _sensitiveData = data;
+          _sensitiveDataLoadState = data == null
+              ? _SensitiveDataLoadState.empty
+              : _SensitiveDataLoadState.loaded;
+        });
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        setState(() => _sensitiveDataLoadState = _SensitiveDataLoadState.failed);
+      }
+    }
   }
 
   Future<void> _downloadStudentCardPdf() async {
@@ -164,6 +175,21 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
   String _date(DateTime? value) =>
       value == null ? 'غير محدد' : value.toLocal().toString().split(' ').first;
 
+  String _sensitiveValue(String? value, {required String missing}) {
+    if (_sensitiveDataLoadState == _SensitiveDataLoadState.failed) {
+      return 'تعذر تحميل البيانات';
+    }
+    final trimmed = value?.trim() ?? '';
+    return trimmed.isEmpty ? missing : trimmed;
+  }
+
+  Widget _sensitivePhoneRow(String label, String? phone) {
+    if (_sensitiveDataLoadState == _SensitiveDataLoadState.failed) {
+      return _row(label, 'تعذر تحميل البيانات');
+    }
+    return _phoneRow(label, phone);
+  }
+
   Future<void> _approve() async {
     final isOffline = ref.read(offlineSyncEnabledProvider);
     try {
@@ -207,6 +233,8 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
     if (result == null) return;
 
     final isOffline = ref.read(offlineSyncEnabledProvider);
+    final isNonOwningService = student.serviceId != student.identityServiceId;
+    final confidentialEditRefused = isNonOwningService && result.sensitiveData != null;
     try {
       final updated = await ref
           .read(studentRepositoryProvider)
@@ -222,21 +250,24 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
             enrollmentAt: result.enrollmentAt,
             photoPath: result.photoPath,
             notes: result.notes,
-            sensitiveData: result.sensitiveData,
+            sensitiveData: confidentialEditRefused ? null : result.sensitiveData,
           );
       if (!mounted) return;
       setState(() {
         student = updated;
-        if (result.sensitiveData != null) {
+        if (!confidentialEditRefused && result.sensitiveData != null) {
           _sensitiveData = result.sensitiveData;
+          _sensitiveDataLoadState = _SensitiveDataLoadState.loaded;
         }
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isOffline
-                ? 'تم حفظ التعديلات محليًا وسيتم مزامنتها.'
-                : 'تم حفظ التعديلات بنجاح.',
+            confidentialEditRefused
+                ? 'بيانات الأسرة والعنوان مسجلة من خدمة أخرى ولا يمكن تعديلها من هنا'
+                : (isOffline
+                    ? 'تم حفظ التعديلات محليًا وسيتم مزامنتها.'
+                    : 'تم حفظ التعديلات بنجاح.'),
           ),
         ),
       );
@@ -650,44 +681,40 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                   _section(context, 'العنوان', [
                     _row(
                       'العنوان الكامل',
-                      _sensitiveData?.fullAddress.isNotEmpty == true
-                          ? _sensitiveData!.fullAddress
-                          : 'غير محدد',
+                      _sensitiveValue(_sensitiveData?.fullAddress, missing: 'غير محدد'),
                     ),
-                    if (_sensitiveData?.addressBuilding != null)
-                      _row('رقم العقار', _sensitiveData!.addressBuilding!),
-                    if (_sensitiveData?.addressStreet != null)
-                      _row('الشارع', _sensitiveData!.addressStreet!),
-                    if (_sensitiveData?.addressFloor != null)
-                      _row('الدور', _sensitiveData!.addressFloor!),
-                    if (_sensitiveData?.addressApartment != null)
-                      _row('الشقة', _sensitiveData!.addressApartment!),
+                    if (_sensitiveData?.addressBuilding != null || _sensitiveDataLoadState == _SensitiveDataLoadState.failed)
+                      _row('رقم العقار', _sensitiveValue(_sensitiveData?.addressBuilding, missing: 'غير محدد')),
+                    if (_sensitiveData?.addressStreet != null || _sensitiveDataLoadState == _SensitiveDataLoadState.failed)
+                      _row('الشارع', _sensitiveValue(_sensitiveData?.addressStreet, missing: 'غير محدد')),
+                    if (_sensitiveData?.addressFloor != null || _sensitiveDataLoadState == _SensitiveDataLoadState.failed)
+                      _row('الدور', _sensitiveValue(_sensitiveData?.addressFloor, missing: 'غير محدد')),
+                    if (_sensitiveData?.addressApartment != null || _sensitiveDataLoadState == _SensitiveDataLoadState.failed)
+                      _row('الشقة', _sensitiveValue(_sensitiveData?.addressApartment, missing: 'غير محدد')),
                   ]),
 
                   // 3. Family Info Section
                   _section(context, 'بيانات الأسرة', [
-                    _row('وظيفة الأب', _sensitiveData?.fatherJob ?? 'غير مسجل'),
-                    _phoneRow(
-                      'تليفون الأب',
-                      _sensitiveData?.effectiveFatherPhone,
-                    ),
-                    _row('اسم الأم', _sensitiveData?.motherName ?? 'غير مسجل'),
-                    _row('وظيفة الأم', _sensitiveData?.motherJob ?? 'غير مسجل'),
-                    _phoneRow(
-                      'تليفون الأم',
-                      _sensitiveData?.effectiveMotherPhone,
-                    ),
+                    _row('وظيفة الأب', _sensitiveValue(_sensitiveData?.fatherJob, missing: 'غير مسجل')),
+                    _sensitivePhoneRow('تليفون الأب', _sensitiveData?.effectiveFatherPhone),
+                    _row('اسم الأم', _sensitiveValue(_sensitiveData?.motherName, missing: 'غير مسجل')),
+                    _row('وظيفة الأم', _sensitiveValue(_sensitiveData?.motherJob, missing: 'غير مسجل')),
+                    _sensitivePhoneRow('تليفون الأم', _sensitiveData?.effectiveMotherPhone),
                     _row(
                       'عدد أفراد الأسرة',
-                      _sensitiveData?.familySize != null
-                          ? '${_sensitiveData!.familySize} أفراد'
-                          : 'غير محدد',
+                      _sensitiveDataLoadState == _SensitiveDataLoadState.failed
+                          ? 'تعذر تحميل البيانات'
+                          : (_sensitiveData?.familySize != null
+                              ? '${_sensitiveData!.familySize} أفراد'
+                              : 'غير محدد'),
                     ),
                     _row(
                       'ترتيب الطالب بين إخوته',
-                      _sensitiveData?.birthOrder != null
-                          ? '${_sensitiveData!.birthOrder}'
-                          : 'غير محدد',
+                      _sensitiveDataLoadState == _SensitiveDataLoadState.failed
+                          ? 'تعذر تحميل البيانات'
+                          : (_sensitiveData?.birthOrder != null
+                              ? '${_sensitiveData!.birthOrder}'
+                              : 'غير محدد'),
                     ),
                   ]),
 
@@ -695,11 +722,11 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                   _section(context, 'بيانات الدراسة والخدمة', [
                     _row(
                       'السنة الدراسية',
-                      _sensitiveData?.studyYear ?? 'غير مسجل',
+                      _sensitiveValue(_sensitiveData?.studyYear, missing: 'غير مسجل'),
                     ),
                     _row(
                       'أب الاعتراف',
-                      _sensitiveData?.confessor ?? 'غير مسجل',
+                      _sensitiveValue(_sensitiveData?.confessor, missing: 'غير مسجل'),
                     ),
                     _row('تاريخ الالتحاق', _date(student.enrollmentAt)),
                   ]),
@@ -708,11 +735,11 @@ class _StudentDetailsPageState extends ConsumerState<StudentDetailsPage> {
                   _section(context, 'البيانات الصحية والحساسة', [
                     _row(
                       'ملاحظات صحية أو حساسية',
-                      _sensitiveData?.medicalNotes ?? 'غير مسجل',
+                      _sensitiveValue(_sensitiveData?.medicalNotes, missing: 'غير مسجل'),
                     ),
                     _row(
                       'الحالة المادية للأسرة',
-                      _sensitiveData?.financialStatus ?? 'غير مسجل',
+                      _sensitiveValue(_sensitiveData?.financialStatus, missing: 'غير مسجل'),
                     ),
                   ]),
 

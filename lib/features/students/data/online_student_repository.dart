@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/entities/sensitive_student_data.dart';
+import '../domain/entities/linked_student_sensitive_merge_result.dart';
 import '../domain/entities/student.dart';
 import '../domain/entities/student_candidate.dart';
 import '../domain/entities/student_import_registration.dart';
