@@ -160,6 +160,33 @@ BEGIN
 END;
 $import_link_contract$;
 
+
+-- Phase 1.1: the cross-service trigger trusts the real v3 call stack,
+-- not a client-controlled custom setting.
+DO $verified_link_trigger_contract$
+DECLARE
+  v_trigger_definition text;
+  v_rpc_definition text;
+BEGIN
+  v_trigger_definition := pg_catalog.pg_get_functiondef(
+    'private.enforce_verified_student_membership_link()'::regprocedure
+  );
+  IF v_trigger_definition NOT ILIKE '%GET DIAGNOSTICS%'
+     OR v_trigger_definition NOT ILIKE '%PG_CONTEXT%'
+     OR v_trigger_definition NOT ILIKE '%public.register_service_student_v3(%' THEN
+    RAISE EXCEPTION 'trigger does not verify the actual v3 PL/pgSQL call stack';
+  END IF;
+
+  v_rpc_definition := pg_catalog.pg_get_functiondef(
+    'public.register_service_student_v3(uuid,text,uuid,text,date,text,text,text,text,boolean,timestamp with time zone,text,uuid,uuid,uuid,text,uuid)'::regprocedure
+  );
+  IF v_rpc_definition NOT ILIKE '%verified_link_requires_overall_or_target_class_access%'
+     OR v_rpc_definition ILIKE '%cross_service_identity_link_requires_super_admin_under_existing_trigger%' THEN
+    RAISE EXCEPTION 'v3 role/class authorization gate is not correctly configured';
+  END IF;
+END;
+$verified_link_trigger_contract$;
+
 ROLLBACK;
 
 -- Behavioral integration cases to run with authenticated service fixtures on the
