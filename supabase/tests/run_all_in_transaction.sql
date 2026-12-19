@@ -577,8 +577,16 @@ BEGIN
         SELECT 1
         FROM public.services svc
         WHERE svc.id <> v_service_a
-          AND NULLIF(pg_catalog.to_jsonb(svc)->>'name','') IS NOT NULL
-          AND v_candidate::text ILIKE '%' || (pg_catalog.to_jsonb(svc)->>'name') || '%'
+          AND NULLIF(COALESCE(
+                pg_catalog.to_jsonb(svc)->>'name',
+                pg_catalog.to_jsonb(svc)->>'service_name',
+                pg_catalog.to_jsonb(svc)->>'title'
+              ),'') IS NOT NULL
+          AND v_candidate::text ILIKE '%' || COALESCE(
+                pg_catalog.to_jsonb(svc)->>'name',
+                pg_catalog.to_jsonb(svc)->>'service_name',
+                pg_catalog.to_jsonb(svc)->>'title'
+              ) || '%'
       ) INTO v_no_other_service_names;
 
       IF v_candidate_ok THEN
