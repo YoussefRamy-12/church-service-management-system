@@ -194,7 +194,7 @@ class StudentsTours {
           TourStepDef(
             targetId: 'import_excel_confirm',
             titleAr: 'معاينة وتأكيد الاستيراد',
-            bodyAr: 'راجع الصفوف الصالحة والأخطاء ثم اضغط لتأكيد الاستيراد.',
+            bodyAr: 'راجع بيانات الصفوف والمطابقات المحتملة، واختر قرار الربط أو إنشاء طالب جديد أو الإرسال للمراجعة. لن تُرسل القرارات قبل التأكيد النهائي، ويمكنك ترك الصفوف غير المحسومة ظاهرة.',
             permissionPredicate: () => hasParsedFile,
             expectedKind: TourTargetKind.button,
           ),
