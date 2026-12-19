@@ -18,6 +18,7 @@ import '../domain/entities/student.dart';
 import '../domain/entities/student_candidate.dart';
 import '../services/excel_student_import_service.dart';
 import 'add_student_page.dart';
+import '../domain/entities/student_import_registration.dart';
 import 'student_providers.dart';
 import 'tours/students_tours.dart';
 
@@ -50,7 +51,7 @@ class _ImportStudentsExcelPageState
   String? _selectedClassId;
   bool _isClassLocked = false;
   String? _lockedClassLabel;
-  bool _replaceClassStudents = false;
+  final String _importRunId = const Uuid().v4();
 
   // File & Parsing State
   PlatformFile? _pickedFile;
@@ -60,9 +61,14 @@ class _ImportStudentsExcelPageState
   ExcelParseResult? _parseResult;
   // Import Execution State
   bool _importing = false;
-  List<ExcelNeedsReviewRow> _needsReviewRows = [];
-  int? _successCount;
-  int? _failedCount;
+  ExcelV2MatchClassification? _matchClassification;
+  final Map<int, StudentRegistrationDecision> _decisions = {};
+  final Map<int, String> _candidateIds = {};
+  final Set<int> _skipped = {};
+  final Map<int, String> _messages = {};
+  final Map<int, String> _outcomes = {};
+  final Map<int, String> _lookupErrors = {};
+  bool _finished = false;
 
   @override
   void initState() {
@@ -168,13 +174,14 @@ class _ImportStudentsExcelPageState
         _fileName = file.name;
         _fileSizeBytes = bytes.length;
         _parsingFile = true;
-        _successCount = null;
-        _failedCount = null;
+        _matchClassification = null;
+        _decisions.clear(); _candidateIds.clear(); _skipped.clear();
+        _messages.clear(); _outcomes.clear(); _lookupErrors.clear(); _finished = false;
       });
 
       // Duplicate detection is scoped to the destination class. Replacement
       // intentionally ignores the old roster because it will be removed.
-      final existing = _replaceClassStudents || _selectedClassId == null
+      final existing = _selectedClassId == null
           ? <Student>[]
           : await ref
                 .read(studentRepositoryProvider)
@@ -232,126 +239,246 @@ class _ImportStudentsExcelPageState
   }
 
   Future<void> _executeImport() async {
-    if (_parseResult == null || _selectedClassId == null) return;
-
-    final rowsToImport = _parseResult!.validRows;
-
-    if (rowsToImport.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('لا توجد صفوف صالحة للاستيراد.'),
-          backgroundColor: Color(0xFFDC2626),
-        ),
-      );
+    if (_parseResult == null || _selectedClassId == null || _importing) return;
+    if (_matchClassification == null) {
+      setState(() => _importing = true);
+      try {
+        final result = await ref.read(excelStudentImportServiceProvider).classifyCandidateMatchesV2(
+          validRows: _parseResult!.validRows,
+          serviceId: widget.serviceId,
+          findCandidates: ref.read(findStudentCandidatesV2Provider),
+          maxConcurrent: 5,
+        );
+        if (!mounted) return;
+        setState(() {
+          _matchClassification = result;
+          _lookupErrors.addAll(result.lookupFailures);
+          for (final row in result.readyToCreate) {
+            _decisions[row.rowNumber] = StudentRegistrationDecision.createNew;
+          }
+          _importing = false;
+        });
+      } catch (error) {
+        if (mounted) setState(() => _importing = false);
+        debugPrint('Candidate lookup failed: $error');
+      }
       return;
     }
-
-    final confirmed = await showDialog<bool>(
+    final byNumber = {for (final row in _parseResult!.rows) row.rowNumber: row};
+    final numbers = _decisions.keys.where((n) => !_skipped.contains(n) && !_outcomes.containsKey(n)).toList()..sort();
+    if (numbers.isEmpty) { setState(() => _finished = true); return; }
+    final accepted = await showDialog<bool>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('تأكيد استيراد الطلاب'),
-        content: Text(
-          _replaceClassStudents
-              ? 'سيتم حذف طلاب الفصل الحاليين وسجلات حضورهم وافتقادهم نهائيًا، ثم استيراد ${rowsToImport.length} طالب من الملف.'
-              : 'سيتم إضافة ${rowsToImport.length} طالب إلى الفصل. سيتم تخطي الطلاب الموجودين بالفعل وأي صف به مشكلة.',
-        ),
+      builder: (ctx) => AlertDialog(
+        title: const Text('تأكيد الاستيراد'),
+        content: Text('سيتم تنفيذ ' + numbers.length.toString() + ' قرارًا محددًا فقط. الصفوف المنتظرة لن تُعالج.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogCtx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogCtx).colorScheme.primary,
-            ),
-            child: const Text('تأكيد الاستيراد'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
         ],
       ),
     );
-
-    if (confirmed != true || !mounted) return;
-
+    if (accepted != true || !mounted) return;
     setState(() => _importing = true);
-
-    try {
-      final selectedStage = _stages
-          .where((s) => s.id == _selectedStageId)
-          .firstOrNull;
-
-      final studentRepository = ref.read(studentRepositoryProvider);
-      if (_replaceClassStudents) {
-        final currentStudents = await studentRepository
-            .watchStudentsForClass(_selectedClassId!)
-            .first;
-        for (final student in currentStudents) {
-          await studentRepository.deleteStudent(student.id);
+    final register = ref.read(registerServiceStudentV3Provider);
+    final sensitive = ref.read(upsertStudentSensitiveDataProvider);
+    for (final number in numbers) {
+      final row = byNumber[number]!;
+      final decision = _decisions[number]!;
+      try {
+        if (row.birthDate == null || (row.grade ?? '').trim().isEmpty) {
+          _outcomes[number] = 'validation';
+          _messages[number] = 'تاريخ الميلاد والمرحلة الدراسية مطلوبان.';
+          continue;
         }
-      }
-
-      final classification = await const ExcelStudentImportService()
-          .classifyCandidateMatches(
-            validRows: rowsToImport,
-            serviceId: widget.serviceId,
-            findCandidates: ref.read(findStudentCandidatesProvider),
-          );
-
-      final registerV2 = ref.read(registerServiceStudentV2Provider);
-      final upsertSensitiveData = ref.read(upsertStudentSensitiveDataProvider);
-      const uuid = Uuid();
-      var successCount = 0;
-      final importEnrollmentDate = DateTime.now();
-      for (final row in classification.cleanRows) {
-        try {
-          final v2Result = await registerV2(
-            serviceId: widget.serviceId,
-            name: row.name,
-            birthDate: row.birthDate,
-            phone: row.phone,
-            school: row.school,
-            grade: row.grade ?? selectedStage?.name,
-            isDeacon: row.isDeacon,
-            notes: null,
-            proposedClassId: _selectedClassId,
-            decision: StudentRegistrationDecision.createNew,
-            idempotencyKey: uuid.v4(),
-            enrollmentDate: importEnrollmentDate,
-          );
-          if (v2Result.outcome == 'created_new' &&
-              v2Result.studentId != null &&
-              row.sensitiveData.values.any(
-                (v) => v != null && v.toString().trim().isNotEmpty,
-              )) {
-            await upsertSensitiveData(v2Result.studentId!, row.sensitiveData);
-          }
-          successCount++;
-        } catch (error) {
-          debugPrint('Presentation operation failed: $error');
-          row.errors.add('${row.name}: تعذر استيراد هذا الصف.');
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          _importing = false;
-          _needsReviewRows = classification.needsReviewRows;
-          _successCount = successCount;
-          _failedCount = _parseResult!.totalRows - successCount;
-        });
-      }
-    } catch (error) {
-      debugPrint('Presentation operation failed: $error');
-      if (mounted) {
-        setState(() => _importing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تعذر إتمام العملية. حاول مرة أخرى.'),
-            backgroundColor: Color(0xFFDC2626),
-          ),
+        final key = const Uuid().v5(Uuid.NAMESPACE_URL,
+          _importRunId + ':' + number.toString() + ':' + decision.wireValue + ':' + (_candidateIds[number] ?? ''));
+        final result = await register(
+          serviceId: widget.serviceId, decision: decision,
+          existingStudentId: _candidateIds[number], name: row.name,
+          birthDate: row.birthDate!, phone: row.phone, school: row.school,
+          grade: row.grade!, isDeacon: row.isDeacon, photoPath: row.photoPath,
+          enrollmentDate: row.enrollmentDate ?? DateTime.now(),
+          status: 'active', classId: _selectedClassId!, proposedClassId: null,
+          notes: row.generalNotes, idempotencyKey: key, importRunId: _importRunId,
         );
+        _outcomes[number] = result.membershipStatus == StudentImportMembershipStatus.pending
+            ? 'pending' : switch (result.outcome) {
+                StudentImportOutcome.createdNew => 'created',
+                StudentImportOutcome.linkedExisting => 'linked',
+                StudentImportOutcome.sentForReview => 'review',
+                StudentImportOutcome.unknown => 'technical',
+              };
+        _messages[number] = result.membershipStatus == StudentImportMembershipStatus.pending
+            ? 'تم التسجيل، لكن العضوية بانتظار الاعتماد وليست نشطة في الفصل.'
+            : switch (result.outcome) {
+                StudentImportOutcome.createdNew => 'تم إنشاء الطالب وتسجيله في الفصل.',
+                StudentImportOutcome.linkedExisting => 'تم ربط الطالب الموجود بالخدمة والفصل.',
+                StudentImportOutcome.sentForReview => 'تم إرسال طلب التسجيل للمراجعة.',
+                StudentImportOutcome.unknown => 'استلم النظام نتيجة غير معروفة.',
+              };
+        if (result.outcome == StudentImportOutcome.createdNew && result.studentId != null &&
+            row.sensitiveData.values.any((v) => v != null && v.toString().trim().isNotEmpty)) {
+          try { await sensitive(result.studentId!, row.sensitiveData); }
+          catch (error) {
+            _outcomes[number] = 'partial';
+            _messages[number] = 'تم تسجيل الطالب لكن تعذر حفظ البيانات الحساسة. أعد محاولة حفظ البيانات.';
+            debugPrint('Sensitive data failed for row $number: $error');
+          }
+        }
+      } on StudentImportRegistrationException catch (error) {
+        _outcomes[number] = 'technical'; _messages[number] = error.arabicMessage;
+      } catch (error) {
+        _outcomes[number] = 'technical';
+        _messages[number] = 'حدث خطأ تقني أثناء تسجيل الصف. يمكنك إعادة المحاولة.';
+        debugPrint('Import row $number failed: $error');
       }
     }
+    if (mounted) setState(() { _importing = false; _finished = true; });
+  }
+
+  Widget _buildDecisionList() {
+    final classification = _matchClassification!;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _buildSectionHeader('قرارات المطابقة', Icons.fact_check_outlined),
+      ...classification.needsDecision.map((item) => Card(
+        child: Padding(padding: const EdgeInsets.all(12), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('الصف ' + item.row.rowNumber.toString() + ': ' + item.row.name,
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('الفصل: ' + (item.row.className ?? 'الفصل المحدد') + ' • المرحلة: ' + (item.row.grade ?? '—')),
+            Text('تاريخ الميلاد: ' + (item.row.birthDate?.toIso8601String().split('T').first ?? '—') + ' • الهاتف: ' + (item.row.phone ?? '—')),
+            ...item.candidates.map((candidate) {
+              final similarity = candidate.nameSimilarity <= 1
+                  ? (candidate.nameSimilarity * 100).round() : candidate.nameSimilarity.round();
+              return Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Wrap(alignment: WrapAlignment.spaceBetween, children: [
+                    Text(candidate.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Chip(label: Text(candidate.matchStrength == 'strong' ? 'قوي' : 'محتمل')),
+                  ]),
+                  Text('العمر: ' + (candidate.age?.toString() ?? '—') + ' • تشابه الاسم: ' + similarity.toString() + '%'),
+                  Text('تاريخ الميلاد ' + (candidate.birthDateMatches ? 'مطابق' : 'غير مطابق') +
+                    ' • الهاتف ' + (candidate.phoneMatches ? 'مطابق' : 'غير مطابق')),
+                  if (candidate.phoneLast3 != null && candidate.phoneLast3!.isNotEmpty)
+                    Text('آخر أرقام الهاتف: ***' + candidate.phoneLast3!),
+                  SizedBox(width: double.infinity, child: FilledButton(
+                    onPressed: _importing ? null : () => setState(() {
+                      _decisions[item.row.rowNumber] = StudentRegistrationDecision.linkExisting;
+                      _candidateIds[item.row.rowNumber] = candidate.studentId;
+                      _skipped.remove(item.row.rowNumber);
+                    }),
+                    child: const Text('ربط بهذا الطالب بفصلنا'),
+                  )),
+                ],
+              )));
+            }),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              OutlinedButton(onPressed: _importing ? null : () => setState(() {
+                _decisions[item.row.rowNumber] = StudentRegistrationDecision.createNew;
+                _candidateIds.remove(item.row.rowNumber); _skipped.remove(item.row.rowNumber);
+              }), child: const Text('ليس نفس الطالب - إنشاء طالب جديد')),
+              if (item.candidates.any((c) => c.matchStrength == 'probable') || item.candidates.length > 1)
+                OutlinedButton(onPressed: _importing ? null : () => setState(() {
+                  _decisions[item.row.rowNumber] = StudentRegistrationDecision.sendForReview;
+                  _candidateIds.remove(item.row.rowNumber); _skipped.remove(item.row.rowNumber);
+                }), child: const Text('إرسال للمراجعة')),
+              TextButton(onPressed: _importing ? null : () => setState(() {
+                _skipped.add(item.row.rowNumber); _decisions.remove(item.row.rowNumber); _candidateIds.remove(item.row.rowNumber);
+              }), child: const Text('تخطي هذا الصف')),
+            ]),
+            Text(_skipped.contains(item.row.rowNumber) ? 'تم تخطيه بقرار المستخدم' :
+              _decisions.containsKey(item.row.rowNumber) ? 'القرار محفوظ وينتظر التأكيد' : 'في انتظار القرار'),
+          ],
+        )),
+      )),
+      ...classification.alreadyInService.map((item) => Card(child: ListTile(
+        title: Text('الصف ' + item.row.rowNumber.toString() + ': ' + item.row.name),
+        subtitle: Text('مسجل بالفعل في هذه الخدمة: ' + item.candidates.map((c) => c.displayName).join('، ')),
+        trailing: const Chip(label: Text('مسجل بالفعل')),
+      ))),
+      ..._lookupErrors.entries.map((entry) {
+        final row = _parseResult!.rows.firstWhere((r) => r.rowNumber == entry.key);
+        return Card(child: ListTile(
+          title: Text('الصف ' + entry.key.toString() + ': ' + row.name),
+          subtitle: Text('فشل البحث: ' + entry.value),
+          trailing: TextButton(onPressed: _importing ? null : () async {
+            try {
+              final candidates = await ref.read(findStudentCandidatesV2Provider)(
+                serviceId: widget.serviceId, name: row.name, birthDate: row.birthDate, phone: row.phone);
+              if (!mounted) return;
+              setState(() {
+                _lookupErrors.remove(entry.key);
+                if (candidates.any((c) => c.alreadyInService)) {
+                  // Keep the retry result visible in the classification list.
+                  _matchClassification = ExcelV2MatchClassification(
+                    readyToCreate: _matchClassification!.readyToCreate,
+                    needsDecision: _matchClassification!.needsDecision,
+                    alreadyInService: [..._matchClassification!.alreadyInService,
+                      ExcelNeedsReviewRow(row: row, candidates: candidates.where((c) => c.alreadyInService).toList())],
+                    lookupFailures: Map.of(_lookupErrors));
+                } else if (candidates.any((c) => c.matchStrength == 'strong' || c.matchStrength == 'probable')) {
+                  _matchClassification = ExcelV2MatchClassification(
+                    readyToCreate: _matchClassification!.readyToCreate,
+                    needsDecision: [..._matchClassification!.needsDecision,
+                      ExcelNeedsReviewRow(row: row, candidates: candidates.where((c) => c.matchStrength == 'strong' || c.matchStrength == 'probable').toList())],
+                    alreadyInService: _matchClassification!.alreadyInService,
+                    lookupFailures: Map.of(_lookupErrors));
+                } else {
+                  _decisions[entry.key] = StudentRegistrationDecision.createNew;
+                }
+              });
+            } catch (error) { if (mounted) setState(() => _lookupErrors[entry.key] = error.toString()); }
+          }, child: const Text('إعادة البحث')),
+        ));
+      }),
+    ]);
+  }
+
+  Widget _buildResultSummary() {
+    final rows = _parseResult!.rows;
+    final counts = <String, int>{
+      'تم إنشاء طالب جديد': _outcomes.values.where((v) => v == 'created').length,
+      'تم ربط طالب موجود': _outcomes.values.where((v) => v == 'linked').length,
+      'تم إرسالها للمراجعة': _outcomes.values.where((v) => v == 'review').length,
+      'موجود بالفعل في الخدمة': _matchClassification?.alreadyInService.length ?? 0,
+      'بانتظار الاعتماد': _outcomes.values.where((v) => v == 'pending').length,
+      'أخطاء التحقق': rows.where((r) => !r.isValid).length,
+      'تم التخطي بقرار المستخدم': _skipped.length,
+      'في انتظار القرار': _matchClassification?.needsDecision.where((x) => !_decisions.containsKey(x.row.rowNumber) && !_skipped.contains(x.row.rowNumber)).length ?? 0,
+      'فشل البحث': _lookupErrors.length,
+      'أخطاء تقنية': _outcomes.values.where((v) => v == 'technical' || v == 'partial').length,
+    };
+    final accounted = counts.values.fold<int>(0, (a, b) => a + b);
+    return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('ملخص الاستيراد: ' + accounted.toString() + ' من ' + rows.length.toString() + ' صف',
+          style: const TextStyle(fontWeight: FontWeight.w800)),
+        ...counts.entries.map((entry) => ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text(entry.key + ' (' + entry.value.toString() + ')'),
+          children: rows.where((r) {
+            final o = _outcomes[r.rowNumber];
+            return switch (entry.key) {
+              'تم إنشاء طالب جديد' => o == 'created',
+              'تم ربط طالب موجود' => o == 'linked',
+              'تم إرسالها للمراجعة' => o == 'review',
+              'بانتظار الاعتماد' => o == 'pending',
+              'أخطاء تقنية' => o == 'technical' || o == 'partial',
+              'أخطاء التحقق' => !r.isValid,
+              'تم التخطي بقرار المستخدم' => _skipped.contains(r.rowNumber),
+              'في انتظار القرار' => _matchClassification?.needsDecision.any((x) => x.row.rowNumber == r.rowNumber) == true && !_decisions.containsKey(r.rowNumber) && !_skipped.contains(r.rowNumber),
+              'فشل البحث' => _lookupErrors.containsKey(r.rowNumber),
+              'موجود بالفعل في الخدمة' => _matchClassification?.alreadyInService.any((x) => x.row.rowNumber == r.rowNumber) == true,
+              _ => false,
+            };
+          }).map((r) => ListTile(
+            dense: true, title: Text(r.rowNumber.toString() + '. ' + r.name),
+            subtitle: Text(_messages[r.rowNumber] ?? _lookupErrors[r.rowNumber] ?? (r.errors.isNotEmpty ? r.errors.join(' • ') : r.duplicateReason ?? '—')),
+          )),
+        )),
+      ],
+    )));
   }
 
   @override
@@ -380,18 +507,7 @@ class _ImportStudentsExcelPageState
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
-        bottomNavigationBar:
-            MediaQuery.sizeOf(context).width < 650 &&
-                _parseResult != null &&
-                _successCount == null
-            ? SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: _buildImportButton(),
-                ),
-              )
-            : null,
+        bottomNavigationBar: null,
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 860),
@@ -405,16 +521,12 @@ class _ImportStudentsExcelPageState
                       MediaQuery.sizeOf(context).width < 650 ? 16 : 20,
                       20,
                       MediaQuery.sizeOf(context).width < 650 ? 16 : 20,
-                      MediaQuery.sizeOf(context).width < 650 &&
-                              _parseResult != null &&
-                              _successCount == null
-                          ? 112
-                          : 24,
+                      24,
                     ),
                     children: [
                       // Finished Success Banner
-                      if (_successCount != null) ...[
-                        _buildSuccessResultCard(),
+                      if (_finished) ...[
+                        _buildResultSummary(),
                         const SizedBox(height: 24),
                       ],
 
@@ -583,52 +695,9 @@ class _ImportStudentsExcelPageState
                               'طريقة التعامل مع طلاب الفصل الحاليين:',
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
-                            Material(
-                              type: MaterialType.transparency,
-                              child: Column(
-                                children: [
-                                  RadioListTile<bool>(
-                                    contentPadding: EdgeInsets.zero,
-                                    value: false,
-                                    // ignore: duplicate_ignore
-                                    // ignore: deprecated_member_use
-                                    groupValue: _replaceClassStudents,
-                                    title: const Text(
-                                      'الإضافة إلى الطلاب الحاليين',
-                                    ),
-                                    subtitle: const Text(
-                                      'يتخطى الطلاب الموجودين بالفعل في هذا الفصل.',
-                                    ),
-                                    onChanged: _importing
-                                        ? null
-                                        : (_) => setState(() {
-                                            _replaceClassStudents = false;
-                                            _parseResult = null;
-                                            _pickedFile = null;
-                                            _fileName = '';
-                                          }),
-                                  ),
-                                  RadioListTile<bool>(
-                                    contentPadding: EdgeInsets.zero,
-                                    value: true,
-                                    groupValue: _replaceClassStudents,
-                                    title: const Text(
-                                      'استبدال جميع طلاب الفصل',
-                                    ),
-                                    subtitle: const Text(
-                                      'يحذف القائمة الحالية وسجلاتها المرتبطة قبل استيراد القائمة الجديدة.',
-                                    ),
-                                    onChanged: _importing
-                                        ? null
-                                        : (_) => setState(() {
-                                            _replaceClassStudents = true;
-                                            _parseResult = null;
-                                            _pickedFile = null;
-                                            _fileName = '';
-                                          }),
-                                  ),
-                                ],
-                              ),
+                            const Text(
+                              'وضع الاستبدال غير متاح حاليًا: المسار القديم يمرر معرّف الطالب العام بدل معرّف عضويته في الخدمة إلى عملية الحذف. تم إخفاء هذا الخيار لمنع مسار حذف غير موثوق، ولم يتم حذف أي بيانات.',
+                              style: TextStyle(color: Colors.orange, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -810,6 +879,7 @@ class _ImportStudentsExcelPageState
                         _buildPreviewSummaryBar(),
                         const SizedBox(height: 16),
                         _buildParsedRowsList(),
+                        if (_matchClassification != null) _buildDecisionList(),
                         const SizedBox(height: 24),
 
                         // Step 5: Execute Import Action
@@ -824,7 +894,7 @@ class _ImportStudentsExcelPageState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'سيتم تخطي الصفوف التي بها أخطاء أو تكرار مع توضيح اسم الطالب ورقم الصف، ثم متابعة استيراد بقية الملف.',
+                                'راجع المطابقات وحدد قرار كل صف. لن يتم إرسال التسجيلات قبل التأكيد النهائي، وستظل الصفوف غير المحسومة ظاهرة.',
                                 style: TextStyle(fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: 16),
@@ -840,8 +910,7 @@ class _ImportStudentsExcelPageState
                                       label: const Text('تحميل تقرير الأخطاء'),
                                     ),
                                   const Spacer(),
-                                  if (MediaQuery.sizeOf(context).width >= 650)
-                                    _buildImportButton(),
+                                  Expanded(child: _buildImportButton()),
                                 ],
                               ),
                             ],
@@ -857,113 +926,16 @@ class _ImportStudentsExcelPageState
   }
 
   Widget _buildImportButton() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: double.infinity,
-          child: TourTarget(
-            id: 'import_excel_confirm',
-            child: FilledButton.icon(
-              key: const Key('confirm_import_excel_button'),
-              onPressed: _importing || _parseResult!.validRows.isEmpty
-                  ? null
-                  : _executeImport,
-              icon: _importing
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.check_circle_outline_rounded, size: 20),
-              label: Text(
-                _importing
-                    ? 'جاري الاستيراد...'
-                    : 'تأكيد استيراد ${_parseResult!.validRows.length} طالب',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                minimumSize: const Size.fromHeight(52),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 14,
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (_needsReviewRows.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          const Text(
-            'صفوف تحتاج مراجعة (تشابه محتمل)',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          const SizedBox(height: 8),
-          ..._needsReviewRows.map((item) {
-            final candidateNames = item.candidates
-                .map((c) => c.displayName)
-                .join('، ');
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.row.name,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    Text('مرشحون محتملون: $candidateNames'),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        OutlinedButton(
-                          onPressed: () async {
-                            await ref.read(registerServiceStudentV2Provider)(
-                              serviceId: widget.serviceId,
-                              name: item.row.name,
-                              birthDate: item.row.birthDate,
-                              phone: item.row.phone,
-                              school: item.row.school,
-                              grade: item.row.grade,
-                              isDeacon: item.row.isDeacon,
-                              notes: null,
-                              proposedClassId: _selectedClassId,
-                              decision:
-                                  StudentRegistrationDecision.sendForReview,
-                              idempotencyKey: const Uuid().v4(),
-                              enrollmentDate: DateTime.now(),
-                            );
-                            if (mounted) {
-                              setState(() => _needsReviewRows.remove(item));
-                            }
-                          },
-                          child: const Text('إرسال للمراجعة'),
-                        ),
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () {
-                            setState(() => _needsReviewRows.remove(item));
-                          },
-                          child: const Text('تجاهل'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-        ],
-      ],
-    );
+    return SizedBox(width: double.infinity, child: FilledButton.icon(
+      key: const Key('confirm_import_excel_button'),
+      onPressed: _importing || _parseResult!.validRows.isEmpty ? null : _executeImport,
+      icon: _importing ? const SizedBox(width: 18, height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+        : const Icon(Icons.check_circle_outline_rounded, size: 20),
+      label: Text(_importing ? 'جاري التنفيذ...' :
+        _matchClassification == null ? 'تحليل المطابقات' : 'تأكيد تنفيذ القرارات المحددة'),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+    ));
   }
 
   Widget _buildPreviewSummaryBar() {
