@@ -331,6 +331,10 @@ class _ImportStudentsExcelPageState
       candidateIds: _candidateIds,
       skippedRows: _skipped,
       alreadyInServiceRows: alreadyInService,
+      alreadyInServiceNames: {
+        for (final item in _matchClassification!.alreadyInService)
+          item.row.rowNumber: item.candidates.map((candidate) => candidate.displayName).join('، '),
+      },
       lookupFailures: _lookupErrors,
       serviceId: widget.serviceId,
       classId: _selectedClassId!,
