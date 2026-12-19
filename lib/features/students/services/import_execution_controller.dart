@@ -162,6 +162,7 @@ class ImportExecutionController {
     required Map<int, String> candidateIds,
     required Set<int> skippedRows,
     required Set<int> alreadyInServiceRows,
+    Map<int, String> alreadyInServiceNames = const {},
     required Map<int, String> lookupFailures,
     required String serviceId,
     required String classId,
@@ -212,7 +213,9 @@ class ImportExecutionController {
       }
       if (alreadyInServiceRows.contains(number)) {
         results.add(ImportRowResult(row: row, status: ImportFinalStatus.alreadyInService,
-          message: 'الطالب مسجل بالفعل في هذه الخدمة.'));
+          message: alreadyInServiceNames[number] == null
+              ? 'الطالب مسجل بالفعل في هذه الخدمة.'
+              : 'الطالب مسجل بالفعل في هذه الخدمة باسم: ${alreadyInServiceNames[number]}'));
         continue;
       }
       if (lookupFailures.containsKey(number)) {
