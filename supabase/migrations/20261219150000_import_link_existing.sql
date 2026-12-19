@@ -107,48 +107,9 @@ REVOKE ALL ON FUNCTION public.find_student_candidates_v2(uuid,text,date,text)
 GRANT EXECUTE ON FUNCTION public.find_student_candidates_v2(uuid,text,date,text)
   TO authenticated;
 
--- The legacy trigger only allowed cross-service membership links for platform
--- super-admins. This narrowly recognizes the transaction-local, exact-row
--- authorization context set by register_service_student_v3. Direct inserts
--- still require service/class RLS and cannot set this context through PostgREST.
-CREATE OR REPLACE FUNCTION private.enforce_verified_student_membership_link()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-DECLARE
-  v_identity_service_id uuid;
-  v_verified boolean := false;
-BEGIN
-  SELECT s.service_id INTO v_identity_service_id
-  FROM public.students s WHERE s.id = NEW.student_id;
-
-  IF v_identity_service_id IS NULL THEN
-    RAISE EXCEPTION 'global_student_identity_not_found' USING ERRCODE = '23503';
-  END IF;
-
-  IF v_identity_service_id <> NEW.service_id THEN
-    v_verified :=
-      (SELECT private.is_super_admin())
-      OR (
-        pg_catalog.current_setting('app.import_link_verified', true) = 'on'
-        AND pg_catalog.current_setting('app.import_link_student_id', true) = NEW.student_id::text
-        AND pg_catalog.current_setting('app.import_link_service_id', true) = NEW.service_id::text
-        AND (SELECT private.can_access_service(NEW.service_id))
-      );
-    IF NOT v_verified THEN
-      RAISE EXCEPTION 'cross_service_identity_link_requires_verified_workflow'
-        USING ERRCODE = '42501';
-    END IF;
-  END IF;
-  RETURN NEW;
-END;
-$function$;
-
-REVOKE ALL ON FUNCTION private.enforce_verified_student_membership_link()
-  FROM PUBLIC, anon, authenticated;
-
+-- Preserve the existing cross-service trigger unchanged. Its current policy permits
+-- cross-service membership insertion only for platform super-admins. Consequently
+-- v3 performs an explicit preflight check and does not claim to elevate this policy.
 CREATE OR REPLACE FUNCTION public.register_service_student_v3(
   p_service_id uuid,
   p_decision text,
@@ -190,9 +151,6 @@ DECLARE
   v_fp text;
   v_event public.student_identity_link_events%ROWTYPE;
   v_candidates uuid[];
-  v_old_flag text;
-  v_old_student text;
-  v_old_service text;
 BEGIN
   IF v_actor IS NULL THEN
     RAISE EXCEPTION 'authentication_required' USING ERRCODE = '42501';
@@ -323,6 +281,13 @@ BEGIN
       WHERE ss.student_id=p_existing_student_id AND ss.service_id=p_service_id) THEN
       RAISE EXCEPTION 'student_already_in_service' USING ERRCODE='23505';
     END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.students s
+      WHERE s.id = p_existing_student_id AND s.service_id = p_service_id
+    ) AND NOT v_super THEN
+      RAISE EXCEPTION 'cross_service_identity_link_requires_super_admin_under_existing_trigger'
+        USING ERRCODE = '42501';
+    END IF;
     v_student := p_existing_student_id;
   ELSE
     IF p_existing_student_id IS NOT NULL THEN
@@ -350,13 +315,6 @@ BEGIN
   END IF;
 
   v_membership := pg_catalog.gen_random_uuid();
-  v_old_flag := pg_catalog.current_setting('app.import_link_verified',true);
-  v_old_student := pg_catalog.current_setting('app.import_link_student_id',true);
-  v_old_service := pg_catalog.current_setting('app.import_link_service_id',true);
-  PERFORM pg_catalog.set_config('app.import_link_verified','on',true);
-  PERFORM pg_catalog.set_config('app.import_link_student_id',v_student::text,true);
-  PERFORM pg_catalog.set_config('app.import_link_service_id',p_service_id::text,true);
-
   INSERT INTO public.service_students(
     id,student_id,service_id,class_id,proposed_class_id,enrollment_date,
     status,school,grade,is_deacon,notes
@@ -367,10 +325,6 @@ BEGIN
     pg_catalog.btrim(p_grade),COALESCE(p_is_deacon,false),
     NULLIF(pg_catalog.btrim(COALESCE(p_notes,'')),'')
   );
-
-  PERFORM pg_catalog.set_config('app.import_link_verified',COALESCE(v_old_flag,'off'),true);
-  PERFORM pg_catalog.set_config('app.import_link_student_id',COALESCE(v_old_student,''),true);
-  PERFORM pg_catalog.set_config('app.import_link_service_id',COALESCE(v_old_service,''),true);
 
   INSERT INTO public.student_identity_link_events(
     student_id,service_id,membership_id,action,decided_by,match_basis,
