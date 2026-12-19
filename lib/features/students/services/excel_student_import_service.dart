@@ -538,12 +538,13 @@ class ExcelStudentImportService {
       final normalizedName = _normalizeArabic(name);
 
       if (normalizedName.isNotEmpty) {
-        if (seenNamesInFile.containsKey(normalizedName)) {
+        final identityKey = '$normalizedName|${birthDate?.toIso8601String().split('T').first ?? ''}';
+        if (seenNamesInFile.containsKey(identityKey)) {
           isDuplicate = true;
           duplicateReason =
-              'مكرر داخل الملف (الصف ${seenNamesInFile[normalizedName]})';
+              'اسم وتاريخ ميلاد مكرران داخل الملف (الصف ${seenNamesInFile[identityKey]})';
         } else {
-          seenNamesInFile[normalizedName] = rowIndex + 1;
+          seenNamesInFile[identityKey] = rowIndex + 1;
         }
       }
 
@@ -935,6 +936,77 @@ extension ExcelStudentCandidateMatching on ExcelStudentImportService {
     return ExcelCandidateClassification(
       cleanRows: cleanRows,
       needsReviewRows: needsReviewRows,
+    );
+  }
+}
+
+
+class ExcelV2MatchClassification {
+  const ExcelV2MatchClassification({
+    required this.readyToCreate,
+    required this.needsDecision,
+    required this.alreadyInService,
+    required this.lookupFailures,
+  });
+  final List<ParsedStudentRow> readyToCreate;
+  final List<ExcelNeedsReviewRow> needsDecision;
+  final List<ExcelNeedsReviewRow> alreadyInService;
+  final Map<int, String> lookupFailures;
+}
+
+extension ExcelStudentCandidateMatchingV2 on ExcelStudentImportService {
+  /// Privacy-safe v2 matching. Each failed row remains independently retryable.
+  Future<ExcelV2MatchClassification> classifyCandidateMatchesV2({
+    required List<ParsedStudentRow> validRows,
+    required String serviceId,
+    required Future<List<StudentCandidate>> Function({
+      required String serviceId, required String name,
+      DateTime? birthDate, String? phone,
+    }) findCandidates,
+    int maxConcurrent = 5,
+  }) async {
+    final ready = <ParsedStudentRow>[];
+    final needs = <ExcelNeedsReviewRow>[];
+    final already = <ExcelNeedsReviewRow>[];
+    final failures = <int, String>{};
+    for (var i = 0; i < validRows.length; i += maxConcurrent) {
+      final end = i + maxConcurrent > validRows.length
+          ? validRows.length : i + maxConcurrent;
+      final batch = validRows.sublist(i, end);
+      final results = await Future.wait(batch.map((row) async {
+        try {
+          final candidates = await findCandidates(
+            serviceId: serviceId, name: row.name,
+            birthDate: row.birthDate, phone: row.phone,
+          );
+          return (row: row, candidates: candidates, error: null as String?);
+        } catch (error) {
+          return (row: row, candidates: <StudentCandidate>[], error: error.toString());
+        }
+      }));
+      for (final result in results) {
+        if (result.error != null) {
+          failures[result.row.rowNumber] = result.error!;
+          continue;
+        }
+        final inService = result.candidates.where((c) => c.alreadyInService).toList();
+        if (inService.isNotEmpty) {
+          already.add(ExcelNeedsReviewRow(row: result.row, candidates: inService));
+          continue;
+        }
+        final usable = result.candidates.where((c) =>
+          c.matchStrength == 'strong' || c.matchStrength == 'probable'
+        ).toList();
+        if (usable.isEmpty) {
+          ready.add(result.row);
+        } else {
+          needs.add(ExcelNeedsReviewRow(row: result.row, candidates: usable));
+        }
+      }
+    }
+    return ExcelV2MatchClassification(
+      readyToCreate: ready, needsDecision: needs,
+      alreadyInService: already, lookupFailures: failures,
     );
   }
 }
