@@ -117,6 +117,7 @@ class ExcelStudentImportService {
     'ملاحظات صحية أو حساسية',
     'الحالة المادية للأسرة (طبيعي / إخوة رب / أسرة مستترة)',
     'ملاحظات عامة',
+    'تاريخ الالتحاق (YYYY-MM-DD)',
   ];
 
   /// Generates the downloadable blank Excel template with confirmed header, guidelines, and synthetic sample row.
@@ -389,6 +390,9 @@ class ExcelStudentImportService {
       'ملاحظات عامة وافتقادية',
       'ملاحظات',
     ]);
+    final colEnrollmentDate = getCol([
+      'تاريخ الالتحاق (YYYY-MM-DD)', 'تاريخ الالتحاق', 'تاريخ التسجيل',
+    ]);
 
     for (var rowIndex = 1; rowIndex < sheet.rows.length; rowIndex++) {
       final row = sheet.rows[rowIndex];
@@ -425,6 +429,7 @@ class ExcelStudentImportService {
       final medicalNotes = readVal(colMedical);
       final financialStatus = readVal(colFinancial);
       final generalNotes = readVal(colNotes);
+      final rawEnrollmentDate = readVal(colEnrollmentDate);
 
       // Skip row if completely empty
       if (name.isEmpty &&
@@ -474,8 +479,18 @@ class ExcelStudentImportService {
         }
       }
 
+      if (birthDate == null) {
+        errors.add('تاريخ الميلاد إلزامي.');
+      }
       if (birthDate != null && birthDate.isAfter(DateTime.now())) {
         errors.add('تاريخ الميلاد لا يمكن أن يكون في المستقبل.');
+      }
+
+      final parsedEnrollmentDate = rawEnrollmentDate.isEmpty
+          ? DateTime.now()
+          : _parseDate(rawEnrollmentDate);
+      if (rawEnrollmentDate.isNotEmpty && parsedEnrollmentDate == null) {
+        errors.add('صيغة تاريخ الالتحاق غير صالحة. المطلوب: YYYY-MM-DD.');
       }
 
       // 3. Deacon status
@@ -653,7 +668,7 @@ class ExcelStudentImportService {
           rowNumber: rowIndex + 1,
           name: name,
           birthDate: birthDate,
-          enrollmentDate: DateTime.now(),
+          enrollmentDate: parsedEnrollmentDate ?? DateTime.now(),
           phone: studentPhone.isEmpty ? null : studentPhone,
           school: school.isEmpty ? null : school,
           grade: resolvedGrade,
