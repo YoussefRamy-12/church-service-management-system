@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../domain/entities/sensitive_student_data.dart';
 import '../domain/entities/student.dart';
 import '../domain/entities/student_candidate.dart';
+import '../domain/entities/student_import_registration.dart';
 import '../domain/repositories/student_repository.dart';
 
 /// Online-only repository for student data operations directly against Supabase.
@@ -255,6 +256,76 @@ class OnlineStudentRepository implements StudentRepository {
     return rows
         .map((row) => StudentCandidate.fromMap(Map<String, dynamic>.from(row as Map)))
         .toList(growable: false);
+  }
+
+  /// Searches the privacy-safe v2 candidate RPC. Existing v1 lookup remains unchanged.
+  Future<List<StudentCandidate>> findStudentCandidatesV2({
+    required String serviceId,
+    required String name,
+    DateTime? birthDate,
+    String? phone,
+  }) async {
+    final rows = await _client.rpc('find_student_candidates_v2', params: {
+      'p_service_id': serviceId,
+      'p_name': name,
+      'p_birth_date': birthDate?.toIso8601String().split('T').first,
+      'p_phone': phone,
+    });
+    if (rows is! List) return const [];
+    return rows.map((row) => StudentCandidate.fromMap(
+      Map<String, dynamic>.from(row as Map),
+    )).toList(growable: false);
+  }
+
+  /// Executes the import-specific v3 decision RPC without changing v2 callers.
+  Future<StudentImportRegistrationResult> registerServiceStudentV3({
+    required String serviceId,
+    required StudentRegistrationDecision decision,
+    required String name,
+    required DateTime birthDate,
+    required String grade,
+    required DateTime enrollmentDate,
+    required String idempotencyKey,
+    required String classId,
+    String? existingStudentId,
+    String? phone,
+    String? photoPath,
+    String? school,
+    bool isDeacon = false,
+    String status = 'active',
+    String? proposedClassId,
+    String? notes,
+    String? importRunId,
+  }) async {
+    try {
+      final response = await _client.rpc('register_service_student_v3', params: {
+        'p_service_id': serviceId,
+        'p_decision': decision.wireValue,
+        'p_existing_student_id': existingStudentId,
+        'p_name': name,
+        'p_birth_date': birthDate.toIso8601String().split('T').first,
+        'p_phone': phone,
+        'p_photo_path': photoPath,
+        'p_school': school,
+        'p_grade': grade,
+        'p_is_deacon': isDeacon,
+        'p_enrollment_date': enrollmentDate.toIso8601String().split('T').first,
+        'p_status': status,
+        'p_idempotency_key': idempotencyKey,
+        'p_class_id': classId,
+        'p_proposed_class_id': proposedClassId,
+        'p_notes': notes,
+        'p_import_run_id': importRunId,
+      });
+      return StudentImportRegistrationResult.fromMap(
+        Map<String, dynamic>.from(response as Map),
+      );
+    } on PostgrestException catch (error) {
+      throw StudentImportRegistrationException(
+        StudentImportRegistrationException.mapMessage(error.message),
+        rawMessage: error.message,
+      );
+    }
   }
 
   /// Calls `register_service_student_v2` RPC with explicit identity decision
