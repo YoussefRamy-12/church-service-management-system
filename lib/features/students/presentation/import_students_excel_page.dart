@@ -228,7 +228,28 @@ class _ImportStudentsExcelPageState
   void _downloadErrorReport() {
     if (_parseResult == null) return;
     final importService = ref.read(excelStudentImportServiceProvider);
-    final errorRows = _parseResult!.rows.where((r) => !r.isValid).toList();
+    final errorRows = <ParsedStudentRow>[];
+    for (final row in _parseResult!.rows) {
+      final reason = _messages[row.rowNumber] ??
+          _lookupErrors[row.rowNumber] ??
+          (_skipped.contains(row.rowNumber) ? 'تم تخطي الصف بقرار المستخدم.' : null) ??
+          (_matchClassification?.alreadyInService.any((x) => x.row.rowNumber == row.rowNumber) == true
+              ? 'الطالب مسجل بالفعل في هذه الخدمة.' : null) ??
+          (_matchClassification?.needsDecision.any((x) => x.row.rowNumber == row.rowNumber) == true &&
+                  !_decisions.containsKey(row.rowNumber)
+              ? 'في انتظار قرار مسؤول الخدمة.' : null);
+      if (!row.isValid || reason != null) {
+        errorRows.add(ParsedStudentRow(
+          rowNumber: row.rowNumber, name: row.name, birthDate: row.birthDate,
+          enrollmentDate: row.enrollmentDate, phone: row.phone, school: row.school,
+          grade: row.grade, classId: row.classId, className: row.className,
+          isDeacon: row.isDeacon, photoPath: row.photoPath, generalNotes: row.generalNotes,
+          sensitiveData: row.sensitiveData,
+          errors: [...row.errors, if (reason != null) reason],
+          isDuplicate: row.isDuplicate, duplicateReason: row.duplicateReason,
+        ));
+      }
+    }
     final bytes = importService.generateErrorReportExcel(errorRows);
     FileDownloadHelper.downloadBytes(
       bytes: bytes,
