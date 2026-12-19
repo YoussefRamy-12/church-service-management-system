@@ -367,6 +367,10 @@ BEGIN
     AND sp.account_status::text = 'active'
     AND sp.auth_user_id IS NOT NULL
     AND sp.role::text IN ('overall_leader', 'overall_helper')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.system_administrators sa
+      WHERE sa.auth_user_id = sp.auth_user_id AND sa.status::text = 'active'
+    )
   ORDER BY ss.service_id, s.id, sp.auth_user_id
   LIMIT 1;
 
@@ -393,6 +397,10 @@ BEGIN
         WHERE ss.student_id = v_student_id::uuid
           AND ss.status <> 'rejected'
       )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.system_administrators sa
+        WHERE sa.auth_user_id = sp.auth_user_id AND sa.status::text = 'active'
+      )
     ORDER BY sp.service_id, sp.auth_user_id
     LIMIT 1;
   END IF;
@@ -409,6 +417,21 @@ BEGIN
       AND sp.auth_user_id IS NOT NULL
       AND sp.class_id IS NOT NULL
       AND sp.class_id <> COALESCE(v_membership_class_id, v_membership_proposed_class_id)
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.service_students ss2
+        JOIN public.servant_profiles sp2
+          ON sp2.service_id = ss2.service_id
+         AND sp2.auth_user_id = sp.auth_user_id
+         AND sp2.account_status::text = 'active'
+        WHERE ss2.student_id = v_student_id::uuid
+          AND ss2.service_id <> v_service_id
+          AND ss2.status <> 'rejected'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.system_administrators sa
+        WHERE sa.auth_user_id = sp.auth_user_id AND sa.status::text = 'active'
+      )
     ORDER BY sp.auth_user_id
     LIMIT 1;
   END IF;
@@ -460,6 +483,10 @@ BEGIN
          AND sp2.account_status::text = 'active'
         WHERE ss.student_id = v_merge_student_id::uuid
           AND ss.status <> 'rejected'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.system_administrators sa
+        WHERE sa.auth_user_id = sp.auth_user_id AND sa.status::text = 'active'
       )
     ORDER BY sp.service_id, sp.auth_user_id
     LIMIT 1;
