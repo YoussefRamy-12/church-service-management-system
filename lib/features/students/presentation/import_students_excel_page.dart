@@ -300,22 +300,20 @@ class _ImportStudentsExcelPageState
       (_runSummary?.results.every((r) => r.row.rowNumber != n ||
         r.status == ImportFinalStatus.waitingForDecision) ?? true)
     ).toList()..sort();
-    if (numbers.isEmpty && _retryRows.isEmpty) {
-      setState(() => _finished = true);
-      return;
-    }
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('تأكيد الاستيراد'),
-        content: Text('سيتم تنفيذ ' + numbers.length.toString() +
-          ' قرارًا محددًا فقط. الصفوف المنتظرة لن تُعالج.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
-        ],
-      ),
-    );
+    final accepted = numbers.isEmpty && _retryRows.isEmpty
+        ? true
+        : await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('تأكيد الاستيراد'),
+              content: Text('سيتم تنفيذ ' + numbers.length.toString() +
+                ' قرارًا محددًا فقط. الصفوف المنتظرة لن تُعالج.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
+              ],
+            ),
+          );
     if (accepted != true || !mounted) return;
     setState(() => _importing = true);
     final repository = CallbackImportExecutionRepository(
