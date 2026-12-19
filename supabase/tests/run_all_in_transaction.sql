@@ -1,8 +1,6 @@
--- Discovery-based, rollback-only integration runner for the import/link workflow.
--- Run as a database owner on a disposable environment with the two migrations
--- already applied. No persistent fixtures are created; existing rows are selected.
--- Every behavioral check is isolated by a PL/pgSQL exception subtransaction.
 BEGIN;
+
+
 
 CREATE TEMP TABLE _import_link_runner_results (
   check_name text NOT NULL,
