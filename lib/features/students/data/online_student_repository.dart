@@ -152,9 +152,6 @@ class OnlineStudentRepository implements StudentRepository {
     String? serviceId,
     String? identityServiceId,
   }) async {
-    if (serviceId != null && serviceId != identityServiceId) {
-      return null;
-    }
     final row = await _client
         .from('student_sensitive_data')
         .select()
@@ -162,6 +159,49 @@ class OnlineStudentRepository implements StudentRepository {
         .maybeSingle();
     if (row == null) return null;
     return SensitiveStudentData.fromMap(row, studentId: studentId);
+  }
+
+  Future<LinkedStudentSensitiveMergeResult> mergeLinkedStudentSensitiveData(
+    String serviceId,
+    String membershipId,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final response = await _client.rpc(
+        'merge_linked_student_sensitive_data',
+        params: {
+          'p_service_id': serviceId,
+          'p_membership_id': membershipId,
+          'p_data': data,
+        },
+      );
+      if (response is! Map) {
+        throw const FormatException('Unexpected sensitive merge response.');
+      }
+      final result = Map<String, dynamic>.from(response);
+      return LinkedStudentSensitiveMergeResult(
+        created: result['created'] == true,
+        filledColumns: (result['filled_columns'] as List? ?? const [])
+            .map((value) => value.toString()).toList(growable: false),
+        skippedColumns: (result['skipped_columns'] as List? ?? const [])
+            .map((value) => value.toString()).toList(growable: false),
+      );
+    } on PostgrestException catch (error, stackTrace) {
+      final message = error.message.toLowerCase();
+      final isAccessError = error.code == '42501' ||
+          message.contains('permission denied') ||
+          message.contains('not authorized') ||
+          message.contains('insufficient privilege') ||
+          message.contains('service_access_required');
+      if (isAccessError) {
+        throw LinkedStudentSensitiveMergeException(
+          'لا تملك صلاحية دمج البيانات الحساسة لهذا الطالب.',
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      }
+      rethrow;
+    }
   }
 
   bool _hasSensitiveData(SensitiveStudentData? data) =>
