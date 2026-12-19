@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 enum StudentImportOutcome { createdNew, linkedExisting, sentForReview, unknown }
 enum StudentImportMembershipStatus { active, pending, unknown }
 enum StudentImportErrorCode {
@@ -65,3 +67,13 @@ class StudentImportRegistrationResult {
     );
   }
 }
+
+String studentImportIdempotencyKey({
+  required String importRunId,
+  required int rowNumber,
+  required String decision,
+  String? existingStudentId,
+}) => const Uuid().v5(
+  Uuid.NAMESPACE_URL,
+  '$importRunId:$rowNumber:$decision:${existingStudentId ?? ''}',
+);
