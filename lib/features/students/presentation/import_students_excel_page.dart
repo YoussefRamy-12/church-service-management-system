@@ -318,8 +318,10 @@ class _ImportStudentsExcelPageState
           _messages[number] = 'تاريخ الميلاد والمرحلة الدراسية مطلوبان.';
           continue;
         }
-        final key = const Uuid().v5(Uuid.NAMESPACE_URL,
-          _importRunId + ':' + number.toString() + ':' + decision.wireValue + ':' + (_candidateIds[number] ?? ''));
+        final key = studentImportIdempotencyKey(
+          importRunId: _importRunId, rowNumber: number,
+          decision: decision.wireValue, existingStudentId: _candidateIds[number],
+        );
         final result = await register(
           serviceId: widget.serviceId, decision: decision,
           existingStudentId: _candidateIds[number], name: row.name,
