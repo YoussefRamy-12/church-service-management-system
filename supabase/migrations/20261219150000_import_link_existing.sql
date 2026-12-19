@@ -158,8 +158,11 @@ BEGIN
   IF p_idempotency_key IS NULL THEN
     RAISE EXCEPTION 'idempotency_key_required' USING ERRCODE = '22023';
   END IF;
-  IF p_decision NOT IN ('link_existing','create_new','send_for_review') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('link_existing','create_new','send_for_review') THEN
     RAISE EXCEPTION 'invalid_identity_decision' USING ERRCODE = '22023';
+  END IF;
+  IF p_status IS NULL OR p_status NOT IN ('pending','active') THEN
+    RAISE EXCEPTION 'invalid_initial_membership_status' USING ERRCODE = '22023';
   END IF;
   IF p_service_id IS NULL OR NOT (SELECT private.can_access_service(p_service_id)) THEN
     RAISE EXCEPTION 'service_access_required' USING ERRCODE = '42501';
@@ -190,6 +193,9 @@ BEGIN
     v_effective_status := 'active';
     v_effective_class := COALESCE(p_class_id, p_proposed_class_id);
     v_effective_proposed := NULL;
+    IF v_effective_class IS NULL THEN
+      RAISE EXCEPTION 'active_membership_requires_current_class' USING ERRCODE = '23514';
+    END IF;
   ELSE
     v_effective_status := 'pending';
     v_effective_class := NULL;
