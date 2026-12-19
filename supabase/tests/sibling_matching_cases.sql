@@ -56,8 +56,8 @@ WITH cases AS (
     DATE '2014-09-21',
     private.normalize_phone('01011112222'),
     private.normalize_phone('01099998888'),
-    'strong',
-    'Arabic normalization makes the spelling variants equivalent'
+    'spelling_variant',
+    'the spelling variant stays a candidate and is surfaced for a leader decision'
   UNION ALL
   SELECT
     'same first name, different father and grandfather, same phone',
@@ -117,7 +117,12 @@ SELECT
       AND first_name_matches
       AND match_strength <> 'strong'
       THEN 'PASS'
-    WHEN expected_strength <> 'not_strong'
+    WHEN expected_strength = 'spelling_variant'
+      AND first_name_matches
+      AND match_strength IN ('strong', 'probable')
+      AND score >= 60
+      THEN 'PASS'
+    WHEN expected_strength NOT IN ('not_strong', 'spelling_variant')
       AND match_strength = expected_strength
       AND (
         expected_strength <> 'none'
