@@ -250,12 +250,6 @@ class ImportExecutionController {
           status: 'active', classId: classId, proposedClassId: null,
           notes: row.generalNotes, idempotencyKey: key, importRunId: importRunId,
         );
-        if (registration.membershipStatus == StudentImportMembershipStatus.pending) {
-          results.add(ImportRowResult(row: row, status: ImportFinalStatus.pendingApproval,
-            message: 'تم التسجيل، لكن العضوية بانتظار الاعتماد وليست نشطة في الفصل.',
-            registration: registration));
-          continue;
-        }
         if (registration.outcome == StudentImportOutcome.createdNew &&
             registration.studentId != null &&
             row.sensitiveData.values.any((v) => v != null && v.toString().trim().isNotEmpty)) {
@@ -267,6 +261,13 @@ class ImportExecutionController {
               registration: registration));
             continue;
           }
+        }
+        if (registration.outcome != StudentImportOutcome.sentForReview &&
+            registration.membershipStatus == StudentImportMembershipStatus.pending) {
+          results.add(ImportRowResult(row: row, status: ImportFinalStatus.pendingApproval,
+            message: 'تم التسجيل، لكن العضوية بانتظار الاعتماد وليست نشطة في الفصل.',
+            registration: registration));
+          continue;
         }
         final status = switch (registration.outcome) {
           StudentImportOutcome.createdNew => ImportFinalStatus.created,
