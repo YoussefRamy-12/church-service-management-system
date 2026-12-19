@@ -1,4 +1,5 @@
 import '../domain/entities/student_candidate.dart';
+import '../domain/entities/linked_student_sensitive_merge_result.dart';
 import '../domain/entities/student_import_registration.dart';
 import 'excel_student_import_service.dart';
 
@@ -27,6 +28,12 @@ typedef ImportSensitiveUpsert = Future<void> Function(
   Map<String, dynamic> data,
 );
 
+typedef ImportSensitiveMerge = Future<LinkedStudentSensitiveMergeResult> Function(
+  String serviceId,
+  String membershipId,
+  Map<String, dynamic> data,
+);
+
 abstract interface class ImportExecutionRepository {
   Future<StudentImportRegistrationResult> registerServiceStudentV3({
     required String serviceId,
@@ -52,15 +59,23 @@ abstract interface class ImportExecutionRepository {
     String studentId,
     Map<String, dynamic> data,
   );
+
+  Future<LinkedStudentSensitiveMergeResult> mergeLinkedStudentSensitiveData(
+    String serviceId,
+    String membershipId,
+    Map<String, dynamic> data,
+  );
 }
 
 class CallbackImportExecutionRepository implements ImportExecutionRepository {
   const CallbackImportExecutionRepository({
     required this.register,
     required this.upsertSensitive,
+    required this.mergeSensitive,
   });
   final ImportRegisterV3 register;
   final ImportSensitiveUpsert upsertSensitive;
+  final ImportSensitiveMerge mergeSensitive;
 
   @override
   Future<StudentImportRegistrationResult> registerServiceStudentV3({
@@ -93,6 +108,13 @@ class CallbackImportExecutionRepository implements ImportExecutionRepository {
   @override
   Future<void> upsertStudentSensitiveData(String studentId, Map<String, dynamic> data) =>
       upsertSensitive(studentId, data);
+
+  @override
+  Future<LinkedStudentSensitiveMergeResult> mergeLinkedStudentSensitiveData(
+    String serviceId,
+    String membershipId,
+    Map<String, dynamic> data,
+  ) => mergeSensitive(serviceId, membershipId, data);
 }
 
 enum ImportFinalStatus {
@@ -156,6 +178,10 @@ class ImportRunSummary {
 class ImportExecutionController {
   const ImportExecutionController();
 
+  Map<String, dynamic> _nonEmptySensitiveValues(Map<String, dynamic> values) =>
+      Map<String, dynamic>.fromEntries(values.entries.where((entry) =>
+          entry.value != null && entry.value.toString().trim().isNotEmpty));
+
   Future<ImportRunSummary> execute({
     required List<ParsedStudentRow> rows,
     required Map<int, StudentRegistrationDecision> decisions,
@@ -180,24 +206,19 @@ class ImportExecutionController {
       final number = row.rowNumber;
       final old = previous[number];
       if (retryRows.contains(number) && old?.status == ImportFinalStatus.sensitivePartial) {
-        final studentId = old?.registration?.studentId;
+        final registration = old!.registration;
         try {
-          if (studentId == null) throw StateError('Student id missing after registration.');
-          await repository.upsertStudentSensitiveData(studentId, row.sensitiveData);
-          results.add(ImportRowResult(
-            row: row,
-            status: old!.registration!.membershipStatus == StudentImportMembershipStatus.pending
-                ? ImportFinalStatus.pendingApproval
-                : ImportFinalStatus.created,
-            message: 'تم حفظ البيانات الحساسة بنجاح.',
-            registration: old.registration,
-          ));
+          if (registration == null || registration.outcome != StudentImportOutcome.linkedExisting || registration.studentId == null || registration.membershipId == null) {
+            throw StateError('Linked registration identifiers are missing.');
+          }
+          final merged = await repository.mergeLinkedStudentSensitiveData(serviceId, registration.membershipId!, _nonEmptySensitiveValues(row.sensitiveData));
+          results.add(ImportRowResult(row: row, status: ImportFinalStatus.linked,
+            message: merged.filledColumns.isNotEmpty ? 'تم دمج بيانات الطالب: ${merged.filledColumns.length} حقول' : 'بيانات الطالب موجودة بالفعل',
+            registration: registration));
         } catch (_) {
-          results.add(ImportRowResult(
-            row: row, status: ImportFinalStatus.sensitivePartial,
-            message: 'تم تسجيل الطالب لكن تعذر حفظ البيانات الحساسة. أعد محاولة الحفظ.',
-            registration: old?.registration,
-          ));
+          results.add(ImportRowResult(row: row, status: ImportFinalStatus.sensitivePartial,
+            message: 'تم ربط الطالب لكن تعذر دمج البيانات السرية. يمكنك إعادة المحاولة.',
+            registration: registration));
         }
         continue;
       }
@@ -253,6 +274,19 @@ class ImportExecutionController {
           status: 'active', classId: classId, proposedClassId: null,
           notes: row.generalNotes, idempotencyKey: key, importRunId: importRunId,
         );
+        if (registration.outcome == StudentImportOutcome.linkedExisting) {
+          try {
+            if (registration.studentId == null || registration.membershipId == null) throw StateError('Linked registration identifiers are missing.');
+            final merged = await repository.mergeLinkedStudentSensitiveData(serviceId, registration.membershipId!, _nonEmptySensitiveValues(row.sensitiveData));
+            results.add(ImportRowResult(row: row, status: ImportFinalStatus.linked,
+              message: merged.filledColumns.isNotEmpty ? 'تم دمج بيانات الطالب: ${merged.filledColumns.length} حقول' : 'بيانات الطالب موجودة بالفعل',
+              registration: registration));
+          } catch (_) {
+            results.add(ImportRowResult(row: row, status: ImportFinalStatus.sensitivePartial,
+              message: 'تم ربط الطالب لكن تعذر دمج البيانات السرية. يمكنك إعادة المحاولة.', registration: registration));
+          }
+          continue;
+        }
         if (registration.outcome == StudentImportOutcome.createdNew &&
             registration.studentId != null &&
             row.sensitiveData.values.any((v) => v != null && v.toString().trim().isNotEmpty)) {
